@@ -80,6 +80,13 @@ GLUT_TOL = {"WHEAT": 2.0, "EGG": 2.0, "CARROT": 1.6, "TOMATO": 1.6,
 P = {
     "max_hands": 12,
     "hands_early": 5,
+    "wheat_floor": 10,      # feed tiles kept even before the herd exists
+    "cow_cap": 12,
+    "sheep_cap": 5,
+    "goose_cap": 6,
+    "tomato_cap": 12,
+    "carrot_cap": 8,
+    "melon_cap": 2,
     "animal_buy_last_day": 22,
     "plant_last_day": {"WHEAT": 26, "CARROT": 27, "MELON": 17,
                        "TOMATO": 21, "STRAWBERRY": 19},
@@ -329,30 +336,38 @@ def agent(obs, config=None):
     # Size each product against what the town removes and the opponent already
     # supplies, then spend the tiles we own on whatever pays most per day.
     demand = town_demand(shops, day)
-    plan = {}
-    for item, rate in RATE.items():
-        gap = demand.get(item, 1.0) * GLUT_TOL[item] - theirs.get(item, 0) * rate
-        want = max(0.0, gap) / rate
-        plan[item] = want
-    # Wheat is feed before it is produce: the herd eats one per head per day.
-    plan["WHEAT"] = max(plan.get("WHEAT", 0.0), (herd * 1.25) / RATE["WHEAT"])
+    pending_animals = shed_animals + carried_animals
 
-    ranked = sorted(RATE, key=lambda i: -price(i) * RATE[i])
-    budget_tiles = int(tiles_owned * P["tile_margin"])
+    def market_cap(item):
+        """Head/tile count whose output the market can absorb near base price."""
+        room = demand.get(item, 1.0) * GLUT_TOL[item] - theirs.get(item, 0) * RATE[item]
+        return max(0, int(room / RATE[item]))
+
+    # An explicit build, in the order the measured economy pays for it. A
+    # ranking over live prices was tried first and proved unstable: livestock
+    # outbids every crop per tile, so it ate the whole budget and the farm
+    # starved. Feed and land are what actually gate the season.
+    budget = int(tiles_owned * P["tile_margin"])
     target = {}
-    # Feed comes off the top: wheat pays the least per tile but a starved herd
-    # loses every animal, so its ration is reserved before the ranking runs.
-    feed_tiles = int(min(budget_tiles, math.ceil(herd * 1.25 / RATE["WHEAT"])))
-    budget_tiles -= feed_tiles
-    for item in ranked:
-        if budget_tiles <= 0:
-            target[item] = 0
-            continue
-        take = int(min(plan[item], budget_tiles))
-        if item == "WHEAT":
-            take += feed_tiles
-        target[item] = take
-        budget_tiles -= take - (feed_tiles if item == "WHEAT" else 0)
+
+    def take(item, want):
+        nonlocal budget
+        want = max(0, min(int(want), budget))
+        target[item] = want
+        budget -= want
+
+    take("WHEAT", max(P["wheat_floor"], math.ceil((herd + pending_animals) * 1.3 / RATE["WHEAT"])))
+    take("MILK", min(market_cap("MILK"), P["cow_cap"]))
+    # Wool pays superbly and crashes hardest: only farm it once a yarn store is
+    # actually open (it is the only shop that wants wool, and it wants 12/day).
+    take("WOOL", min(market_cap("WOOL"), P["sheep_cap"]) if "YARN_STORE" in shops else 0)
+    take("EGG", min(market_cap("EGG"), P["goose_cap"] if demand.get("EGG", 1) >= 10 else 2))
+    # Tomato and carrot sit on hinge curves: when the town drains them and
+    # nobody plants them, their price runs away ($216 measured for tomato).
+    take("TOMATO", min(market_cap("TOMATO"), P["tomato_cap"]))
+    take("CARROT", min(market_cap("CARROT"), P["carrot_cap"]) if "PET_CAFE" in shops else 0)
+    take("MELON", P["melon_cap"])          # only the town centre drains melon
+    take("STRAWBERRY", min(market_cap("STRAWBERRY"), budget))
 
     def deficit(item):
         # `mine`/`theirs` are keyed by product, so an animal tile counts under
