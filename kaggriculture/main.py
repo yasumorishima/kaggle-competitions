@@ -128,14 +128,21 @@ P = {
     # 100 tiles empty or under weed while the opponent worked all 75 of its
     # own -- and outsold this farm on strawberry, the very product the cap had
     # closed. The five knobs below expose that finding as switchable
-    # mechanism; every default reproduces v15 exactly.
-    "max_quadrants": 4,        # quadrants the farm is allowed to own
-    "fert_cap": 40,            # fertilizer held back from market for the field
+    # mechanism. Measured against boatlee V16-RC5 on seeds 3000+, paired
+    # within each season draw, the three adopted below are worth +17,928
+    # together against v15. The rest were tested and are NOT adopted:
+    # planting past the town-demand cap onto idle land (-3,648, CI +/-1,896),
+    # reserving opening cash for the herd (-7,557), suspending the land fund
+    # on days 0-1 (-3,399), a lower standing wheat floor (-3,833), and
+    # ignoring the opponent's supply entirely (-3,898). They stay switchable
+    # so the next round does not have to re-derive that they were tried.
+    "max_quadrants": 3,        # quadrants the farm is allowed to own (swept: +6,233 over four)
+    "fert_cap": 8,             # fertilizer held back from market for the field (swept: +1,377)
     "fert_span": 3,            # ...spread over this many days of application
     "opening_days": 1,         # days on which the herd outranks the seed line
     "opening_animal_reserve": 0,   # cash the seed line may not touch until then
     "land_save_from_day": -1,  # save toward the next quadrant only after this day
-    "wheat_floor_early": 16,   # feed tiles planned during the opening days
+    "wheat_floor_early": 6,    # feed tiles planned during the opening days (swept: +11,695)
     "fill_idle": False,        # plant past the town-demand cap onto idle land
     "fill_floor": 0.75,        # ...while the product still clears this of base
     "fill_cash_floor": 800,    # ...and only with this much cash in hand
