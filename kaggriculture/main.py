@@ -68,14 +68,15 @@ LAND_PRICES = [1000, 2000, 4000]
 # assignments can persist between calls.
 _MEM = {}
 
-# Units per tile per day, from the yield tables at full care. Real episodes
-# deliver less than this (milk lands at 0.71-0.76 against the table's 1.50),
-# but substituting the measured rates was swept head-to-head and lost badly:
-# the herd is sized as demand/rate, so a lower rate buys more livestock, and the
-# capital that goes into cattle is capital the crops never get. The table value
-# acts as the conservative one here. Measured 2026-08-21, 12 games per variant.
-RATE = {"WHEAT": 0.80, "CARROT": 0.75, "TOMATO": 0.33, "STRAWBERRY": 0.24,
-        "MELON": 0.55, "EGG": 2.00, "MILK": 1.50, "WOOL": 1.33}
+# Units per tile per day. Crops carry their *measured* rate, which fertilizer
+# lifts above the unfertilized table value; livestock keeps the table rate even
+# though real episodes deliver 0.71-0.76 milk against the table's 1.50. That
+# asymmetry was swept head-to-head, 20 games a side: crops measured + livestock
+# tabular scored 28,170 against 18,720 for all-tabular. The herd is sized as
+# demand/rate, so believing the low real rate buys more cattle, and every coin
+# in cattle is a coin the crops never see.
+RATE = {"WHEAT": 0.80, "CARROT": 0.75, "TOMATO": 0.50, "STRAWBERRY": 0.35,
+        "MELON": 0.50, "EGG": 2.00, "MILK": 1.50, "WOOL": 1.33}
 PRODUCER = {"EGG": "GOOSE", "MILK": "COW", "WOOL": "SHEEP"}
 
 # Beyond the town's drain rate there is a one-off stock allowance: the units a
