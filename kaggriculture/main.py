@@ -62,6 +62,7 @@ MARKET_PARAMS = {
 MARKET_I0 = 10000
 PRICE_FLOOR = 1
 HINGE_GAIN = 8.0
+TURNS_PER_DAY = 24
 LAND_PRICES = [1000, 2000, 4000]
 
 # Per-episode scratch: the module stays loaded across the 720 turns, so unit
@@ -386,6 +387,15 @@ P = {
     # is already standing there. `stand_first` is a partial patch on the same
     # hole -- it hands a unit its own tile before the roster can take it -- so
     # under "global" the pre-pass still names the tile but no longer locks it.
+    # Hands are dismissed every night and respawn at the shed doorway; the
+    # farmer keeps where it stood. So a hand that ends the day at the far edge
+    # loses nothing by it, while a farmer that ends the day at the shed throws
+    # its one piece of persistence away -- it will start tomorrow on ground the
+    # hands arrive on for free. Nothing in the agent uses that asymmetry. This
+    # tilts the farmer's last few choices of the day toward the tiles the
+    # morning's hands would have to walk out to.
+    "farmer_far_bias": 0.0,    # 0 = off; else weight on the farmer's distance from the shed
+    "farmer_far_turns": 4,     # ...applied only in this many closing turns of the day
     "assign_rule": "roster",   # "roster" = in order, first come first served; "global" = best pair first
     "stand_first": 1,
     "care_repeat": 0,          # 1 = offer CARE again on an animal already cared today
@@ -782,7 +792,7 @@ def agent(obs, config=None):
             # stock at a steady pace regardless of the reserve -- measured
             # against the top agent, under-selling cost more than price impact
             # (67 sell orders against their 196, with milk piling up unsold).
-            turns_left = max(1, 24 - hour)
+            turns_left = max(1, TURNS_PER_DAY - hour)
             pace = -(-have // turns_left)
             qty = max(qty, pace)
             if sum(shed.values()) > 80:
@@ -1300,7 +1310,7 @@ def agent(obs, config=None):
 
     def plan_routes():
         """Cheapest-insertion assignment of the day's tasks to hands."""
-        budget = max(1, 24 - hour)
+        budget = max(1, TURNS_PER_DAY - hour)
         # One pooled task list, scored without distance so value decides the
         # order and geography decides the owner.
         pool, seen = [], set()
@@ -1422,12 +1432,18 @@ def agent(obs, config=None):
                 if pos not in shed_here and P["assign_rule"] != "global":
                     claimed.add(pos)
 
-        def _rank(pos, val, tile, op, was):
+        far_now = (P["farmer_far_bias"] > 0
+                   and hour >= TURNS_PER_DAY - P["farmer_far_turns"] and sheds)
+
+        def _rank(pos, val, tile, op, was, i=None):
             """The same score the roster rule sorts by, as a function so both
             rules read the candidate identically."""
-            return (val
-                    * (P["stickiness"] if was == (tile, repr(op)) else 1.0)
-                    * (P["finish_tile"] if tile == pos else 1.0))
+            r = (val
+                 * (P["stickiness"] if was == (tile, repr(op)) else 1.0)
+                 * (P["finish_tile"] if tile == pos else 1.0))
+            if far_now and i == 0:
+                r *= 1.0 + P["farmer_far_bias"] * min(dist(tile, st) for st in sheds) / n
+            return r
 
         if P["assign_rule"] == "global":
             # Every candidate of every unit, scored before anything is claimed,
@@ -1442,7 +1458,7 @@ def agent(obs, config=None):
                     cand = [prestaked[i]] + cand
                 was = prev_assign.get(i)
                 for val, tile, op in cand:
-                    pairs.append((_rank(pos, val, tile, op, was), i, tile, op))
+                    pairs.append((_rank(pos, val, tile, op, was, i), i, tile, op))
             pairs.sort(key=lambda c: -c[0])
             picked = {}
             for _, i, tile, op in pairs:
@@ -1489,7 +1505,7 @@ def agent(obs, config=None):
             # top plan chains 2.07 jobs per stop against this farm's walking
             # 63% of the time, and an animal wants three visits a day: feed,
             # care, collect.
-            cand.sort(key=lambda c: -_rank(pos, c[0], c[1], c[2], was))
+            cand.sort(key=lambda c: -_rank(pos, c[0], c[1], c[2], was, i))
             _, tile, op = cand[0]
             if tile not in shed_here:
                 claimed.add(tile)
