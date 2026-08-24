@@ -359,7 +359,14 @@ P = {
     # this on, a crop that cannot be sown is planned only for what is already
     # in the ground, and the budget flows past it.
     "respect_last_sow_day": False,
-    "stickiness": 1.6,         # bonus for keeping a hand on the tile it set out for
+    # 1.0 = off. Stickiness was a patch on roster order -- a unit that had been
+    # aimed at a tile kept it rather than being outbid by the next unit served.
+    # Under "global" the assignment is already settled before anyone moves, so
+    # the bonus only stops a better pair from being taken: with it at 1.6 the
+    # global rule is worth +848 (a tie), at 1.0 it is worth +2,657. Off the
+    # global rule -- that is, under "roster" -- turning it off is -295, a tie,
+    # so this is not a change that stands on its own.
+    "stickiness": 1.0,         # bonus for keeping a hand on the tile it set out for
     "dist_weight": 1.0,        # how steeply travel discounts a job; higher keeps hands local
     "planner": "greedy",       # "greedy" = per-turn pick, "route" = day rounds
     # 1 = a unit gets first refusal on its own tile. Turned on 2026-08-22 after
@@ -396,7 +403,12 @@ P = {
     # morning's hands would have to walk out to.
     "farmer_far_bias": 0.0,    # 0 = off; else weight on the farmer's distance from the shed
     "farmer_far_turns": 4,     # ...applied only in this many closing turns of the day
-    "assign_rule": "roster",   # "roster" = in order, first come first served; "global" = best pair first
+    # Measured over three disjoint seed bands of 96 games each against a
+    # leaderboard-median opponent: +6,098 / +5,551 / +4,554, pooled by inverse
+    # variance to +5,441 +/- 1,461 (t=7.30). "roster" is kept switchable
+    # because every measurement in this project before 2026-08-25 was taken
+    # under it, and a verdict is conditional on the rule it was measured with.
+    "assign_rule": "global",   # "roster" = in order, first come first served; "global" = best pair first
     # Under "global" every pair is scored before any is taken, so all units are
     # offered the same crop and the ones past the seed count fall through to
     # something that is not sowing at all -- the farm sowed 112 times against
@@ -404,7 +416,7 @@ P = {
     # has to be read as part of whatever the rule is worth; on, the tile keeps
     # its turn and only the crop is re-asked. Switchable because the first
     # measurement of "global" was taken with it off.
-    "global_resow": True,
+    "global_resow": False,
     # Measured 2026-08-25: when the seed for the first-choice crop runs out and
     # the hand does farm work instead of sowing a second choice, the season is
     # worth +3,441 -- and the control that merely sows fewer tiles is worth
