@@ -322,6 +322,17 @@ P = {
     # exactly the days this farm is measured sitting at $2 unable to buy one.
     "hands_cap_by_day": (),    # ((until_day, cap), ...) applied before max_hands
     "hands_cash_floor": 0,     # below this, hire only hands_min
+    # The calendar's `land` line is the one place its genome still sits below
+    # the published plan: the climbed calendar buys a second quadrant on day 7
+    # and stops, while the top plan buys on day 6 and again on day 10 and works
+    # three. Land is tiles and tiles are the crop line, so this is capacity,
+    # not preference -- but every measurement that rejected more of it was
+    # taken against that same top plan, whose own supply is subtracted from the
+    # town's appetite before this farm is allowed to plant. Against an opponent
+    # of leaderboard-median size the subtraction is far smaller and the extra
+    # quadrant has somewhere to sell. A floor rather than a rewrite of the
+    # calendar, so the climb keeps ownership of the rest of the line.
+    "sched_land_floor": (),    # ((from_day, quadrants), ...) raising the calendar's land
     # Late in the season the good crops stop being plantable -- strawberry by
     # day 19, melon by 17 -- and every tile they vacate stands empty for the
     # rest of the run. Wheat is the only thing that still finishes: sown, it
@@ -806,7 +817,11 @@ def agent(obs, config=None):
         sched = _sched_for(day)
         if sched and sched.get('land') is not None:
             # The calendar has decided; the gate is what it replaces.
-            if len(unlocked) < int(sched['land']) and money >= LAND_PRICES[extra]:
+            want_land = int(sched['land'])
+            for from_day, quadrants in P["sched_land_floor"]:
+                if day >= from_day:
+                    want_land = max(want_land, int(quadrants))
+            if len(unlocked) < want_land and money >= LAND_PRICES[extra]:
                 buy_orders.append(["BUY_LAND"])
                 money -= LAND_PRICES[extra]
             min_day, min_money = 99, 10 ** 9
