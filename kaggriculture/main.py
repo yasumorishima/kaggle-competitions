@@ -405,6 +405,16 @@ P = {
     # its turn and only the crop is re-asked. Switchable because the first
     # measurement of "global" was taken with it off.
     "global_resow": True,
+    # Measured 2026-08-25: when the seed for the first-choice crop runs out and
+    # the hand does farm work instead of sowing a second choice, the season is
+    # worth +3,441 -- and the control that merely sows fewer tiles is worth
+    # -1,243, so it is not "plant less", it is "this particular sowing was
+    # worth less than the watering and the care it displaced". That says the
+    # sowing candidate is scored too high against the rest. The calendar owns a
+    # PLANT dial already, but it has sat at 100 for every day of every climb, so
+    # nothing has ever tested the claim. This scales the calendar's dials
+    # instead of replacing them, which keeps the climb's ownership of the line.
+    "task_w_scale": {},        # {"PLANT": 0.5, ...} applied on top of the calendar's dials
     "stand_first": 1,
     "care_repeat": 0,          # 1 = offer CARE again on an animal already cared today
     "drop_load": 6,            # carry this many items before a shed run is worth it
@@ -1030,6 +1040,10 @@ def agent(obs, config=None):
     shed_here = set(sheds)
     fert_price = price("FERTILIZER")
     task_w = _task_weights(day)
+    if P["task_w_scale"]:
+        task_w = dict(task_w or {})
+        for _name, _mult in P["task_w_scale"].items():
+            task_w[_name] = task_w.get(_name, 1.0) * float(_mult)
     # Structures standing today, occupied or not. The calendar's target is
     # counted against this rather than against empty ones, because a pasture
     # with a cow on it is a pasture the farm already paid for and does not
