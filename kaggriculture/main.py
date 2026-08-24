@@ -397,6 +397,14 @@ P = {
     "farmer_far_bias": 0.0,    # 0 = off; else weight on the farmer's distance from the shed
     "farmer_far_turns": 4,     # ...applied only in this many closing turns of the day
     "assign_rule": "roster",   # "roster" = in order, first come first served; "global" = best pair first
+    # Under "global" every pair is scored before any is taken, so all units are
+    # offered the same crop and the ones past the seed count fall through to
+    # something that is not sowing at all -- the farm sowed 112 times against
+    # the roster rule's 211 in a measured season. Off, that halving stands and
+    # has to be read as part of whatever the rule is worth; on, the tile keeps
+    # its turn and only the crop is re-asked. Switchable because the first
+    # measurement of "global" was taken with it off.
+    "global_resow": True,
     "stand_first": 1,
     "care_repeat": 0,          # 1 = offer CARE again on an animal already cared today
     "drop_load": 6,            # carry this many items before a shed run is worth it
@@ -1469,8 +1477,18 @@ def agent(obs, config=None):
                 # The environment throws away *every* request for a crop whose
                 # turn total exceeds the seeds held, so the reservation has to
                 # happen while the pairs are being taken, not afterwards.
+                #
+                # Every pair was scored before any of them was taken, so all
+                # units were offered the same crop -- the one `pick_crop` liked
+                # with nothing yet reserved. Dropping the ones past the seed
+                # count would halve the farm's sowing, because the second-choice
+                # crop was never generated as a candidate at all. Re-ask instead:
+                # the tile is still the right tile, only the crop is stale.
                 if sowing and seed_left(op[1]) <= 0:
-                    continue
+                    alt = pick_crop() if P["global_resow"] else None
+                    if not alt or seed_left(alt) <= 0:
+                        continue
+                    op = ("PLANT", alt)
                 picked[i] = (tile, op)
                 if tile not in shed_here:
                     claimed.add(tile)
