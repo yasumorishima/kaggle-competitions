@@ -375,6 +375,18 @@ P = {
     #
     # wheat_floor 16->4 measured +12,101 on its own and then vanished once this
     # was on (+653): the same bottleneck reached by two roads, not two gains.
+    # Units are served in roster order and each one claims the tile it picked,
+    # so the farmer and the low-numbered hands take the best tiles on the whole
+    # farm before the hand standing next to one is asked. Measured on this
+    # farm's own season, 56% of 5,910 actions are steps, and care reaches 216
+    # of 304 animal-days -- the labour to close that gap is the labour spent
+    # walking past work. "global" scores every (unit, job) pair first and fills
+    # from the best pair down, which is the same information the roster rule
+    # already has, read in an order that does not let unit 0 outbid a unit that
+    # is already standing there. `stand_first` is a partial patch on the same
+    # hole -- it hands a unit its own tile before the roster can take it -- so
+    # under "global" the pre-pass still names the tile but no longer locks it.
+    "assign_rule": "roster",   # "roster" = in order, first come first served; "global" = best pair first
     "stand_first": 1,
     "care_repeat": 0,          # 1 = offer CARE again on an animal already cared today
     "drop_load": 6,            # carry this many items before a shed run is worth it
@@ -1407,8 +1419,58 @@ def agent(obs, config=None):
                     continue
                 here.sort(key=lambda c: -c[0])
                 prestaked[i] = here[0]
-                if pos not in shed_here:
+                if pos not in shed_here and P["assign_rule"] != "global":
                     claimed.add(pos)
+
+        def _rank(pos, val, tile, op, was):
+            """The same score the roster rule sorts by, as a function so both
+            rules read the candidate identically."""
+            return (val
+                    * (P["stickiness"] if was == (tile, repr(op)) else 1.0)
+                    * (P["finish_tile"] if tile == pos else 1.0))
+
+        if P["assign_rule"] == "global":
+            # Every candidate of every unit, scored before anything is claimed,
+            # then filled from the best pair down. A unit that loses a tile to a
+            # closer one simply falls through to its own next candidate, which
+            # is what roster order cannot do: there the loser has already been
+            # served and the winner is the one left walking.
+            pairs = []
+            for i, pos in enumerate(units):
+                cand = jobs_for(pos, unit_inv(i))
+                if i in prestaked:
+                    cand = [prestaked[i]] + cand
+                was = prev_assign.get(i)
+                for val, tile, op in cand:
+                    pairs.append((_rank(pos, val, tile, op, was), i, tile, op))
+            pairs.sort(key=lambda c: -c[0])
+            picked = {}
+            for _, i, tile, op in pairs:
+                if i in picked or (tile in claimed and tile not in shed_here):
+                    continue
+                sowing = (isinstance(op, tuple) and op[0] == "PLANT"
+                          and units[i] == tile)
+                # The environment throws away *every* request for a crop whose
+                # turn total exceeds the seeds held, so the reservation has to
+                # happen while the pairs are being taken, not afterwards.
+                if sowing and seed_left(op[1]) <= 0:
+                    continue
+                picked[i] = (tile, op)
+                if tile not in shed_here:
+                    claimed.add(tile)
+                if sowing:
+                    planted_this_turn[op[1]] = planted_this_turn.get(op[1], 0) + 1
+            for i, pos in enumerate(units):
+                if i not in picked:
+                    actions.append(["PASS"])
+                    continue
+                tile, op = picked[i]
+                new_assign[i] = (tile, repr(op))
+                actions.append(resolve(pos, tile, op))
+            _MEM["assign"] = new_assign
+            return {"farmer": actions[0] if actions else ["PASS"],
+                    "hands": actions[1:],
+                    "market": orders}
 
         for i, pos in enumerate(units):
             cand = jobs_for(pos, unit_inv(i))
@@ -1427,9 +1489,7 @@ def agent(obs, config=None):
             # top plan chains 2.07 jobs per stop against this farm's walking
             # 63% of the time, and an animal wants three visits a day: feed,
             # care, collect.
-            cand.sort(key=lambda c: -(c[0]
-                                      * (P["stickiness"] if was == (c[1], repr(c[2])) else 1.0)
-                                      * (P["finish_tile"] if c[1] == pos else 1.0)))
+            cand.sort(key=lambda c: -_rank(pos, c[0], c[1], c[2], was))
             _, tile, op = cand[0]
             if tile not in shed_here:
                 claimed.add(tile)
