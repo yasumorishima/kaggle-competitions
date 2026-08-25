@@ -230,6 +230,7 @@ P = {
     "hands_early": 4,
     "hands_min": 3,
     "jobs_per_hand": 7,   # a hand clears roughly this many jobs in a 24-turn day
+    "sched_hands_scale": 1.0,  # multiplier on the calendar's hand count (it overrides the two above)
     "wheat_floor": 16,      # feed tiles kept even before the herd exists (swept)
     "cow_cap": 12,
     "sheep_cap": 5,
@@ -924,7 +925,15 @@ def agent(obs, config=None):
             want = min(want, P["hands_min"])
         sched = _sched_for(day)
         if sched and sched.get('hands') is not None:
-            want = max(P['hands_min'], int(sched['hands']))
+            # The calendar's hand count replaces everything above it, which
+            # makes `max_hands` and `jobs_per_hand` dead letters in any agent
+            # carrying a calendar -- and every agent does. The scale is here so
+            # the one question five failed mechanism readings kept circling can
+            # be asked directly: is this farm short of labour or short of
+            # demand? It sells about half of what the top plan sells in every
+            # product at once, which is what either constraint looks like.
+            want = int(round(int(sched['hands']) * P["sched_hands_scale"]))
+            want = max(P['hands_min'], min(20, want))
         room = max(0, want - hires_today)
         for _ in range(min(room, 5)):
             hire_orders.append(["HIRE"])
