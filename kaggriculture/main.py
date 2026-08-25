@@ -427,6 +427,15 @@ P = {
     # nothing has ever tested the claim. This scales the calendar's dials
     # instead of replacing them, which keeps the climb's ownership of the line.
     "task_w_scale": {},        # {"PLANT": 0.5, ...} applied on top of the calendar's dials
+    # The same idea for the crop mix. The calendar carries a per-day `*_pct`
+    # dial per crop; this multiplies it, so a whole mix can be moved in one
+    # sweep entry without rewriting thirty days of calendar. It exists because
+    # the crop question is a *set*: the third quadrant lost 5,741 when it was
+    # bought and filled with wheat, and a side-by-side against the top replay
+    # on seed 5100 shows the difference is not the land but what stands on it
+    # -- 36 strawberry plants against our 17, 243 units sold against 110, at a
+    # price the town held at 238 for both of us.
+    "crop_pct_scale": {},      # {"STRAWBERRY": 2.0, "WHEAT": 0.5, ...}
     "stand_first": 1,
     "care_repeat": 0,          # 1 = offer CARE again on an animal already cared today
     "drop_load": 6,            # carry this many items before a shed run is worth it
@@ -759,15 +768,19 @@ def agent(obs, config=None):
     # at 100, which is exactly today's behaviour, and lets the search move it
     # while every step is scored.
     sched = _sched_for(day)
-    if sched:
+    if sched or P["crop_pct_scale"]:
         for _crop in CROP_KEYS:
-            mult = sched.get(_crop + '_pct')
-            if mult is None:
+            mult = (sched or {}).get(_crop + '_pct')
+            scale = P["crop_pct_scale"].get(_crop)
+            if mult is None and scale is None:
                 continue
+            mult = 100.0 if mult is None else float(mult)
+            if scale is not None:
+                mult *= float(scale)
             base = target.get(_crop, 0)
-            if base == 0 and int(mult) > 100:
+            if base == 0 and mult > 100:
                 base = 1          # a dial above 100 may open a crop the plan skipped
-            target[_crop] = max(0, int(round(base * int(mult) / 100.0)))
+            target[_crop] = max(0, int(round(base * mult / 100.0)))
 
     # True while any product is still short of its target: the farm then wants
     # every tile it can clear, weeds included.
