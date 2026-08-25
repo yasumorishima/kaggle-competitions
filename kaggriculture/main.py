@@ -245,6 +245,7 @@ P = {
                        "TOMATO": 21, "STRAWBERRY": 19},
     "cash_buffer": 120,
     "reserve_frac": 1.00,      # never sell under base: scarcity lifts prices all season
+    "reserve_by_item": {},     # ...except where it does not: {"FERTILIZER": 0.0, "MELON": 0.0}
     "slice_frac": 0.92,        # ...nor push the live price below this of itself
     "dump_day": 29,
     # (earliest day, cash floor) per quadrant. Land is what caps the whole farm,
@@ -866,7 +867,21 @@ def agent(obs, config=None):
             qty = have
         else:
             now = price(item)
-            reserve = max(MARKET_PARAMS[item]["base"] * P["reserve_frac"],
+            # `reserve_frac` says never sell under the opening price, on the
+            # grounds that scarcity lifts prices all season. Printing the
+            # town's quote day by day says that is true of seven goods and
+            # false of two: fertilizer falls from 100 to 45 without ever
+            # turning, and melon from 250 to 131. For those two the floor is
+            # not patience, it is a stop order that fires on day three and
+            # never lifts -- `sellable_qty` returns nothing from then on, and
+            # what does get sold trickles out through the pace fallback at
+            # whatever the price has fallen to. Measured on seed 5100 this farm
+            # moved 85 units of fertilizer at a mean of 61.7 while the top plan
+            # moved 300 at 70.3. A single global fraction cannot be right for
+            # both kinds of good, which is the likeliest reason sweeping it
+            # read as noise; this lets the two be named.
+            frac = P["reserve_by_item"].get(item, P["reserve_frac"])
+            reserve = max(MARKET_PARAMS[item]["base"] * frac,
                           now * P["slice_frac"])
             qty = sellable_qty(item, int(inventory.get(item, MARKET_I0)), have, reserve)
             # Holding is not free: the shed caps at 100 items and discards the
