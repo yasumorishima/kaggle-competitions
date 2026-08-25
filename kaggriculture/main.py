@@ -456,6 +456,8 @@ P = {
     "crop_order": ["TOMATO", "CARROT", "MELON", "STRAWBERRY"],
     "stand_first": 1,
     "care_repeat": 0,          # 1 = offer CARE again on an animal already cared today
+    "care_urgency": 1.0,       # multiplier on CARE inside the last `care_deadline` hours (1.0 = off)
+    "care_deadline": 6,
     "drop_load": 6,            # carry this many items before a shed run is worth it
     "drop_urgency": 0.10,      # weight on the value carried when scoring that run
 }
@@ -1187,7 +1189,19 @@ def agent(obs, config=None):
             # that gets decided rather than argued.
             if t.get("fed_today") and (P["care_repeat"] or not t.get("cared_today")):
                 # One care day = one extra unit on the next production.
-                out.append((unit_price * 0.9 / (1 + P['dist_weight'] * d), (x, y), "CARE"))
+                care_val = unit_price * 0.9
+                # ...and a care day that ends unspent is gone for good, while a
+                # watering can be done next turn. `FEED` already says so with an
+                # urgency of 1.5 rising to 4.0, and `WATER` with 3.0 for a plant
+                # that dies tonight; `CARE` said nothing, and lost to whatever
+                # was nearer whenever the day ran short. What that costs is
+                # readable off one season: eight cows opposite seven produced
+                # 320 units of milk against 145 -- 1.33 a head a day against
+                # 0.69, the published table rate against half of it -- which on
+                # seed 5100 is $42,400, the largest single line in the gap.
+                if P["care_urgency"] > 1.0 and TURNS_PER_DAY - 1 - hour <= P["care_deadline"]:
+                    care_val *= P["care_urgency"]
+                out.append((care_val / (1 + P['dist_weight'] * d), (x, y), "CARE"))
             if t.get("fertilizer_available"):
                 out.append((fert_price / (1 + P['dist_weight'] * d), (x, y), "COLLECT_FERTILIZER"))
 
