@@ -498,6 +498,12 @@ P = {
     # ceiling is however many units the town can still take before the price
     # we would be paid drops under `forward_floor` of base.
     "cap_rule": "demand",
+    # Whether a head is judged by the quote while it is bought ("spot", which
+    # is what every verdict before 2026-08-27 was measured under) or by the
+    # price on the day it first produces ("forward").
+    "animal_payback_rule": "spot",
+    "animal_payback": 1.2,     # a head must return this multiple of its cost
+    "sched_veto": False,       # may the payback test refuse a calendar's head?
     "forward_floor": ALLOW_FRAC,   # keep planting while the harvest clears this
     "forward_rival": 1.0,          # how much of their standing output to project
     "forward_drain": 1.0,          # ...against how much of the town's removal
@@ -763,19 +769,23 @@ def agent(obs, config=None):
 
     caps_seen = {}
 
-    def projected_inv(item):
-        """Town stock of `item` on the day a tile planted now would first pay.
+    def projected_inv(item, days=None):
+        """Town stock of `item` `days` ahead -- by default, the day a tile
+        planted now would first pay.
 
         Both farms keep producing in the meantime and the town keeps removing;
         the rival is in here as supply that moves the price, which is the only
-        way their farm actually reaches ours.
+        way their farm actually reaches ours. Anything already grown and still
+        standing on either board is counted too: it is produce that has not
+        reached the market yet, and a tile census cannot see it.
         """
         inv0 = inventory.get(item)
         inv0 = float(MARKET_I0) if inv0 is None else float(inv0)
         flow = (theirs.get(item, 0) * P["forward_rival"]
                 + mine.get(item, 0)) * RATE[item]
         drift = flow - demand.get(item, 1.0) * P["forward_drain"]
-        return max(0.0, inv0 + drift * HORIZON.get(item, 1.0))
+        return max(0.0, inv0 + drift * (HORIZON.get(item, 1.0) if days is None
+                                        else float(days)))
 
     def headroom(item, inv):
         """Units the town can still take from `inv` before the price sags.
@@ -1212,8 +1222,28 @@ def agent(obs, config=None):
             if need <= 0 or room <= 0:
                 continue
             cost = ANIMALS[a]["cost"]
-            payback = price(item) * RATE[item] * max(0, days_left - ANIMALS[a]["first_yield_day"])
-            if payback < cost * 1.2 and not sched_forced:
+            # What this head earns is set by the price on the day it starts
+            # producing, not by the quote while it is being bought. Measured on
+            # seed 46000 against the top replay: wool quotes 172 on day 13, the
+            # calendar buys four sheep, their first fleece is due on day 20 --
+            # and wool is 55 by day 18 and 1 by day 19, in a season whose town
+            # never opened a yarn store. The spot test passes that purchase
+            # comfortably (172 * 1.33 * 10 days = 2,288 against a 600 bar); the
+            # forward one is the only one that can refuse it.
+            # A head is paid across all of its producing days, not on the
+            # first one, so it is priced in the middle of that window: four
+            # sheep bought on day 13 are still cutting fleece on day 29, and
+            # what decides them is the market over those sixteen days.
+            first = ANIMALS[a]["first_yield_day"]
+            mid = first + max(0.0, days_left - first) / 2.0
+            px = (price_at(item, int(projected_inv(item, mid)))
+                  if P["animal_payback_rule"] == "forward" else price(item))
+            payback = px * RATE[item] * max(0, days_left - ANIMALS[a]["first_yield_day"])
+            # A calendar entry is a plan made in another season. It is allowed
+            # to overrule the demand estimate -- that is the search's whole
+            # question -- but `sched_veto` decides whether it may also overrule
+            # a head that cannot pay for itself in this one.
+            if payback < cost * P["animal_payback"] and (P["sched_veto"] or not sched_forced):
                 continue
             # Each extra head eats one wheat a day; buying that on the market
             # costs more than the animal earns once the price climbs.
