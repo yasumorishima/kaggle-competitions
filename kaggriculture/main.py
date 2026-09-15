@@ -302,6 +302,8 @@ P = {
     "fill_idle": False,        # plant past the town-demand cap onto idle land
     "fill_floor": 0.75,        # ...while the product still clears this of base
     "fill_cash_floor": 800,    # ...and only with this much cash in hand
+    "seed_cap_free_tiles": False,  # buy seeds only up to the tiles that are free or weeded
+    "weed_val_min": 0.0,         # floor on the DIG value of a weed (0 = off)
     # How much of the opponent's nameplate output is treated as already
     # feeding the town. At 1.0 the farm defers a tile for every tile they own,
     # which is what held strawberry to 21 tiles in the measured season while
@@ -1156,14 +1158,23 @@ def agent(obs, config=None):
             if crop in seed_queue:
                 seed_queue.remove(crop)
                 seed_queue.insert(0, crop)
+        _seeds_bought = 0
         for crop in seed_queue:
             if day > P["plant_last_day"][crop]:
                 continue
             short = deficit(crop) - seeds.get(crop, 0)
             short = min(short, 5)
+            if P["seed_cap_free_tiles"]:
+                # A seed only becomes a crop on a tile. Past the tiles that are
+                # empty or held by a weed it is cash parked for the season: with
+                # the crop dial doubled, 103 strawberry seeds sat unplanted from
+                # day 12 while the bank sat under 1,500 (seed 82000, 2026-09-15).
+                _free = len(empty_tiles) + len(weeds) - sum(int(v) for v in seeds.values()) - _seeds_bought
+                short = min(short, max(0, _free))
             cost = CROPS[crop]["seed"]
             if short > 0 and seed_budget >= short * cost:
                 buy_orders.append(["BUY_SEED", crop, short])
+                _seeds_bought += short
                 money -= short * cost
                 seed_budget -= short * cost
                 spendable = min(spendable, money - P["cash_buffer"])
@@ -1526,6 +1537,8 @@ def agent(obs, config=None):
         weed_val = 25.0
         if crop and want_more_tiles:
             weed_val = price(crop) * RATE[crop] * 1.3
+        if P["weed_val_min"] > weed_val:
+            weed_val = P["weed_val_min"]
         for (x, y, t) in weeds:
             if (x, y) in claimed or not can_act((x, y)):
                 continue
