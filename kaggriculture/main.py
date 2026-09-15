@@ -304,6 +304,7 @@ P = {
     "fill_cash_floor": 800,    # ...and only with this much cash in hand
     "seed_cap_free_tiles": False,  # buy seeds only up to the tiles that are free or weeded
     "weed_val_min": 0.0,         # floor on the DIG value of a weed (0 = off)
+    "feed_value_rule": "price",  # "price" = product price only; "asset" = + fertilizer, escape floored at the head cost
     # How much of the opponent's nameplate output is treated as already
     # feeding the town. At 1.0 the farm defers a tile for every tile they own,
     # which is what held strawberry to 21 tiles in the measured season while
@@ -1399,7 +1400,17 @@ def agent(obs, config=None):
             if not t.get("fed_today") and wheat_held > 0:
                 # Two unfed nights and the animal is gone for good.
                 urgency = 4.0 if t.get("consecutive_unfed", 0) >= 1 else 1.5
-                out.append((unit_price * urgency / (1 + P['dist_weight'] * d), (x, y), "FEED"))
+                feed_val = unit_price * urgency
+                if P["feed_value_rule"] == "asset":
+                    # A fed animal also leaves a fertilizer on its tile, and one
+                    # that misses a second night is gone with every future unit.
+                    # Priced on the product alone, a cow stopped being fed once
+                    # the other farm pushed milk to $13: 7 cows escaped on days
+                    # 21-23 with 33 wheat in the shed (seed 86000, 2026-09-15).
+                    feed_val = (unit_price + price("FERTILIZER")) * urgency
+                    if t.get("consecutive_unfed", 0) >= 1:
+                        feed_val = max(feed_val, float(a["cost"]))
+                out.append((feed_val / (1 + P['dist_weight'] * d), (x, y), "FEED"))
             if t.get("yield_units", 0) > 0:
                 val = t["yield_units"] * unit_price
                 if t["yield_units"] >= a["max_held"]:
@@ -1556,7 +1567,22 @@ def agent(obs, config=None):
             may_top_up = P["pickup_topup"] or wheat_held <= 0
             if (unfed > carried_wheat and unfed > wheat_held and stock > 0
                     and worth_the_walk and may_top_up):
-                out.append((price("MILK") * 1.2 / (1 + P['dist_weight'] * d), st,
+                fetch_val = price("MILK") * 1.2
+                if P["feed_value_rule"] == "asset":
+                    # The trip was priced on milk whatever stood unfed, so once
+                    # milk hit $13 the walk for wheat (16) lost every turn to the
+                    # walk for fertilizer (~250): 21 wheat sat in the shed all of
+                    # day 22 while 7 hungry cows escaped (seed 82000, 2026-09-15).
+                    fetch_val = 0.0
+                    for _, _, _t in animals:
+                        if _t.get("fed_today"):
+                            continue
+                        _a = ANIMALS[_t["animal"]]
+                        _v = (price(_a["product"]) + price("FERTILIZER")) * 1.2
+                        if _t.get("consecutive_unfed", 0) >= 1:
+                            _v = max(_v, float(_a["cost"]))
+                        fetch_val = max(fetch_val, _v)
+                out.append((fetch_val / (1 + P['dist_weight'] * d), st,
                             ("PICKUP", "WHEAT", min(14, stock))))
             if fert_targets > carried_fert and fert_held == 0 and shed.get("FERTILIZER", 0) > 0:
                 out.append((price("STRAWBERRY") * 1.5 / (1 + P['dist_weight'] * d), st,
@@ -1656,7 +1682,12 @@ def agent(obs, config=None):
         fert_w = (task_w or {}).get("FERTILIZE", 1.0)
         for (x, y, t) in animals:
             if not t.get("fed_today") and wheat_stock > 0:
-                pool.append((price(ANIMALS[t["animal"]]["product"]) * 2.0 * feed_w, (x, y), "FEED"))
+                _fv = price(ANIMALS[t["animal"]]["product"]) * 2.0
+                if P["feed_value_rule"] == "asset":
+                    _fv = (price(ANIMALS[t["animal"]]["product"]) + price("FERTILIZER")) * 2.0
+                    if t.get("consecutive_unfed", 0) >= 1:
+                        _fv = max(_fv, float(ANIMALS[t["animal"]]["cost"]))
+                pool.append((_fv * feed_w, (x, y), "FEED"))
                 wheat_stock -= 1
         for (x, y, t) in plants:
             cd = CROPS[t["crop"]]
