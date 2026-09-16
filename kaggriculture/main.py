@@ -313,6 +313,25 @@ P = {
     # rate from the day they are sown, though a strawberry yields nothing for
     # its first ten days, so the subtraction runs high on top of that.
     "rival_supply": 1.0,
+    # A one-shot crop is a lump, not a trickle. The stock allowance below is
+    # divided by the days that are left, which is right for a tile that pays a
+    # little every day and wrong for one whose whole cohort pays on a single
+    # day: melon ripens on day 10 and the tile is gone on day 13, so the units
+    # it will ever put on the market have to fit inside the allowance once,
+    # not inside one day's thirtieth of it. Measured on seed 86000: the ceiling
+    # read 6 melon tiles while the curve holds 79 units above three quarters of
+    # base, and the other farm sold 72 of them on day 10 at a mean of 242
+    # against our 66 on day 12 at 175. 0 keeps today's arithmetic.
+    #
+    # Measured and refused, seed 86000, both opponents: at 1 the ceiling opens
+    # to fourteen tiles, melon units go 66 -> 96 and their mean price goes
+    # 175 -> 144, so melon earns +2,284 while strawberry -- which is last in
+    # the tile budget and pays it -- loses 6,503. Final money 46,849 -> 41,857
+    # against the router and 76,455 -> 61,638 against the twin. The allowance
+    # is not being divided wrongly: the rival term is what keeps the plan off
+    # a lump the other farm has already sold. Left in at 0 so the arithmetic
+    # is not proposed again.
+    "lump_span": 0,            # 1 = span a one-shot crop's allowance over its own life
     # Fraction of the calendar's outstanding herd cost held back from the
     # seed queue. 0 = off, which is what every earlier measurement was taken
     # under.
@@ -827,6 +846,10 @@ def agent(obs, config=None):
         where the market will actually be when this tile pays, so the rival is
         counted once -- through the price -- instead of being handed our share.
         """
+        span = max(6.0, float(days_left))
+        if P["lump_span"] and item in CROPS and not CROPS[item]["ongoing"]:
+            # The tile's whole life, which is what `max_lifespan_step` gives it.
+            span = max(6.0, float(CROPS[item]["max_yield_day"] + 1))
         if P["cap_rule"] == "forward":
             # The daily term is the drain we would still have to ourselves. It
             # has to net off their flow exactly as "demand" does: a scene test
@@ -838,10 +861,10 @@ def agent(obs, config=None):
             # curve's neutral point regardless of what is standing in the town.
             room = (max(0.0, demand.get(item, 1.0)
                         - theirs.get(item, 0) * RATE[item] * P["forward_rival"])
-                    + headroom(item, projected_inv(item)) / max(6.0, float(days_left)))
+                    + headroom(item, projected_inv(item)) / span)
         else:
             room = (demand.get(item, 1.0)
-                    + ALLOW[item] / max(6.0, float(days_left))
+                    + ALLOW[item] / span
                     - theirs.get(item, 0) * RATE[item] * P["rival_supply"])
         caps_seen[item] = max(0, int(room / RATE[item]))
         return caps_seen[item]
