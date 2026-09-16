@@ -345,6 +345,17 @@ P = {
     "animal_first_days": 1,    # ...applied while day <= this
     "feed_reserve_days": 0,    # hold back N days of feed money before seeds and animals (0 = off)
     "feed_buy_days": 1,        # days of rations to hold in the shed
+    # How much of the herd's ration the farm grows rather than buys. The feed
+    # term below reserves ceil(head * 1.3 / 0.8) tiles -- twenty-three of the
+    # fifty-seven the plan can spend at fourteen head -- and `pick_crop` calls
+    # wheat "the worst tile on the farm by revenue and the only one whose
+    # absence kills the herd". Both halves of that are true, and they point
+    # opposite ways only while the ration has to come off our own tiles.
+    # Wheat is the one good whose price does not crash: its glut curve is a
+    # log, so four hundred units moved cost five dollars. 1.0 is today's
+    # behaviour; below it the freed tiles go to the cash crops and the
+    # shortfall is bought at the counter.
+    "feed_grow": 1.0,
     "seed_priority": (),       # crops moved to the head of the seed queue
     # This farm issued 408 PICKUP actions against the public plan's 135 while
     # feeding 122 times against its 290. The shed rarely holds more than a
@@ -889,7 +900,8 @@ def agent(obs, config=None):
     # yet: measured, the opening put 16 of its 25 tiles and all of their
     # watering into wheat while holding one cow.
     wheat_floor = P["wheat_floor_early"] if day <= P["opening_days"] else P["wheat_floor"]
-    take("WHEAT", max(wheat_floor, math.ceil((herd + pending_animals) * 1.3 / RATE["WHEAT"])))
+    take("WHEAT", max(wheat_floor, math.ceil((herd + pending_animals)
+                                              * 1.3 * P["feed_grow"] / RATE["WHEAT"])))
     take("MILK", min(market_cap("MILK"), P["cow_cap"]))
     # Wool pays superbly and crashes hardest: only farm it once a yarn store is
     # actually open (it is the only shop that wants wool, and it wants 12/day).
@@ -1425,7 +1437,8 @@ def agent(obs, config=None):
         """Sow whatever is furthest under plan, weighted by what it earns."""
         # Feed first, always: wheat is the worst tile on the farm by revenue and
         # the only one whose absence kills the herd.
-        need_feed = math.ceil((herd + shed_animals + carried_animals) * 1.3 / RATE["WHEAT"])
+        need_feed = math.ceil((herd + shed_animals + carried_animals)
+                              * 1.3 * P["feed_grow"] / RATE["WHEAT"])
         if (mine.get("WHEAT", 0) < need_feed and seed_left("WHEAT") > 0
                 and day <= P["plant_last_day"]["WHEAT"]):
             return "WHEAT"
