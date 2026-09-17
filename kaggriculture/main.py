@@ -295,6 +295,16 @@ P = {
     "max_quadrants": 3,        # quadrants the farm is allowed to own (swept: +6,233 over four)
     "fert_cap": 8,             # fertilizer held back from market for the field (swept: +1,377)
     "fert_span": 3,            # ...spread over this many days of application
+    # A dropping is the only thing on this farm that is use-it-or-lose-it:
+    # the tile carries one boolean and not a count, and
+    # `_daily_refresh_animals` sets it True again every night whether or
+    # not the animal was fed. Nobody refills the market for it either --
+    # FERTILIZER is out of TOWN_CENTER_PRODUCTS and no shop lists it -- so
+    # that pool is finite and first-come. The planner still offers the job
+    # at its bare quote while a milk churn is offered at price * rate * 4
+    # and a dying plant at three times its unit, which is why a season run
+    # with seventeen head still sold 55 units against the top farm's 331.
+    "fert_weight": 1.0,        # weight on collecting a dropping (1.0 = its bare quote)
     "opening_days": 1,         # days on which the herd outranks the seed line
     "opening_animal_reserve": 0,   # cash the seed line may not touch until then
     "land_save_from_day": -1,  # save toward the next quadrant only after this day
@@ -1513,7 +1523,8 @@ def agent(obs, config=None):
                     care_val *= P["care_urgency"]
                 out.append((care_val / (1 + P['dist_weight'] * d), (x, y), "CARE"))
             if t.get("fertilizer_available"):
-                out.append((fert_price / (1 + P['dist_weight'] * d), (x, y), "COLLECT_FERTILIZER"))
+                out.append((fert_price * P["fert_weight"] / (1 + P['dist_weight'] * d),
+                            (x, y), "COLLECT_FERTILIZER"))
 
         fert_held = inv.get("FERTILIZER", 0)
         for (x, y, t) in plants:
