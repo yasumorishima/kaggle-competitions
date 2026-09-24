@@ -568,6 +568,16 @@ P = {
     "animal_payback": 1.2,     # a head must return this multiple of its cost
     "sched_veto": False,       # may the payback test refuse a calendar's head?
     "sched_herd_floor": (),    # ((from_day, {"COW": n, ...}), ...) raising the calendar head count
+    # ((last_day, tiles), ...): through last_day, plan at least this many melon
+    # tiles and buy melon seed first. The public router opens with 12 melon
+    # tiles on day 0 and sells ~72 melons on day 10 at ~$242 -- first into a
+    # pool the town never refills -- which is what pays for its herd. Our
+    # market_cap nets the rival out and plans 2, so this was never measured.
+    "open_melon": (),
+    # Harvest a one-shot crop as soon as it holds max_yield instead of waiting
+    # for max_yield_day: a melon watered through ages 6-10 already holds 6 on
+    # day 10, and the rival who opens with melon sells into the pool on day 10.
+    "harvest_at_cap": False,
     "sched_herd_cap": 0,       # from which day may the town's demand shrink a
                                # calendar's head count? 0 = never, and True is 1
     "forward_floor": ALLOW_FRAC,   # keep planting while the harvest clears this
@@ -1034,6 +1044,10 @@ def agent(obs, config=None):
                 base = 1          # a dial above 100 may open a crop the plan skipped
             target[_crop] = max(0, int(round(base * mult / 100.0)))
 
+    for _last, _n in P["open_melon"]:
+        if day <= int(_last) and day <= P["plant_last_day"]["MELON"]:
+            target["MELON"] = max(target.get("MELON", 0), int(_n))
+
     # A read-only window on the finished plan. The environment never looks at
     # it and the agent never reads it back; it exists so a test can pin what
     # the ceiling rule decided without playing a season, which is the only way
@@ -1245,6 +1259,9 @@ def agent(obs, config=None):
             if crop in seed_queue:
                 seed_queue.remove(crop)
                 seed_queue.insert(0, crop)
+        if any(day <= int(_l) for _l, _n in P["open_melon"]):
+            seed_queue.remove("MELON")
+            seed_queue.insert(0, "MELON")
         _seeds_bought = 0
         for crop in seed_queue:
             if day > P["plant_last_day"][crop]:
@@ -1463,6 +1480,8 @@ def agent(obs, config=None):
         age = day - t["planted_day"]
         if cd["ongoing"]:
             return t.get("yield_units", 0) > 0 and age >= cd["first_yield_day"]
+        if P["harvest_at_cap"] and t.get("yield_units", 0) >= cd["max_yield"]:
+            return True
         return t.get("yield_units", 0) > 0 and age >= cd["max_yield_day"]
 
     # PLANT is validated atomically: if the hands ask for more seeds of a crop
