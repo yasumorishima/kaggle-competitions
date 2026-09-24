@@ -586,7 +586,17 @@ P = {
     # seeds were paid for with the herd (2026-09-24 sweeps: every variant
     # WORSE). This clears the field lines the router does not open with.
     "open_crop_zero": (),
-    "sched_herd_cap": 0,       # from which day may the town's demand shrink a
+    # Count heads already on the way per species. The old count subtracts every
+    # animal in the shed or in a hand -- and the cows bought a line earlier in
+    # the same turn -- from each species' need, so on day 0 the two cows cancel
+    # the two sheep of the floor, the second sheep waits for a free turn, and
+    # by then the cash has gone on feed (v51, seed 90000: one sheep, $261 left).
+    "pending_by_species": -1,  # from this day (-1 = off)
+    # Through this day, droppings go to market instead of onto the field. The
+    # router sells 3-9 a day from day 1 and buys a cow every other day with it;
+    # v51 collects as many and spends 3 a day on wheat and melon (seed 90000).
+    "fert_sell_days": -1,
+    "sched_herd_cap": 0,      # from which day may the town's demand shrink a
                                # calendar's head count? 0 = never, and True is 1
     "forward_floor": ALLOW_FRAC,   # keep planting while the harvest clears this
     "forward_rival": 1.0,          # how much of their standing output to project
@@ -1099,7 +1109,7 @@ def agent(obs, config=None):
     # the opponent turned the same by-product into $13,857. The cap is what
     # pins it -- the shed never reaches 40 units, so the surplus never reaches
     # the market and is discarded at the 100-item shed cap instead.
-    fert_keep = 0 if liquidate else min(
+    fert_keep = 0 if (liquidate or day <= P["fert_sell_days"]) else min(
         P["fert_cap"], int(fert_targets * max(1, days_left) / P["fert_span"]) + fert_targets)
     for item in ("MILK", "STRAWBERRY", "WOOL", "MELON", "TOMATO", "EGG",
                  "CARROT", "FERTILIZER", "WHEAT"):
@@ -1339,6 +1349,11 @@ def agent(obs, config=None):
         sched = _sched_for(day)
         for item in order:
             a = PRODUCER[item]
+            _pend_a = pending
+            _by_species = 0 <= P["pending_by_species"] <= day
+            if _by_species:
+                _pend_a = int(shed.get(a, 0)) + sum(
+                    iv.get(a, 0) for iv in invs if isinstance(iv, dict))
             # A scheduled head count replaces the demand estimate, and the
             # guards that protect the estimate go with it: whether the herd
             # pays for itself is the question the search is asking, so the
@@ -1358,7 +1373,10 @@ def agent(obs, config=None):
                 _target = int((sched or {}).get(a) or 0)
                 if _herd_floor > _target:
                     _target = _herd_floor
-                need = _target - have - int(shed.get(a, 0)) - pending
+                if _by_species:
+                    need = _target - have - _pend_a
+                else:
+                    need = _target - have - int(shed.get(a, 0)) - pending
                 if P["sched_herd_cap"] and day >= P["sched_herd_cap"]:
                     # `plan` already sizes the herd to what the town will take:
                     # take("MILK", min(market_cap("MILK"), cow_cap)). A calendar
@@ -1384,7 +1402,7 @@ def agent(obs, config=None):
                     # time and has said little by day 1.
                     need = min(need, deficit(item) - pending)
             else:
-                need = deficit(item) - pending
+                need = deficit(item) - _pend_a
             if need <= 0 or room <= 0:
                 continue
             cost = ANIMALS[a]["cost"]
@@ -1602,7 +1620,8 @@ def agent(obs, config=None):
             d = dist(pos, (x, y))
             cd = CROPS[t["crop"]]
             unit_price = price(t["crop"])
-            if fert_held > 0 and t.get("fertilized_until_day", -1) < day:
+            if (fert_held > 0 and t.get("fertilized_until_day", -1) < day
+                    and day > P["fert_sell_days"]):
                 # Fertilizer is worth far more applied than sold: it doubles an
                 # ongoing crop's scheduled yield for three days (tomato fires
                 # daily, so one unit buys ~3 extra fruit) and doubles the daily
@@ -1854,7 +1873,8 @@ def agent(obs, config=None):
                 wheat_stock -= 1
         for (x, y, t) in plants:
             cd = CROPS[t["crop"]]
-            if fert_stock > 0 and t.get("fertilized_until_day", -1) < day:
+            if (fert_stock > 0 and t.get("fertilized_until_day", -1) < day
+                    and day > P["fert_sell_days"]):
                 extra = extra_from_fertilizer(t, cd, day)
                 if extra > 0:
                     pool.append((price(t["crop"]) * extra * fert_w, (x, y), "FERTILIZE"))
