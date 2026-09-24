@@ -577,7 +577,15 @@ P = {
     # Harvest a one-shot crop as soon as it holds max_yield instead of waiting
     # for max_yield_day: a melon watered through ages 6-10 already holds 6 on
     # day 10, and the rival who opens with melon sells into the pool on day 10.
+    # True = every one-shot crop; a list of crop names = only those.
     "harvest_at_cap": False,
+    # ((last_day, [crops]), ...): through last_day, plan none of these crops.
+    # The router's opening is a set, not a melon count: melon and wheat on the
+    # field, two cows and two sheep, and no tomato or strawberry until day 5.
+    # open_melon alone kept our tomato and strawberry lines, so the 12 melon
+    # seeds were paid for with the herd (2026-09-24 sweeps: every variant
+    # WORSE). This clears the field lines the router does not open with.
+    "open_crop_zero": (),
     "sched_herd_cap": 0,       # from which day may the town's demand shrink a
                                # calendar's head count? 0 = never, and True is 1
     "forward_floor": ALLOW_FRAC,   # keep planting while the harvest clears this
@@ -1047,6 +1055,11 @@ def agent(obs, config=None):
     for _last, _n in P["open_melon"]:
         if day <= int(_last) and day <= P["plant_last_day"]["MELON"]:
             target["MELON"] = max(target.get("MELON", 0), int(_n))
+    for _last, _crops in P["open_crop_zero"]:
+        if day <= int(_last):
+            for _crop in _crops:
+                if _crop in target:
+                    target[_crop] = 0
 
     # A read-only window on the finished plan. The environment never looks at
     # it and the agent never reads it back; it exists so a test can pin what
@@ -1480,7 +1493,9 @@ def agent(obs, config=None):
         age = day - t["planted_day"]
         if cd["ongoing"]:
             return t.get("yield_units", 0) > 0 and age >= cd["first_yield_day"]
-        if P["harvest_at_cap"] and t.get("yield_units", 0) >= cd["max_yield"]:
+        _hc = P["harvest_at_cap"]
+        if (_hc and (_hc is True or t["crop"] in _hc)
+                and t.get("yield_units", 0) >= cd["max_yield"]):
             return True
         return t.get("yield_units", 0) > 0 and age >= cd["max_yield_day"]
 
