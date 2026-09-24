@@ -567,6 +567,7 @@ P = {
     "animal_payback_rule": "spot",
     "animal_payback": 1.2,     # a head must return this multiple of its cost
     "sched_veto": False,       # may the payback test refuse a calendar's head?
+    "sched_veto_from": 0,      # ...only from this day (v53: the veto refuses cows on day 7 at payback 21)
     "sched_herd_floor": (),    # ((from_day, {"COW": n, ...}), ...) raising the calendar head count
     # ((last_day, tiles), ...): through last_day, plan at least this many melon
     # tiles and buy melon seed first. The public router opens with 12 melon
@@ -1427,7 +1428,7 @@ def agent(obs, config=None):
             # to overrule the demand estimate -- that is the search's whole
             # question -- but `sched_veto` decides whether it may also overrule
             # a head that cannot pay for itself in this one.
-            if payback < cost * P["animal_payback"] and (P["sched_veto"] or not sched_forced):
+            if payback < cost * P["animal_payback"] and ((P["sched_veto"] and day >= P["sched_veto_from"]) or not sched_forced):
                 continue
             # Each extra head eats one wheat a day; buying that on the market
             # costs more than the animal earns once the price climbs.
