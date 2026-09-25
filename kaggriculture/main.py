@@ -597,6 +597,12 @@ P = {
     # router sells 3-9 a day from day 1 and buys a cow every other day with it;
     # v51 collects as many and spends 3 a day on wheat and melon (seed 90000).
     "fert_sell_days": -1,
+    "fert_sell_from": 99,
+    # A one-shot crop cannot be harvested before its first_yield_day (melon: 10)
+    # however full it is -- the environment drops the order. v58's melons reach
+    # the cap on day 9 and seven hands spend that afternoon on refused harvests.
+    "hc_respect_first": False,
+    "sell_whole": (),           # items sold whole the turn they reach the shed (melon: beat the rival to the curve)       # ...and again from this day on (v58: after the melons are fed)
     "sched_herd_cap": 0,      # from which day may the town's demand shrink a
                                # calendar's head count? 0 = never, and True is 1
     "forward_floor": ALLOW_FRAC,   # keep planting while the harvest clears this
@@ -1110,7 +1116,7 @@ def agent(obs, config=None):
     # the opponent turned the same by-product into $13,857. The cap is what
     # pins it -- the shed never reaches 40 units, so the surplus never reaches
     # the market and is discarded at the 100-item shed cap instead.
-    fert_keep = 0 if (liquidate or day <= P["fert_sell_days"]) else min(
+    fert_keep = 0 if (liquidate or day <= P["fert_sell_days"] or day >= P["fert_sell_from"]) else min(
         P["fert_cap"], int(fert_targets * max(1, days_left) / P["fert_span"]) + fert_targets)
     for item in ("MILK", "STRAWBERRY", "WOOL", "MELON", "TOMATO", "EGG",
                  "CARROT", "FERTILIZER", "WHEAT"):
@@ -1121,7 +1127,7 @@ def agent(obs, config=None):
             have = max(0, have - fert_keep)
         if have <= 0:
             continue
-        if liquidate:
+        if liquidate or item in P["sell_whole"]:
             qty = have
         else:
             now = price(item)
@@ -1514,7 +1520,8 @@ def agent(obs, config=None):
             return t.get("yield_units", 0) > 0 and age >= cd["first_yield_day"]
         _hc = P["harvest_at_cap"]
         if (_hc and (_hc is True or t["crop"] in _hc)
-                and t.get("yield_units", 0) >= cd["max_yield"]):
+                and t.get("yield_units", 0) >= cd["max_yield"]
+                and (not P["hc_respect_first"] or age >= cd["first_yield_day"])):
             return True
         return t.get("yield_units", 0) > 0 and age >= cd["max_yield_day"]
 
@@ -1622,7 +1629,7 @@ def agent(obs, config=None):
             cd = CROPS[t["crop"]]
             unit_price = price(t["crop"])
             if (fert_held > 0 and t.get("fertilized_until_day", -1) < day
-                    and day > P["fert_sell_days"]):
+                    and P["fert_sell_days"] < day < P["fert_sell_from"]):
                 # Fertilizer is worth far more applied than sold: it doubles an
                 # ongoing crop's scheduled yield for three days (tomato fires
                 # daily, so one unit buys ~3 extra fruit) and doubles the daily
@@ -1875,7 +1882,7 @@ def agent(obs, config=None):
         for (x, y, t) in plants:
             cd = CROPS[t["crop"]]
             if (fert_stock > 0 and t.get("fertilized_until_day", -1) < day
-                    and day > P["fert_sell_days"]):
+                    and P["fert_sell_days"] < day < P["fert_sell_from"]):
                 extra = extra_from_fertilizer(t, cd, day)
                 if extra > 0:
                     pool.append((price(t["crop"]) * extra * fert_w, (x, y), "FERTILIZE"))
