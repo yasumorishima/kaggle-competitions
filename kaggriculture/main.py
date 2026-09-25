@@ -602,6 +602,8 @@ P = {
     # however full it is -- the environment drops the order. v58's melons reach
     # the cap on day 9 and seven hands spend that afternoon on refused harvests.
     "hc_respect_first": False,
+    "rush_items": (),           # items whose carrier heads for the shed at once
+    "rush_weight": 1.0,
     "sell_whole": (),           # items sold whole the turn they reach the shed (melon: beat the rival to the curve)       # ...and again from this day on (v58: after the melons are fed)
     "sched_herd_cap": 0,      # from which day may the town's demand shrink a
                                # calendar's head count? 0 = never, and True is 1
@@ -1785,6 +1787,14 @@ def agent(obs, config=None):
                 worth = sum(price(k) * v for k, v in inv.items()
                             if k in MARKET_PARAMS and isinstance(v, int))
                 out.append((worth * P["drop_urgency"] / (1 + P['dist_weight'] * d), st, "DROP"))
+            if P["rush_items"]:
+                # v60 picks its melons on day 10 by 09:00 but the hands keep
+                # them until 15:00, after the rival has sold 60 at the top of
+                # the curve. A carried rush item calls its hand home at once.
+                rush = sum(price(k) * v for k, v in inv.items()
+                           if k in P["rush_items"] and isinstance(v, int))
+                if rush > 0:
+                    out.append((rush * P["rush_weight"] / (1 + P['dist_weight'] * d), st, "DROP"))
 
         # Applied before bundling, so a tile's queue is credited with what the
         # day actually wants done there rather than with the unweighted total.
