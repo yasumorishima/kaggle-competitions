@@ -36,6 +36,7 @@ def first(pattern, default=None):
 COMP = os.environ.get("CASMI_COMP") or first("/kaggle/input/**/train.parquet")
 COCO = os.environ.get("CASMI_COCO") or first("/kaggle/input/**/coco_meta.pkl")
 WHEELS = first("/kaggle/input/**/rdkit-*.whl")
+WEIGHTS = glob.glob("/kaggle/input/**/fp2.pt", recursive=True)   # present => evaluate only (fp2dump)
 if WHEELS:
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-deps", "--no-index",
                     *glob.glob(WHEELS + "/*.whl")], check=True)
@@ -204,6 +205,9 @@ def main():
     Y = np.stack([fpb[k] for k in tr.inchikey14.values])
 
     model = Net().to(DEV)
+    if WEIGHTS:
+        model.load_state_dict(torch.load(WEIGHTS[0], map_location=DEV))
+        log("loaded", WEIGHTS[0])
     bs = 512
     steps = EPOCHS * (len(tr) // bs)
     opt = torch.optim.AdamW(model.parameters(), lr=5e-4, weight_decay=1e-4)
@@ -211,7 +215,7 @@ def main():
     scaler = torch.cuda.amp.GradScaler(enabled=DEV == "cuda")
     lossf = nn.BCEWithLogitsLoss()
     k = 0
-    for ep in range(EPOCHS):
+    for ep in range(0 if WEIGHTS else EPOCHS):
         model.train()
         perm = rng.permutation(len(tr))
         tot = 0.0
@@ -275,6 +279,8 @@ def main():
         ll = b @ np.log(p) + (1 - b) @ np.log(1 - p)
         ll[~okc] = -1e9
         rank = 1 + int((ll > ll[cands.index(ik)]).sum())
+        if WEIGHTS and cls == "np":   # candidate log-likelihoods for the local blend (class 4)
+            print("FPLL " + ik + " " + " ".join(f"{c}:{v:.1f}" for c, v in zip(cands, ll) if v > -1e8), flush=True)
         res.append((cls, 1.0 / rank if rank <= 25 else 0.0, len(cands), 1))
     r = pd.DataFrame(res, columns=["cls", "rr", "ncand", "in_window"])
     out = r.groupby("cls").agg(mols=("rr", "size"), mrr=("rr", "mean"), in_window=("in_window", "mean"),
