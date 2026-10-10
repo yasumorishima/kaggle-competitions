@@ -44,6 +44,8 @@ def first(pattern, default=None):
 COMP = os.environ.get("CASMI_COMP") or first("/kaggle/input/**/train.parquet")
 COCO = os.environ.get("CASMI_COCO") or first("/kaggle/input/**/coco_meta.pkl")
 WHEELS = first("/kaggle/input/**/rdkit-*.whl")
+DN_WEIGHTS = glob.glob(os.environ.get("DN_WEIGHTS_GLOB", "/kaggle/input/**/dn1.pt"), recursive=True)   # present => decode only (no training)
+GRAMMAR = os.environ.get("DN_GRAMMAR", "1") == "1"   # ours: parenthesis / ring-closure / bond constraints
 if WHEELS:
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-deps", "--no-index",
                     *glob.glob(WHEELS + f"/*-cp{sys.version_info[0]}{sys.version_info[1]}-*.whl")], check=True)
@@ -283,6 +285,12 @@ def main():
         if all(x in vid for x in t):
             ids[ik] = np.array([BOS] + [vid[x] for x in t] + [EOS], np.int64)
     tr = tr[tr.inchikey14.isin(ids)].reset_index(drop=True)
+    CK = None
+    if DN_WEIGHTS:                                        # decode only: the trained model's own vocabulary
+        CK = torch.load(DN_WEIGHTS[0], map_location="cpu")
+        vocab = CK["vocab"]
+        tr = tr.head(512).reset_index(drop=True)
+        log("loaded", DN_WEIGHTS[0], "- decode only")
     if os.environ.get("DN_LIMIT"):
         tr = tr.sample(int(os.environ["DN_LIMIT"]), random_state=0).reset_index(drop=True)
     log("vocab", len(vocab), "train spectra", len(tr), "structures", tr.inchikey14.nunique())
@@ -307,6 +315,8 @@ def main():
     Yl = [ids[k] for k in tr.inchikey14.values]
 
     model = Net(V).to(DEV)
+    if CK is not None:
+        model.load_state_dict(CK["state"])
     bs = 256
     steps = max(1, EPOCHS * (len(tr) // bs))
     opt = torch.optim.AdamW(model.parameters(), lr=4e-4, weight_decay=1e-4)
@@ -315,7 +325,7 @@ def main():
     lossf = nn.CrossEntropyLoss(ignore_index=PAD, label_smoothing=0.05)
     k = 0
     budget = float(os.environ.get("DN_TRAIN_SECS", str(3.0 * 3600)))
-    for ep in range(EPOCHS):
+    for ep in range(0 if CK is not None else EPOCHS):
         model.train()
         perm = rng.permutation(len(tr))
         tot, n = 0.0, 0
@@ -354,6 +364,23 @@ def main():
     # ---- evaluation on the held-out NP molecules (true formula; the hidden run would take it from the candidates)
     model.eval()
     TEt = torch.from_numpy(TE).to(DEV)
+    # ours: token classes for the grammar constraints
+    def _cls(t):
+        if t == "(":
+            return "open"
+        if t == ")":
+            return "close"
+        if t in ("=", "#", "-", "/", "\\", ":", "~"):
+            return "bond"
+        if re.fullmatch(r"%[0-9]{2}|[0-9]", t):
+            return "ring"
+        return "atom" if tok_elem(t) is not None else "other"
+    TCLS = [_cls(t) for t in vocab]
+    ring_ids = sorted({t for t, c in zip(vocab, TCLS) if c == "ring"})
+    RID = torch.tensor([ring_ids.index(t) if c == "ring" else -1 for t, c in zip(vocab, TCLS)], device=DEV)
+    IS = {c: torch.tensor([x == c for x in TCLS], device=DEV) for c in ("open", "close", "bond", "ring", "atom", "other")}
+    NR = max(1, len(ring_ids))
+    log("grammar", GRAMMAR, "ring tokens", ring_ids)
     truth = dict(zip(S_all.inchikey14, S_all.normalized_smiles))
     form = dict(zip(S_all.inchikey14, S_all.molecular_formula))
     EPR = ev_rows.precursor_mz.values.astype(np.float32)
@@ -375,17 +402,50 @@ def main():
             y = torch.full((R, 1), BOS, dtype=torch.long, device=DEV)
             done = torch.zeros(R, dtype=torch.bool, device=DEV)
             lp = torch.zeros(R, device=DEV)
+            depth = torch.zeros(R, dtype=torch.long, device=DEV)            # open parentheses
+            ropen = torch.zeros(R, NR, dtype=torch.bool, device=DEV)        # open ring-closure numbers
+            rjust = torch.zeros(R, NR, dtype=torch.bool, device=DEV)        # opened by the previous token
+            prev = torch.full((R,), BOS, dtype=torch.long, device=DEV)
             for t in range(MAX_TOK + 1):
                 lg = model.decode(mem, mm, y)[:, -1].float()
                 over = ((TEt[None] > remain[:, None]).any(-1))          # token would exceed the formula
                 lg = lg.masked_fill(over, -1e9)
                 lg[:, PAD] = -1e9; lg[:, BOS] = -1e9
                 lg[:, EOS] = torch.where((remain > 0).any(-1), torch.full_like(lg[:, EOS], -1e9), lg[:, EOS])
+                if GRAMMAR:
+                    pc = {c: IS[c][prev] for c in IS}                     # class of the previous token
+                    start = prev == BOS
+                    bad = torch.zeros_like(lg, dtype=torch.bool)
+                    # the first token is an atom; nothing but an atom follows "(" or a bond
+                    bad |= (start | pc["open"] | pc["bond"])[:, None] & ~IS["atom"][None]
+                    bad |= (depth == 0)[:, None] & IS["close"][None]       # no ")" without "("
+                    bad |= pc["close"][:, None] & IS["ring"][None]         # a ring number follows an atom, not ")"
+                    # a ring number closes only if open, and never on the atom that just opened it
+                    rid = RID.clamp(min=0)
+                    is_open = ropen[:, rid] & IS["ring"][None]
+                    just = rjust[:, rid] & IS["ring"][None]
+                    bad |= just
+                    eos_bad = (depth > 0) | ropen.any(-1) | pc["bond"] | pc["open"] | start
+                    lg = lg.masked_fill(bad, -1e9)
+                    lg[:, EOS] = torch.where(eos_bad, torch.full_like(lg[:, EOS], -1e9), lg[:, EOS])
+                stuck = (lg <= -1e8).all(-1)                     # no legal token left: end it (it is discarded)
+                lg[:, EOS] = torch.where(stuck, torch.zeros_like(lg[:, EOS]), lg[:, EOS])
                 pr = torch.log_softmax(lg, -1)
                 nxt = torch.multinomial(pr.exp(), 1).squeeze(1)
                 nxt = torch.where(done, torch.full_like(nxt, PAD), nxt)
                 lp = lp + torch.where(done, torch.zeros_like(lp), pr.gather(1, nxt[:, None]).squeeze(1))
                 remain = remain - TEt[nxt] * (~done)[:, None]
+                if GRAMMAR:
+                    live = ~done
+                    depth = depth + (IS["open"][nxt] & live).long() - (IS["close"][nxt] & live).long()
+                    r = RID[nxt]
+                    hit = (r >= 0) & live
+                    oh = torch.zeros_like(ropen)
+                    oh[hit, r[hit]] = True
+                    was = ropen & oh
+                    ropen = ropen ^ oh
+                    rjust = oh & ~was                                          # numbers opened by this token
+                    prev = torch.where(live, nxt, prev)
                 y = torch.cat([y, nxt[:, None]], 1)
                 done = done | (nxt == EOS)
                 if bool(done.all()):
