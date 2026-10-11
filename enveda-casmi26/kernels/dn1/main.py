@@ -155,6 +155,30 @@ class Sinus(nn.Module):
 
 
 
+class FP2Net(nn.Module):
+    """our fp2 (kernels/fp2): spectrum -> Morgan r2 2048-bit logits; same token format as load_tokens"""
+    def __init__(self, D=384):
+        super().__init__()
+        self.sin = Sinus()
+        self.peak = nn.Sequential(nn.Linear(128 * 2 + 1, D), nn.GELU(), nn.Linear(D, D))
+        self.prec = nn.Sequential(nn.Linear(128, D), nn.GELU(), nn.Linear(D, D))
+        self.add = nn.Embedding(10 + 1, D)
+        layer = nn.TransformerEncoderLayer(D, 8, 4 * D, 0.1, batch_first=True, norm_first=True, activation="gelu")
+        self.enc = nn.TransformerEncoder(layer, 4)
+        self.out = nn.Sequential(nn.LayerNorm(D), nn.Linear(D, 1024), nn.GELU(), nn.Linear(1024, 2048))
+
+    def forward(self, mz, it, prec, add):
+        pad = mz <= 0
+        tok = self.peak(torch.cat([self.sin(mz), self.sin((prec[:, None] - mz).clamp(min=0)), it[..., None]], -1))
+        p = (self.prec(self.sin(prec)) + self.add(add))[:, None]
+        mask = torch.cat([torch.zeros_like(pad[:, :1]), pad], 1)
+        return self.out(self.enc(torch.cat([p, tok], 1), src_key_padding_mask=mask)[:, 0])
+
+
+# ours: re-rank the generated list with fp2's predicted fingerprint (fp2 held out the same np-examples structures)
+FP2_PATHS = sorted(glob.glob(os.environ.get("DN_FP2_GLOB", "/kaggle/input/**/fp2.pt"), recursive=True))
+
+
 N_SAMPLES = int(os.environ.get("DN_SAMPLES", "48"))      # per spectrum at evaluation
 MAX_TOK = 100
 NOVEL_T = float(os.environ.get("DN_NOVEL_T", "0.5"))
@@ -305,6 +329,8 @@ def main():
     ev_rows = ev_rows.sample(frac=1, random_state=0).groupby("inchikey14").head(4).reset_index(drop=True)
     if os.environ.get("DN_LIMIT"):
         ev_rows = ev_rows[ev_rows.inchikey14.isin(set(list(ev_rows.inchikey14.unique())[:12]))].reset_index(drop=True)
+    elif os.environ.get("DN_EVAL_N"):                     # a CPU-sized subset of the held-out molecules
+        ev_rows = ev_rows[ev_rows.inchikey14.isin(set(sorted(ev_rows.inchikey14.unique())[:int(os.environ["DN_EVAL_N"])]))].reset_index(drop=True)
     MZ, IT = load_tokens(COMP + "/train.parquet", tr.row.values, tr.precursor_mz.values.astype(np.float32))
     EMZ, EIT = load_tokens(COMP + "/train.parquet", ev_rows.row.values, ev_rows.precursor_mz.values.astype(np.float32))
     log("tokens loaded")
@@ -385,6 +411,11 @@ def main():
     form = dict(zip(S_all.inchikey14, S_all.molecular_formula))
     EPR = ev_rows.precursor_mz.values.astype(np.float32)
     EAD = ev_rows.adduct.map(aidx).fillna(len(TEST_ADDUCTS)).values.astype(np.int64)
+    fp2_nets = []
+    for fpp in FP2_PATHS:
+        sd = torch.load(fpp, map_location="cpu")
+        net = FP2Net(sd["add.weight"].shape[1]); net.load_state_dict(sd); fp2_nets.append(net.eval().to(DEV))
+    log("fp2 nets", FP2_PATHS)
     res = []
     stats = Counter()
     for ik, g in ev_rows.groupby("inchikey14"):
@@ -472,8 +503,31 @@ def main():
         for q in ranked[:25]:
             best_t = max(best_t, DataStructs.TanimotoSimilarity(gen.GetFingerprint(cands[q][2]), tfp))
         rank = ranked.index(ik) + 1 if ik in cands else None
-        res.append((1.0 / rank if rank and rank <= 25 else 0.0, ik in cands, len(cands), best_t))
-    r = pd.DataFrame(res, columns=["rr", "generated", "n_unique", "best_tan25"])
+        rrs = {}
+        if fp2_nets and cands:                     # fp2: log-likelihood of each candidate's bits under the prediction
+            with torch.no_grad():
+                a = (torch.from_numpy(EMZ[rows]).to(DEV), torch.from_numpy(EIT[rows]).to(DEV),
+                     torch.from_numpy(EPR[rows]).to(DEV), torch.from_numpy(EAD[rows]).clamp(max=10).to(DEV))
+                pr_ = torch.stack([torch.sigmoid(n(*a)) for n in fp2_nets]).mean(0).mean(0)
+            pr_ = pr_.clamp(1e-4, 1 - 1e-4).cpu().numpy().astype(np.float64)
+            keys = list(cands)
+            B = np.stack([np.asarray(gen.GetFingerprintAsNumPy(cands[q][2]), np.float64) for q in keys])
+            ll = dict(zip(keys, B @ np.log(pr_) + (1 - B) @ np.log(1 - pr_)))
+            by_fp = sorted(keys, key=lambda q: -ll[q])
+            rc = {q: i for i, q in enumerate(ranked)}
+            rf = {q: i for i, q in enumerate(by_fp)}
+            orders = {"fp": by_fp, "mix": sorted(keys, key=lambda q: (rc[q] + rf[q], rf[q])),
+                      "cntfp": sorted(keys, key=lambda q: (-cands[q][0], -ll[q])),
+                      "llsum": sorted(keys, key=lambda q: -(ll[q] / 50.0 + math.log(cands[q][0])))}
+            for nm, od in orders.items():
+                k_ = od.index(ik) + 1 if ik in cands else None
+                rrs[nm] = 1.0 / k_ if k_ and k_ <= 25 else 0.0
+        res.append((1.0 / rank if rank and rank <= 25 else 0.0, ik in cands, len(cands), best_t, rrs))
+    r = pd.DataFrame(res, columns=["rr", "generated", "n_unique", "best_tan25", "rrs"])
+    for nm in ("fp", "mix", "cntfp", "llsum"):
+        v = r.rrs.map(lambda d: d.get(nm, 0.0))
+        if fp2_nets:
+            log(f"DN1 RERANK {nm} | MRR@25 {v.mean():.4f} top1 {(v == 1).mean():.3f} hit@25 {(v > 0).mean():.3f}")
     log(f"DN1 EVAL n={len(r)} | MRR@25 {r.rr.mean():.4f} top1 {(r.rr == 1).mean():.3f} hit@25 {(r.rr > 0).mean():.3f} "
         f"truth generated {r.generated.mean():.3f} | unique formula-correct per molecule {r.n_unique.median():.0f} | "
         f"best Tanimoto in top 25: median {r.best_tan25.median():.3f} q75 {r.best_tan25.quantile(0.75):.3f}")
