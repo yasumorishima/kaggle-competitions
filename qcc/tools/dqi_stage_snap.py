@@ -19,7 +19,7 @@ for line in open(sys.argv[3]):
     syn, _, _, _ = F.sample(spec, T, np.random.default_rng(d['seed']), 256, wp)
     lanes.append(('FAIL', syn[d['shot']], (d['pos'], d['vals'])))
 npass = int(sys.argv[4]) if len(sys.argv) > 4 else 61
-for seed in (9, 10, 11):
+for seed in range(9, 40):
     syn, _, _, errs = F.sample(spec, T, np.random.default_rng(seed), 256, wp)
     for s in range(256):
         if errs[s] and len(errs[s][0]) >= 20 and len(lanes) < 3 + npass:
@@ -33,6 +33,7 @@ with open(sys.argv[2]) as f:
     for ln in f:
         t = ln.split(); op = t[0]; n += 1
         if n in SNAP: snaps[n] = dict(q)
+        if n > SNAP[-1]: break
         if op == 'APPEND_TO_REGISTER':
             regs.setdefault(t[2], []).append(t[1]); continue
         if op == 'REGISTER':
