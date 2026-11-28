@@ -1,0 +1,163 @@
+request: v7gpu
+run: 46184671043  status: success  action: kernel  dir: gga/kernels/gpu  submit: yes
+kernel: yasunorim/gga-sub-gpu  version: 3
+memo: 部品：actor の画像の細部。v6gpu（actor 640 px）は v5gpu 0.370 → 0.326（−0.044、LB の読みの差 約 0.01 の 4 倍）で、遅れより細部が効くと読めた。そこで逆側の 1280 px（画面は 1600×900、coach は 1024 のまま）を確かめる。土台は ozertuu/gga-agent-0-360 の 11-28 19:04 の版（作者が coach の ACT を詰まったときに使う処理と coach の思考を自分で入れたので、当方の v5 の coach-ACT の patch は外した）。仮説：細部の分で +0.00〜+0.03、遅れの分で −0.01〜−0.02。効果量の見込み −0.02〜+0.03。土台の版も変わるので、v5gpu との差は土台と部品の合計として読む（+0.01 未満は効いたと書かない）。11-28 の GGA の 3 本目。
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 3 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/gga-sub-gpu
+==> /tmp/kout/gga-sub-gpu.log <==
+m_name":"stdout","time":8.316393355,"data":"common setup done at 3s\n"}
+,{"stream_name":"stdout","time":8.518059117,"data":"server interpreter: /usr/bin/python3.12 (3, 12, True)\n"}
+,{"stream_name":"stdout","time":8.518069147,"data":"Precaching: Started...\n"}
+,{"stream_name":"stdout","time":12.030640083,"data":"Precaching: loaded 211 files (6.70 GB) in 3.37 seconds.\n"}
+,{"stream_name":"stdout","time":12.030653603,"data":"\n"}
+,{"stream_name":"stdout","time":12.311360506,"data":"=== extracting prebuilt SGLang + SM120 cache from /kaggle/input/notebooks/ozertuu/gga-sglang-cache-builder/sgl-intel-prebuilt.tar ===\n"}
+,{"stream_name":"stdout","time":37.647701763,"data":"=== extracted in 25.3s ===\n"}
+,{"stream_name":"stdout","time":38.41172236,"data":"Matching offline bundle already installed at /tmp/sgl-intel/venv\n"}
+,{"stream_name":"stdout","time":39.075687627,"data":"$ /tmp/sgl-intel/venv/lib/python3.12/site-packages/nvidia/cu13/bin/nvcc --version\n"}
+,{"stream_name":"stdout","time":39.075701287,"data":"nvcc: NVIDIA (R) Cuda compiler driver\n"}
+,{"stream_name":"stdout","time":39.075702837,"data":"Copyright (c) 2005-2025 NVIDIA Corporation\n"}
+,{"stream_name":"stdout","time":39.075703997,"data":"Built on Wed_Aug_20_01:58:59_PM_PDT_2025\n"}
+,{"stream_name":"stdout","time":39.075705037,"data":"Cuda compilation tools, release 13.0, V13.0.88\n"}
+,{"stream_name":"stdout","time":39.075706007,"data":"Build cuda_13.0.r13.0/compiler.36424714_0\n"}
+,{"stream_name":"stdout","time":39.075706987,"data":"Host compiler: g++-13\n"}
+,{"stream_name":"stdout","time":39.075708107,"data":"$ /tmp/sgl-intel/venv/bin/python -c 'import sglang, torch; print('\"'\"'sglang'\"'\"', sglang.__version__, '\"'\"'| torch'\"'\"', torch.__version__); assert torch.cuda.is_available(), '\"'\"'CUDA unavailable'\"'\"'; print('\"'\"'GPU:'\"'\"', torch.cuda.get_device_name(0), '\"'\"'capability:'\"'\"', torch.cuda.get_device_capability(0))'\n"}
+,{"stream_name":"stdout","time":54.533046072,"data":"sglang 0.5.19+gd00d88efc8d6 | torch 2.13.0+cu130\n"}
+,{"stream_name":"stdout","time":54.533065732,"data":"GPU: NVIDIA RTX PRO 6000 Blackwell Server Edition capability: (12, 0)\n"}
+,{"stream_name":"stdout","time":54.739237132,"data":"Target: /kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1 | shards: 38 | PLE dtype: checkpoint default (typically BF16)\n"}
+,{"stream_name":"stdout","time":54.739248542,"data":"Draft source: /kaggle/input/models/dfranzen/albucino-qwen3-8-flash-next-drafter/transformers/default/1\n"}
+,{"stream_name":"stdout","time":54.739250142,"data":"SGLang draft view: /tmp/sgl-intel/draft-view-746747f37bf36968 (2 linked weight shards)\n"}
+,{"stream_name":"stdout","time":54.835108191,"data":"\n"}
+,{"stream_name":"stdout","time":54.835117711,"data":"/tmp/sgl-intel/venv/bin/sglang serve --model-path /kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1 --load-format safetensors --model-loader-extra-config '{\"enable_multithread_load\":false}' --served-model-name flashnext --host 127.0.0.1 --port 8001 --tensor-parallel-size 1 --dtype bfloat16 --quantization auto-round --kv-cache-dtype fp8_e4m3 --mem-fraction-static 0.94 --context-length 32768 --page-size 64 --max-running-requests 2 --chunked-prefill-size 8192 --max-prefill-tokens 16384 --cuda-graph-max-bs-decode 2 --cuda-graph-bs-decode 1 2 --mamba-ssm-dtype bfloat16 --max-mamba-cache-size 16 --mamba-radix-cache-strategy extra_buffer --mamba-track-interval 64 --mamba-backend flashinfer --linear-attn-decode-backend flashinfer --linear-attn-prefill-backend flashinfer --moe-runner-backend auto --ple-offload-embedding --trust-remote-code --mm-feature-transport cpu --image-processor-backend pil --reasoning-parser qwen3 --tool-call-parser qwen3_coder --default-chat-template-kwargs '{\"preserve_thinking\":true}' --watchdog-timeout 1800 --schedule-policy lpm --warmups structured_output --enable-cache-report --enable-metrics --enable-request-time-stats-logging --weight-loader-prefetch-checkpoints --weight-loader-drop-cache-after-load --chat-template /kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1/chat_template.jinja --gdn-mtp-cache-mode none --speculative-algorithm NEXTN --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4 --speculative-draft-model-path /tmp/sgl-intel/draft-view-746747f37bf36968 --speculative-draft-model-quantization compressed-tensors --speculative-moe-runner-backend auto --speculative-draft-kv-cache-dtype fp8_e4m3 --speculative-accept-threshold-single 1.0 --speculative-accept-threshold-acc 1.0 --speculative-token-map /kaggle/input/datasets/dfranzen/pennyroyal-v253/hot_tokens_64k.pt\n"}
+,{"stream_name":"stdout","time":54.835123261,"data":"Precaching: Started...\n"}
+,{"stream_name":"stdout","time":54.835124151,"data":"\n"}
+,{"stream_name":"stdout","time":54.835124921,"data":"SGLang pid 436 -\u003e /kaggle/working/serve.log (launched at 50s)\n"}
+,{"stream_name":"stdout","time":58.016044698,"data":"Writing /kaggle/working/o1/o1_perception.py\n"}
+,{"stream_name":"stdout","time":58.026747778,"data":"Writing /kaggle/working/o1/o1_actions.py\n"}
+,{"stream_name":"stdout","time":58.035718658,"data":"Writing /kaggle/working/o1/o1_pickers.py\n"}
+,{"stream_name":"stdout","time":58.045849568,"data":"Writing /kaggle/working/o1/o1_agent.py\n"}
+,{"stream_name":"stdout","time":58.084951357,"data":"Writing /kaggle/working/solvers/dispatch.py\n"}
+,{"stream_name":"stdout","time":58.094768508,"data":"Writing /kaggle/working/solvers/__init__.py\n"}
+,{"stream_name":"stdout","time":58.105386247,"data":"Writing /kaggle/working/solvers/asteroid_capitalist.py\n"}
+,{"stream_name":"stdout","time":58.116083797,"data":"Writing /kaggle/working/solvers/blarglike.py\n"}
+,{"stream_name":"stdout","time":58.127132377,"data":"Writing /kaggle/working/solvers/cavebots.py\n"}
+,{"stream_name":"stdout","time":58.135404367,"data":"Writing /kaggle/working/solvers/generic.py\n"}
+,{"stream_name":"stdout","time":58.146019577,"data":"Writing /kaggle/working/solvers/off_line.py\n"}
+,{"stream_name":"stdout","time":58.154218957,"data":"Writing /kaggle/working/scripted_agent.py\n"}
+,{"stream_name":"stdout","time":335.491373653,"data":"Precaching: loaded 62 files (185.40 GB) in 280.42 seconds.\n"}
+,{"stream_name":"stdout","time":335.495323333,"data":"\n"}
+,{"stream_name":"stdout","time":366.308936225,"data":"Flash-Next ready at notebook 359s\n"}
+,{"stream_name":"stdout","time":366.308957405,"data":"serving at 361s, model=ready\n"}
+,{"stream_name":"stdout","time":366.308959355,"data":"[GGA InferenceServer] Loaded agent: Agent\n"}
+,{"stream_name":"stdout","time":366.309452295,"data":"[GGA InferenceServer] Not a rerun; wrote placeholder /kaggle/working/submission.parquet so this notebook version can be submitted. The scored submission is written by the gateway during the competition rerun.\n"}
+,{"stream_name":"stderr","time":370.49780474,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":370.49782222,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":370.672423739,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":370.672432619,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":371.432103883,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":371.476197152,"data":"[NbConvertApp] Writing 286435 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":372.620418743,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":373.404504566,"data":"[NbConvertApp] Writing 1390421 bytes to __results__.html\n"}
+]
+==> /tmp/kout/serve.log <==
+ ?it/s]Capturing batches (bs=2 avail_mem=7.34 GB):   0%|          | 0/2 [00:00<?, ?it/s]                                                                                 Capturing batches (bs=2 avail_mem=7.34 GB):   0%|          | 0/2 [00:02<?, ?it/s][20:12:59] : Warning: Data race detected: `Logits(bx, position)`is written by multiple threads in loop (token,), Example:
+  batch = 1
+  bx = 0
+  by = 0
+  context_len = 1
+  group = 0
+  max_pages = 1
+  position = 0
+  token = 1
+  token_OTHER_ = 0
+  tx = 0
+If you believe this is a false positive, pass `PassKey.TL_DISABLE_DATA_RACE_CHECK` to pass key to disable this check.
+                                                                                 Capturing batches (bs=2 avail_mem=7.34 GB):   0%|          | 0/2 [00:06<?, ?it/s]2026-11-28 20:12:59  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:129): TileLang begins to compile kernel `kernel` with `out_idx=None`
+2026-11-28 20:13:02  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:137): TileLang completes to compile kernel `kernel`
+Capturing batches (bs=2 avail_mem=7.34 GB):  50%|█████     | 1/2 [00:07<00:07,  7.31s/it]Capturing batches (bs=1 avail_mem=7.10 GB):  50%|█████     | 1/2 [00:07<00:07,  7.31s/it]Capturing batches (bs=1 avail_mem=7.10 GB): 100%|██████████| 2/2 [00:07<00:00,  3.13s/it]Capturing batches (bs=1 avail_mem=7.10 GB): 100%|██████████| 2/2 [00:07<00:00,  3.76s/it]
+[2026-11-28 20:13:04] Capture target verify CUDA graph end. elapsed=8.34 s, mem usage=0.24 GB, avail mem=7.10 GB.
+[2026-11-28 20:13:06] [gdn_recovery] captured 2 recovery cuda graphs (buckets=[1, 2], boundary=True)
+[2026-11-28 20:13:06] Disable prefill CUDA graph because cuda_graph_config resolved prefill.backend='disabled' (e.g. via --cuda-graph-backend-prefill=disabled or auto-disable rules).
+[2026-11-28 20:13:06] Capture draft decode CUDA graph begin. backend=full, num_tokens_per_req=1, bs=[1, 2], avail mem=7.09 GB
+  0%|          | 0/2 [00:00<?, ?it/s]Capturing batches (bs=2 avail_mem=7.09 GB):   0%|          | 0/2 [00:00<?, ?it/s]Capturing batches (bs=2 avail_mem=7.09 GB):  50%|█████     | 1/2 [00:01<00:01,  1.74s/it]Capturing batches (bs=1 avail_mem=6.80 GB):  50%|█████     | 1/2 [00:01<00:01,  1.74s/it]Capturing batches (bs=1 avail_mem=6.80 GB): 100%|██████████| 2/2 [00:01<00:00,  1.17it/s]Capturing batches (bs=1 avail_mem=6.80 GB): 100%|██████████| 2/2 [00:01<00:00,  1.01it/s]
+[2026-11-28 20:13:09] Capture draft decode CUDA graph end. elapsed=2.80 s, mem usage=0.30 GB, avail mem=6.79 GB.
+[2026-11-28 20:13:09] Capture draft extend CUDA graph begin. backend=full, num_tokens_per_req=4, bs=[1, 2], avail mem=6.79 GB
+  0%|          | 0/2 [00:00<?, ?it/s]Capturing batches (bs=2 avail_mem=6.79 GB):   0%|          | 0/2 [00:00<?, ?it/s]Capturing batches (bs=1 avail_mem=6.61 GB):   0%|          | 0/2 [00:00<?, ?it/s]Capturing batches (bs=1 avail_mem=6.61 GB): 100%|██████████| 2/2 [00:00<00:00, 90.86it/s]
+[2026-11-28 20:13:10] Capture draft extend CUDA graph end. elapsed=0.86 s, mem usage=0.18 GB, avail mem=6.61 GB.
+[2026-11-28 20:13:10] max_total_num_tokens=1051072, chunked_prefill_size=8192, max_prefill_tokens=16384, max_running_requests=2, context_len=32768, available_gpu_mem=6.61 GB
+[2026-11-28 20:13:10] Mamba sparse-prefill v2: one cold-start branch plus final checkpoint
+[2026-11-28 20:13:10] Mamba LRU: refresh checkpoint before final device unlock
+[2026-11-28 20:13:10] Init Unified Radix Cache. Components: (<ComponentType.FULL: 0>, <ComponentType.MAMBA: 2>). Tree Core: UnifiedTreeCore
+[2026-11-28 20:13:10] Tree cache initialized: source=default impl=UnifiedRadixCache hybrid_swa=False hybrid_ssm=True hicache_attached=False streaming_wrapped=False
+[2026-11-28 20:13:10] Engine startup timings (s): load_weight=265.00, kv_cache_allocation=1.06, scheduler_e2e=285.24, cuda_graph={prefill=0.00, decode=0.00, target_verify=8.34, draft_prefill=0.00, draft_decode=2.80, draft_extend=0.86}, tokenizer_e2e=290.29
+[2026-11-28 20:13:10] INFO:     Started server process [436]
+[2026-11-28 20:13:10] INFO:     Waiting for application startup.
+[2026-11-28 20:13:10] Using default chat sampling params from model generation config: {'temperature': 1.0, 'top_k': 20, 'top_p': 0.95}
+[2026-11-28 20:13:10] Running warmup structured_output
+[2026-11-28 20:13:17] Prefill batch, #new-seq: 1, #new-token: 64, #cached-token: 0, full token usage: 0.00, mamba usage: 0.19, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 8.75
+[2026-11-28 20:13:17] ReqTimeStats(rid=20c1612204c44a93b508f18dbdd76f4e, input_len=10, cached_input_len=0, output_len=33, attempts=0, type=unified): queue_duration=3.19ms, initial_prefill_elapsed=6646.06ms, post_prefill_elapsed=177.66ms, forward_duration=6823.72ms, entry_time=1795896790.933
+[2026-11-28 20:13:17] Structured-output warmup completed for the built-in JSON schema.
+[2026-11-28 20:13:17] Warmup ended
+[2026-11-28 20:13:17] INFO:     Application startup complete.
+[2026-11-28 20:13:17] INFO:     Uvicorn running on http://127.0.0.1:8001 (Press CTRL+C to quit)
+[2026-11-28 20:13:18] INFO:     127.0.0.1:49614 - "GET /model_info HTTP/1.1" 200 OK
+/tmp/sgl-intel/venv/lib/python3.12/site-packages/flashinfer/api_logging.py:2333: RuntimeWarning: CP delta rule heuristic matched but CP dispatch is unavailable: CP delta rule does not support state checkpointing yet; falling back to non-CP delta rule.
+  return _inner(*args, **kwargs)
+[2026-11-28 20:13:19] INFO:     127.0.0.1:49630 - "GET /health HTTP/1.1" 503 Service Unavailable
+[2026-11-28 20:13:22] Prefill batch, #new-seq: 1, #new-token: 128, #cached-token: 0, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 26.64
+[2026-11-28 20:13:22] ReqTimeStats(rid=fff8788ab1d04ad6adb8e0147ba463f0, input_len=122, cached_input_len=0, output_len=8, attempts=0, type=unified): queue_duration=0.46ms, initial_prefill_elapsed=3526.73ms, post_prefill_elapsed=46.68ms, forward_duration=3573.41ms, entry_time=1795896798.861
+[2026-11-28 20:13:22] INFO:     127.0.0.1:49616 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-28 20:13:22] Freezing GC in Tokenizer Manager process. gen0: 473->0, gen1: 2364->0, gen2: 987458->0
+[2026-11-28 20:13:22] INFO:     127.0.0.1:49642 - "POST /freeze_gc HTTP/1.1" 200 OK
+[2026-11-28 20:13:22] The server is fired up and ready to roll!
+[2026-11-28 20:13:22] Freezing GC in Scheduler process. gen0: 3043->0, gen1: 2887->0, gen2: 1121647->0
+[2026-11-28 20:13:22] Freezing GC in Detokenizer Manager process. gen0: 451->0, gen1: 1121->0, gen2: 805750->0
+[2026-11-28 20:13:23] ReqTimeStats(rid=HEALTH_CHECK_6665846cba0849dc9da10ef15484535d, input_len=1, cached_input_len=0, output_len=1, attempts=0, type=unified): queue_duration=0.43ms, initial_prefill_elapsed=83.45ms, post_prefill_elapsed=0.19ms, forward_duration=83.63ms, entry_time=1795896803.662
+[2026-11-28 20:13:23] Prefill batch, #new-seq: 1, #new-token: 64, #cached-token: 0, full token usage: 0.00, mamba usage: 0.00, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 47.12
+[2026-11-28 20:13:24] INFO:     127.0.0.1:49648 - "GET /health HTTP/1.1" 200 OK
+[2026-11-28 20:13:24] Prefill batch, #new-seq: 1, #new-token: 256, #cached-token: 0, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 224.35
+[2026-11-28 20:13:24] ReqTimeStats(rid=ae545e1d0f7d472e84d8004edcac0381, input_len=247, cached_input_len=0, output_len=5, attempts=0, type=unified): queue_duration=0.31ms, initial_prefill_elapsed=173.85ms, post_prefill_elapsed=15.88ms, forward_duration=189.73ms, entry_time=1795896804.713
+[2026-11-28 20:13:24] INFO:     127.0.0.1:41766 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-11-28 20:14:26.653000,"v7gpu: ozertuu 0.360+ (11-28 version, credited) + the actor sees a 1280 px picture (coach keeps 1024) for more detail (ours) [run 46184671043]",SubmissionStatus.PENDING,,
+submission.parquet,2026-11-28 12:56:52.973000,v6gpu: v5gpu + the actor sees a 640 px picture (coach keeps 1024) for a shorter reply delay (ours) [run 46143830273],SubmissionStatus.COMPLETE,0.326,
+submission.parquet,2026-11-28 05:36:25.127000,v5gpu: ozertuu 0.360 stack (credited) + coach ACT plays when the actor is stuck (ours) [run 46096145260],SubmissionStatus.COMPLETE,0.370,
+
+output files:
+total 80
+drwxr-xr-x  5 runner runner  4096 Nov 28 20:14 .
+drwxrwxrwt 13 root   root    4096 Nov 28 20:14 ..
+drwxr-xr-x  2 runner runner  4096 Nov 28 20:14 __pycache__
+-rw-r--r--  1 runner runner    27 Nov 28 20:14 agent.py
+-rw-r--r--  1 runner runner  9579 Nov 28 20:14 gga-sub-gpu.log
+drwxr-xr-x  3 runner runner  4096 Nov 28 20:14 o1
+-rw-r--r--  1 runner runner   245 Nov 28 20:14 scripted_agent.py
+-rw-r--r--  1 runner runner 36370 Nov 28 20:14 serve.log
+drwxr-xr-x  3 runner runner  4096 Nov 28 20:14 solvers
+-rw-r--r--  1 runner runner   853 Nov 28 20:14 submission.parquet
+==> /tmp/kout/gga-sub-gpu.log <==
+[{"stream_name":"stderr","time":4.308531514,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":4.308554524,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":4.308556464,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":4.308557504,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":4.600084387,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":4.600104147,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":4.600105827,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":4.6001067970000005,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":5.492720006,"data":"rerun=False\n"}
+,{"stream_name":"stdout","time":5.492739286,"data":"wheelhouse=/kaggle/input/datasets/dfranzen/pennyroyal-v253\n"}
+,{"stream_name":"stdout","time":5.4927409560000005,"data":"flash=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1\n"}
+,{"stream_name":"stdout","time":5.4927422759999995,"data":"draft=/kaggle/input/models/d
+==> /tmp/kout/serve.log <==
+[transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section', 'mrope_interleaved'}
+[transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section', 'mrope_interleaved'}
+[2026-11-28 20:08:19] Breakable CUDA graph is incompatible with multimodal model; disabling prefill CUDA graph.
+[2026-11-28 20:08:19] Setting page size to 64 for compressed QSA (full//ratio compressed addressing).
+[2026-11-28 20:08:19] Attention backend not specified. Use flashinfer backend by default.
+[2026-11-28 20:08:19] Successfully imported FlashInfer mamba module
+[transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section', 'mrope_interleaved'}
+[transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section', 'mrope_interleaved'}
+[2026-11-28 20:08:19] DeepSeek MTP does not require setting speculative_draft_model_path.
+[2026-11-28 20:08:20] server_args={'model_path': '/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1', 'tokenizer_path': '/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1', 'tokenizer_mode': 'auto', 'tokenizer_backend': 'huggingface', 'tokenizer_worker_num': 1, 'detokenizer_worker_num': 1, 'skip_tokenizer_init': False, 'load_format': 'safetensors', 'model_loader_extra_config': '{"enable_multithread_load":false}', 'trust_remote_code': True, 'context_length': 32768, '
