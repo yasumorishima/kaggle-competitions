@@ -18,11 +18,12 @@ for line in open(sys.argv[3]):
     d = json.loads(line)
     syn, _, _, _ = F.sample(spec, T, np.random.default_rng(d['seed']), 256, wp)
     lanes.append(('FAIL', syn[d['shot']], (d['pos'], d['vals'])))
+nf = len(lanes)
 npass = int(sys.argv[4]) if len(sys.argv) > 4 else 61
 for seed in range(9, 40):
     syn, _, _, errs = F.sample(spec, T, np.random.default_rng(seed), 256, wp)
     for s in range(256):
-        if errs[s] and len(errs[s][0]) >= 20 and len(lanes) < 3 + npass:
+        if errs[s] and len(errs[s][0]) >= 20 and len(lanes) < nf + npass:
             lanes.append(('pass', syn[s], (list(map(int, errs[s][0])), list(map(int, errs[s][1])))))
 L = len(lanes); ALL = (1 << L) - 1
 SNAP = sorted(int(x) for x in os.environ['SNAP'].split(','))
