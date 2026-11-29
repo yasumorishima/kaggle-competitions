@@ -1,0 +1,9 @@
+request: g4v35-1
+run: 46278309728  status: failure  action: kernel  dir: gemma4-agent/kernels/pack  submit: yes
+kernel: yasunorim/gemma4-agent-pack  version: 
+memo: v34 (g4v34-1) + ours: repository-map skills (skills/repo-{fastapi,rich,requests,httpx}, our maps from bases/v14) loaded through ADK's SkillToolset; the system prompt's 'no explicit file paths -> git grep' step becomes 'first call load_skill for the repo map (only when the statement names no file), pick the file, then one git grep; load the map at most once'. Compiled with the official adk_submission 0.2.13 (6 function tools + SkillToolset). Effect estimate: +0 to +1 task of the hidden set (the same maps gave no gain on the v13 base; v34's failures by tool trace are wrong-file edits on tasks without a named file, which this targets). Hypothesis: LB >= v34. Local paired check v34 vs v35 (tpueval-9) is queued on the TPU and informs the final 2 picks.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel push error: Maximum batch CPU session count of 5 reached.
+
+output files:
