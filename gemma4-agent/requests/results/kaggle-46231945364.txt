@@ -1,0 +1,9 @@
+request: tpueval-9
+run: 46231945364  status: success  action: kernel  dir: gemma4-agent/kernels/tpueval  submit: no
+kernel: yasunorim/gemma4-tpueval  version: 7
+memo: TPU first (user 11-03, again 11-29: use the TPU for whatever it can run). Paired local eval on TPU v5e-8, no submit: v34 (g4v34-1, LB pending) vs v35 (v34 + our repository-map skills, the next submission) on the same first 30 healthy tasks (results/healthy.txt), serial. bf16 QAT on vllm-tpu, so only the difference is read, not the level. Fix of tpueval-8 (every agent run failed with a litellm/mcp import error, 0 tool calls): litellm pinned to 1.100.0, and the run stops if the first 3 agent runs make no tool call. Hypothesis: v35 >= v34 + 2 of 30; read also seconds per task (the map costs one call).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 7 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/gemma4-tpueval
+
+output files:
