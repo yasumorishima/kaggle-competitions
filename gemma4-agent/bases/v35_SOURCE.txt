@@ -1,0 +1,5 @@
+v35 (11-29) = our v34 (v31 = Budget-Fit v5 by verracodeguacas, Apache-2.0, + our partner-file table; + six tools, pinned task,
+one-word finish) plus our repository-map skills (train/make_repomap.py, first used on v14, 10-14): one ADK skill per repository
+(every source module with its top-level classes / functions, the files the 129 practice fixes changed most, the test layout).
+The agent loads its repository's map once, only when the task statement names no file, before its single git grep.
+28 calls / 8 minutes kept (the map costs at most one call).
