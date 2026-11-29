@@ -1800,8 +1800,8 @@ if base == "p477":   # busyaprime's inputs and image, + our own COCONUT table
                                         "taeyangg4/casmi26-fr3to25-clean", "bgunshui/casmi26-scorer-v2-model", "ishankarnick/casmi-scorer-x1full",
                                         "ishankarnick/casmi26-vt0", "ishankarnick/casmi26-vtlp"]
             meta["docker_image"] = "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf"
-            if outer == "e102":   # jnliang v2's own image
-                meta["docker_image"] = "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66"
+            # e102 keeps r511's GPU image: jnliang v2's listed image (gcr.io/kaggle-images 7de5e149) is the CPU image, and
+            # e3e102-1 (11-29) stopped in the frozen pipeline's T4 preflight (nvidia-smi exit 12)
         if outer in ("k505", "g505"):   # kozykappa v23 / goodpjw2008 v7 inputs (same 37c64f7d image): v80 scorer, MassBank, taeyangg4's GNPS extlib + FR 3-25
             meta["kernel_sources"] = [k for k in meta["kernel_sources"] if k != "bgunshui/casmi26-scorer-train-public"] + ["popwenman/casmi26-scorer-train-v80"]
             meta["dataset_sources"] += ["samartalwar/casmi-2026-spectral-library-massbankharmonized", "taeyangg4/casmi26-extlib-gnps-full",
