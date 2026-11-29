@@ -1030,3 +1030,16 @@ Kaggle `enveda-CASMI26-molecule-id-mass-spectra`（Featured・$50k・**締切 20
   - 公開の新しい土台：0.511 を超えるものは無し（junlaii v35-kmax1＝0.511、alexchilton の「77 本の one-knob の腕」は、固定した土台の上のつまみで +0.002 を超えたのは 5 本・最大 +0.006、42 本は下げた、と報告。当方の統計解析〔点が動いたのは土台の乗り換えだけ〕と同じ結論）。
   - **今日の 2 本目は出しません**：仕上がった 2 分子以上の部品が無く、0.511 の別の土台（kozykappa 0510 v6・goodpjw 0.509 v8）は同じ凍結パイプラインの近い複製で、出しても雑音の版になるため。
   - 次：金の 1.7 分子は土台の乗り換えだけでは届かない。B（ICEBERG の timsTOF 微調整）を TPU 機で始める段取りを、次の点検で具体化する。公開の 0.512 以上が出たら、その日に乗り換える。
+- **11-29 00:30〜**（優先。今週の GPU の残り：API では取れない。11-28 に r511 を 2 本〔約 1.2 時間〕。週 10 時間の内側）
+  - 公開の新しい版を読み比べ（`kernels/pull` で 8 本。koushikrudra v80 に対する差分）：
+    - 新しい系統は **jnliang e102** だけ（ozertuu の Dual-Neural & Physical Isomer 系統〔timsTOF の質量の事前・1 位の合意の保護・LOTUS の補い・NPX 0.35〕＋ishankarnick の VT 層 kmax 1。凍結の pipeline は同じ d1e757c2。題名 0.511）。
+    - 残りはつまみ（kozykappa K80〔VT の上位 40→80〕、kchuang の重み、jacobcascone の APRIOR/NPX の λ）か、古い版（mohitnehete2005「515+」＝0.509 の kmax 10 の版）で、出しません。
+  - **e3e102-1 を提出に回しました**（`build.py e102 base=p477 outer=e102 ownco=1 lfrag=1 onp=1`、onp の差し込み位置をこの系統の glob に合わせた）。見込み：r511 比 0 ± 0.004（±0.5 分子）。0.512 を超えたら新しい土台にします。
+  - 枠：GHA の kernel 1 本が約 4.5 時間で、依頼は直列（concurrency 1 本＋待ち 1 本）。違う候補がもう無いので、今日は 1 本です。残りの枠は B が仕上がった日に使います。
+  - **B（ICEBERG の timsTOF 微調整）の段取り**（ICEBERG の資産＝`ahmedberatozer/casmi26-iceberg`：ckpt/gen.pt・ckpt/inten.pt、ms-pred の src、DGL を純 torch で置き換えた shim。外部コードなので Kaggle の kernel の中だけで動かす）：
+    - B1（11-29〜30・TPU 機の CPU 224 コア）：enveda-180 から 2 万構造（隠しの候補プールと無関係）を選び、gen.pt で断片の DAG を前計算し、inten だけをスペクトルの cosine 損失で微調整する（gen は固定、MAGMa の注釈は不要）。held-out は `aryanawasthiteykik/casmi26-e180-not-in-train`（train に無い 3,719 構造の実測 timsTOF）。
+      - 合格：held-out で微調整前と後を対にして、cosine の平均 +0.03 以上（区間が 0 をまたがない）、同じ分子式の異性体の中での正解の MRR +0.02 以上。
+      - TPU（XLA）でなく CPU で回す理由：shim の scatter が形の変わる演算で、XLA に載らない見込み。まず CPU で 1 時間の試し走りをして速さを測る。
+    - B2（12-01）：重みを dataset にして、`build.py` に ICEBERG の ckpt の差し替え（`icew=`）を足す。
+    - B3（12-01〜02）：同じ土台で ckpt だけ違う 2 本を LB に出す（対の比較）。見込み：+1〜3 分子（ICEBERG を CPU に落とすと −0.0094＝ICEBERG の信号に点が敏感、という 11 月の実測から。不確かさは大きい）。
+    - 不合格なら：inten の学習率と層を変える前に、held-out の cosine が gen の断片の取りこぼし（DAG に無いピーク）で頭打ちかを数える。
