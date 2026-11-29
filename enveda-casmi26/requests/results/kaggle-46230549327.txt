@@ -1,0 +1,9 @@
+request: icetune-2
+run: 46230549327  status: success  action: kernel  dir: enveda-casmi26/kernels/icetune  submit: no
+kernel: yasunorim/casmi26-icetune  version: 2
+memo: B1 second run. icetune-1 (24,000 spectra, 2 epochs, lr 3e-5, 29 min of training) passed on similarity (true-candidate cosine +0.045 [0.041, 0.050]) but not on ranking (MRR +0.007 [-0.006, 0.020]; top-1 +18 / -10 of 449). Train loss was still falling (0.432 -> 0.366). Same check; 3x data (72,000 structures, one spectrum each), 3 epochs, lr 1e-4, from the public inten.pt. Not a submission.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-icetune
+
+output files:

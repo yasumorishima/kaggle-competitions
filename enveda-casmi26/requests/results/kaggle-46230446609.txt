@@ -1,0 +1,18 @@
+request: icetune-w1-ds
+run: 46230446609  status: success  action: dataset  dir: enveda-casmi26/datasets/icetune-w1  submit: no
+kernel:   version: 
+memo: B2: our ICEBERG intensity fine-tune (kernel casmi26-icetune v1 = icetune-1: inten.pt trained 2 epochs on 24,000 enveda-180 timsTOF spectra, lr 3e-5) as a private dataset for build.py icew=. Paired check on 449 held-out structures (casmi26-e180-not-in-train, <= 19 same-formula decoys): true-candidate cosine +0.045 [0.041, 0.050], MRR +0.007 [-0.006, 0.020], top-1 +18 / -10.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Starting upload for file prepare.sh
+  0%|          | 0.00/561 [00:00<?, ?B/s]100%|██████████| 561/561 [00:00<00:00, 917B/s]
+Upload successful: prepare.sh (561B)
+Starting upload for file report.json
+  0%|          | 0.00/1.38k [00:00<?, ?B/s]100%|██████████| 1.38k/1.38k [00:00<00:00, 2.26kB/s]
+Upload successful: report.json (1KB)
+Starting upload for file inten_ft.pt
+  0%|          | 0.00/15.8M [00:00<?, ?B/s] 11%|█         | 1.67M/15.8M [00:00<00:01, 12.6MB/s] 93%|█████████▎| 14.7M/15.8M [00:00<00:00, 75.3MB/s]100%|██████████| 15.8M/15.8M [00:00<00:00, 22.0MB/s]
+Upload successful: inten_ft.pt (16MB)
+Your private Dataset is being created. Please check progress at https://www.kaggle.com/datasets/yasunorim/casmi26-icetune-w1
+
+output files:

@@ -53,7 +53,7 @@ if not os.environ.get("G4_INNER"):
     wheels = " ".join(sorted(glob.glob(f"{WH}/{p}-*.whl"))[-1] for p in (
         "adk_eval_core", "adk_submission", "google_adk", "google_genai", "swegemma", "anthropic"))
     log("eval wheels", wheels)
-    sh(f"{UV} venv -q -p 3.12 /tmp/ev && {UV} pip install -q -p /tmp/ev/bin/python {wheels} litellm pyyaml")
+    sh(f"{UV} venv -q -p 3.12 /tmp/ev && {UV} pip install -q -p /tmp/ev/bin/python {wheels} 'litellm==1.100.0' pyyaml")
     # Phase 2 runs pytest in a venv that only sees this process's site-packages (swegemma SubprocessSandbox writes
     # sys.path into _host_env.pth; install_test_dependencies is a no-op for subprocess). The GPU image has pytest in
     # its system python; /tmp/ev does not (tpueval-6: every gold patch failed with "No module named pytest").
@@ -270,6 +270,7 @@ if n_gold == 0:
     raise SystemExit("no gold patch resolves on this machine; agent runs skipped")
 
 summary = {}
+DEAD = []   # the first rows of the run (fail-fast check)
 for name, d in dirs.items():
     ev = evaluator_for(name, d)
     rows = []
@@ -277,6 +278,8 @@ for name, d in dirs.items():
     def one(arg):
         i, t = arg
         t1 = time.time()
+        if len(DEAD) >= 3 and all(x.get("tools", 0) == 0 for x in DEAD):   # tpueval-8: litellm/mcp import error, 0 tools on every task
+            raise SystemExit("the first 3 agent runs made no tool call: the model client is broken, stopping")
         try:
             r = asyncio.run(ev.evaluate_task(task=t, task_index=i, total_tasks=len(tasks)))
             row = dict(cfg=name, id=t.instance_id, repo=t.repo, resolved=bool(r.resolved), exit=r.test_exit_code,
@@ -285,6 +288,8 @@ for name, d in dirs.items():
             row = dict(cfg=name, id=t.instance_id, repo=t.repo, resolved=False, error=repr(e)[:300],
                        secs=round(time.time() - t1, 1))
         print("RESULT " + json.dumps(row), flush=True)
+        if len(DEAD) < 3:
+            DEAD.append(row)
         return row
 
     with ThreadPoolExecutor(WORKERS) as pool:
