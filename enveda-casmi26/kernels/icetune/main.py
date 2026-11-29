@@ -11,9 +11,9 @@ import os, sys, glob, json, time, math, random
 import numpy as np, pandas as pd
 T0 = time.time()
 BUDGET_TRAIN_S = float(os.environ.get('ICT_TRAIN_S', 4.5 * 3600))
-N_TRAIN = int(os.environ.get('ICT_N', 24000))
-EPOCHS = int(os.environ.get('ICT_EP', 2))
-LR = float(os.environ.get('ICT_LR', 3e-5))
+N_TRAIN = int(os.environ.get('ICT_N', 72000))
+EPOCHS = int(os.environ.get('ICT_EP', 3))
+LR = float(os.environ.get('ICT_LR', 1e-4))
 BS = 24
 OUT = '/kaggle/working'
 rep = {'t': {}}
