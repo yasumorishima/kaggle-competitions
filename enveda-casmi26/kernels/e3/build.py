@@ -164,6 +164,7 @@ n1neg = _arg("n1neg", 0, int)         # ours (10-22), 1: GLACIER-blind molecules
 ownpcnp = _arg("ownpcnp", 0.0)        # ours (10-22), > 0: own PubChem tier (>= 1 PubMed link) structures with Ertl NP-likeness >= this into engine 2's pool
 bt = _arg("bt", 0, int)               # ours (10-22), 1: biotransformation neighbours of pool / training structures at the test masses join engine 2's pool (ours_bt.py)
 n1b = _arg("n1b", 0.0)              # ours (10-23), S > 0: N1 / challenger GLACIER proxy budget on the scoring rerun (base 1,200 s; for CPU kernels)
+icew = _arg("icew", "", str)         # ours (11-29), owner/slug: ICEBERG intensity weights from our timsTOF fine-tune (dataset with inten_ft.pt) replace ckpt/inten.pt
 icepar = _arg("icepar", 0, int)       # ours (10-23), N > 1: ICEBERG in N parallel CPU runner processes (ours_icepar.py; same budget)
 fpe = _arg("fpe", 0, int)             # ours (10-26), 1: f465 PubChem channel FPNet = A, B + mean of the 5 fold-safe FPNets (was fold0 alone)
 ebe = _arg("ebe", 0, int)             # ours (10-26), 1: f465 engine FP bank = fpnet_full1 (1/2) + mean of the 5 fold-safe FPNets (1/2)
@@ -215,6 +216,29 @@ if cpu:   # the only base-cell edits: device strings and the T4-only checks (tim
     if base in ("v15", "v22"):   # v15's N1 commit-only self-test needs a finite ICEBERG score, which the CPU smoke (300 s) does not reach
         _in1 = next(i for i, c in enumerate(cells) if c["cell_type"] == "code" and "complement filter not exercised" in src(i))
         _cpu_swap(_in1, "assert _n1_xd, ('complement filter not exercised", "assert _n1_xd or True, ('complement filter not exercised")
+
+
+if icew:   # ours (11-29, B2): the ICEBERG runner loads <pkg>/ckpt/{gen,inten}.pt; point ICE_PKG at a shadow tree (symlinks) whose
+    # ckpt/inten.pt is our timsTOF fine-tune (kernels/icetune). Any failure keeps the public package.
+    _iw = [i for i, c in enumerate(cells) if c["cell_type"] == "code" and "    ICE_PKG = os.path.dirname(find('casmi26-iceberg/**/ice_runner.py'))\n" in src(i)]
+    assert len(_iw) == 1, _iw
+    _slug = icew.split("/", 1)[1]
+    cells[_iw[0]]["source"] = src(_iw[0]).replace("    ICE_PKG = os.path.dirname(find('casmi26-iceberg/**/ice_runner.py'))\n",
+        "    ICE_PKG = os.path.dirname(find('casmi26-iceberg/**/ice_runner.py'))\n"
+        "    try:   # ours (build.py icew): fine-tuned ICEBERG intensity weights\n"
+        "        import glob as _g, shutil as _sh\n"
+        f"        _ft = sorted(_g.glob('/kaggle/input/**/{_slug}/**/inten_ft.pt', recursive=True) + _g.glob('/kaggle/input/{_slug}/inten_ft.pt'))\n"
+        "        assert _ft, 'inten_ft.pt not found'\n"
+        "        _sd = '/kaggle/working/ice_pkg_ft'\n"
+        "        _sh.rmtree(_sd, ignore_errors=True); os.makedirs(os.path.join(_sd, 'ckpt'))\n"
+        "        for _n in os.listdir(ICE_PKG):\n"
+        "            if _n != 'ckpt': os.symlink(os.path.join(ICE_PKG, _n), os.path.join(_sd, _n))\n"
+        "        os.symlink(os.path.join(ICE_PKG, 'ckpt', 'gen.pt'), os.path.join(_sd, 'ckpt', 'gen.pt'))\n"
+        "        _sh.copy(_ft[0], os.path.join(_sd, 'ckpt', 'inten.pt'))\n"
+        "        ICE_PKG = _sd\n"
+        "        print('OURS ICEW inten.pt <-', _ft[0], flush=True)\n"
+        "    except Exception as _e:\n"
+        "        print('OURS ICEW FAILED -> public inten.pt', repr(_e), flush=True)\n", 1)
 
 
 if icepar > 1:   # ours: the one edit is the run_ice call; ours_icepar is written into the same cell just before it
@@ -1809,6 +1833,8 @@ if base == "p477":   # busyaprime's inputs and image, + our own COCONUT table
 if cpu:
     meta.update(enable_gpu="false")
     meta.pop("machine_shape")
+if icew:
+    meta["dataset_sources"].append(icew)
 json.dump(meta, open(os.path.join(HERE, "kernel-metadata.json"), "w"), indent=2)
 print("wrote main.ipynb", meta["id"], "denovo", denovo, "dns", dns, "dnmin", dnmin, "dnforms", dnforms, "dnlib", dnlib,
-      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
+      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
