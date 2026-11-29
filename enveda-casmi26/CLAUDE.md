@@ -1047,3 +1047,15 @@ Kaggle `enveda-CASMI26-molecule-id-mass-spectra`（Featured・$50k・**締切 20
   - 00:40 **B1＝icetune-1 を走らせました**（`kernels/icetune/main.py`・T4・学習の上限 4.5 時間・最大 24,000 スペクトル・lr 3e-5・2 エポック）。held-out は train に無い 459 構造（[M+H]+/[M+Na]+ の 1,569 スペクトル）で、同じ分子式の enveda-180 の構造を最大 19 個まぜて ice_ex_mean で並べ、前後を対で比べます。結果は `report.json`（kernels/output で読む）。
     - GPU にした理由：同梱の wheel が cp312（固定の image）で、shim の scatter が形の変わる演算＝XLA に載らない。
     - 合格したら B2（`build.py` に `icew=`）→ B3（r511 と e102 の土台それぞれで ckpt だけ違う対）で、今日の 3〜4 本目にします。
+- **11-29 05:4x 点検**
+  - e3e102-2 は 01:30 に提出され、採点中です。
+  - **B1＝icetune-1 の結果：類似度は合格、並べは不合格**（`report.json`。学習は 24,000 スペクトル×2 エポックで 29 分、loss 0.432→0.366 でまだ下降中）。
+    - held-out 449 構造（同じ分子式の囮 平均 17.6 個）で、正解の候補の予測と実測の cosine が 0.392→0.438（**+0.045 [0.041, 0.050]**）。
+    - MRR は 0.868→0.875（+0.007 [−0.006, 0.020]）。top-1 は 28 分子で変わり、+18／−10。
+    - 読み：微調整で timsTOF のスペクトルにはよく合うようになったが、異性体の見分けへの効きは小さい（MRR 0.87 は天井に近い）。
+  - **B2 済み**：重みを `yasunorim/casmi26-icetune-w1`（private dataset・`datasets/icetune-w1/prepare.sh` が kernel の出力から取る）にし、`build.py icew=<owner/slug>` を足した。凍結の pipeline の ICE_PKG を、ckpt/inten.pt だけを差し替えた影の木（他は symlink）に向ける。読み込みに失敗したら公開の inten.pt のまま（ログ `OURS ICEW`）。
+  - **B3 を 2 本出す**（user 11-29 の「Enveda の 5 枠は ICEBERG の timsTOF 微調整などの違う候補で」に当たる）：
+    - e3r511iw-1（r511 の土台）と e3e102iw-1（e102 の土台）。どちらも元の版と ckpt だけが違う対です。
+    - 見込み：ICEBERG が決める分子で top-1 が正味 +1.8%。公開約 130 分子では +0.5 分子（−1〜+2）＝+0.004 ± 0.008。2 分子未満ですが、自前の束（ownco・lfrag・onp）に足す形で、2 つの土台の対で読みます。
+  - **icetune-2 を走らせました**（データ 3 倍＝72,000 構造・3 エポック・lr 1e-4・公開の inten.pt から）。MRR の区間が 0 を超えれば、w2 の dataset にして同じ対を出します。
+  - 枠：今日は e3e102-2・e3r511iw-1・e3e102iw-1 の 3 本です。GHA の 1 本が約 4.5 時間かかり、依頼は直列（走行 1・待ち 1）なので、4〜5 本目は入りません。
