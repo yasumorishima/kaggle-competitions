@@ -1,0 +1,9 @@
+request: e3m515-1
+run: 46245995304  status: failure  action: kernel  dir: enveda-casmi26/kernels/e3  submit: yes
+kernel: yasunorim/casmi26-e3m515  version: 
+memo: Base switch, second candidate (a different public lineage from e3s520-1, so the two read which new base carries the gain). New base: mohitnehete2005 'CASMI26 Apex 515+ SOTA VT Tier V13' v4 (title 0.515; the koushikrudra 0.511 stack with the VT tier, same frozen pipeline sha256 d1e757c2, commit mode fast -> smoke by us; gengsr published a validation of this route). Ours on it, unchanged: own COCONUT, lfrag, onp. Effect estimate vs our 0.511: base +0.004 by its title (+0.5 molecules; range 0 to +0.004, unverified), our bundle 0 (residual SD 0.0028). Hypothesis: LB >= 0.513; if e3s520-1 is higher, s520 becomes our base.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+400 Client Error: Bad Request for url: https://api.kaggle.com/v1/kernels.KernelsApiService/SaveKernel
+
+output files:
