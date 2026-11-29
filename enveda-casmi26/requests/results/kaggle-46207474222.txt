@@ -1,0 +1,9 @@
+request: icetune-1
+run: 46207474222  status: success  action: kernel  dir: enveda-casmi26/kernels/icetune  submit: no
+kernel: yasunorim/casmi26-icetune  version: 1
+memo: B1 (plan B, 11-29): fine-tune ICEBERG's intensity model (inten.pt; gen.pt frozen) on up to 24,000 enveda-180 timsTOF spectra ([M+H]+/[M+Na]+, one per structure) with 1 - cosine of the binned output against the measured spectrum; paired check before/after on the held-out structures of aryanawasthiteykik/casmi26-e180-not-in-train (each ranked against up to 19 same-formula enveda-180 structures with the runner's ice_ex_mean). Pass: MRR +0.02 and similarity +0.03, bootstrap intervals above 0. GPU T4 (not TPU): the packaged wheels are cp312 on the pinned image and the shim's scatter ops change shape per batch. Expected GPU time about 5.5 h (training budget 4.5 h). No submit.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-icetune
+
+output files:
