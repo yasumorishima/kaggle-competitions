@@ -1043,3 +1043,8 @@ Kaggle `enveda-CASMI26-molecule-id-mass-spectra`（Featured・$50k・**締切 20
     - B2（12-01）：重みを dataset にして、`build.py` に ICEBERG の ckpt の差し替え（`icew=`）を足す。
     - B3（12-01〜02）：同じ土台で ckpt だけ違う 2 本を LB に出す（対の比較）。見込み：+1〜3 分子（ICEBERG を CPU に落とすと −0.0094＝ICEBERG の信号に点が敏感、という 11 月の実測から。不確かさは大きい）。
     - 不合格なら：inten の学習率と層を変える前に、held-out の cosine が gen の断片の取りこぼし（DAG に無いピーク）で頭打ちかを数える。
+  - 00:36 **e3e102-1 は Kaggle の上で 2 分で止まりました**（枠は減っていない）。jnliang のページの image（`gcr.io/kaggle-images` 7de5e149）は CPU 用で、凍結の pipeline の T4 の確認（nvidia-smi）が exit 12。r511 の GPU の image（fc720c15）に戻して **e3e102-2** を 00:52 に走らせ直しました（部品は同じ）。
+  - 00:40 **B1＝icetune-1 を走らせました**（`kernels/icetune/main.py`・T4・学習の上限 4.5 時間・最大 24,000 スペクトル・lr 3e-5・2 エポック）。held-out は train に無い 459 構造（[M+H]+/[M+Na]+ の 1,569 スペクトル）で、同じ分子式の enveda-180 の構造を最大 19 個まぜて ice_ex_mean で並べ、前後を対で比べます。結果は `report.json`（kernels/output で読む）。
+    - GPU にした理由：同梱の wheel が cp312（固定の image）で、shim の scatter が形の変わる演算＝XLA に載らない。
+    - 合格したら B2（`build.py` に `icew=`）→ B3（r511 と e102 の土台それぞれで ckpt だけ違う対）で、今日の 3〜4 本目にします。
+  - Santa の線（00:50）：3,539 チーム、銀 176 位＝126,723、銅 353 位＝126,800。自分 126,785＝約 296 位（銅の内側）。
