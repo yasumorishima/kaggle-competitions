@@ -1,0 +1,20 @@
+FORWARD CHECK  fit on draft classes 2023-24, predict 2025 (players never seen by the fit)
+rho = Spearman on 2025 players; CI = 90% player bootstrap; S stopwatch+weight, D drill trait, F drill+stopwatch+weight; null = mean rho(F) over 200 fits on shuffled 2023-24 targets
+
+* WR    D_vmax40 -> G_vmax  train  59 2025  27  rho S +0.64  D +0.54  F +0.64 [+0.38,+0.81]  F-S -0.00 [-0.09,+0.08]  null +0.01  drill coef (F, sd units) +0.07
+* TE    D_vmax40 -> G_vmax  train  20 2025   9  rho S +0.58  D +0.33  F +0.50 [-0.07,+1.00]  F-S -0.08 [-0.33,+0.00]  null +0.00  drill coef (F, sd units) +0.07
+* CB    D_v10_40 -> G_v10   train  36 2025  13  rho S +0.36  D +0.53  F +0.60 [+0.09,+0.88]  F-S +0.24 [-0.38,+0.88]  null -0.02  drill coef (F, sd units) +0.09
+* S     D_v10_40 -> G_v10   train  33 2025  11  rho S -0.30  D -0.16  F -0.25 [-0.76,+0.41]  F-S +0.05 [-0.17,+0.29]  null +0.01  drill coef (F, sd units) -0.03
+* EDGE  D_v10_40 -> G_v10   train  35 2025  14  rho S +0.42  D -0.24  F +0.48 [-0.04,+0.79]  F-S +0.06 [-0.04,+0.20]  null -0.01  drill coef (F, sd units) -0.04
+* DT    D_v10_40 -> G_v10   train  26 2025  14  rho S +0.60  D +0.56  F +0.60 [+0.20,+0.86]  F-S +0.00 [-0.16,+0.16]  null +0.01  drill coef (F, sd units) +0.04
+* OL    D_acc    -> G_amax  train  45 2025  15  rho S +0.42  D +0.18  F +0.20 [-0.30,+0.65]  F-S -0.22 [-0.64,+0.23]  null +0.01  drill coef (F, sd units) -0.07
+  WR    D_vmax40 -> G_v10   train  59 2025  28  rho S +0.61  D +0.33  F +0.52 [+0.22,+0.76]  F-S -0.09 [-0.23,+0.03]  null -0.01  drill coef (F, sd units) +0.12
+  WR    D_acc    -> G_amax  train  20 2025   9  rho S -0.60  D -0.20  F -0.67 [-0.94,-0.19]  F-S -0.07 [-0.28,+0.00]  null +0.04  drill coef (F, sd units) -0.05
+  CB    D_v10_40 -> G_amax  train  36 2025  13  rho S +0.26  D +0.39  F +0.45 [-0.07,+0.83]  F-S +0.19 [-0.24,+0.61]  null -0.02  drill coef (F, sd units) +0.08
+  EDGE  D_v10_40 -> G_vmax  train  35 2025  14  rho S +0.34  D +0.43  F +0.62 [+0.19,+0.86]  F-S +0.29 [-0.02,+0.67]  null +0.01  drill coef (F, sd units) +0.17
+  DT    D_vmax40 -> G_v10   train  26 2025  14  rho S +0.43  D +0.32  F +0.40 [-0.09,+0.79]  F-S -0.04 [-0.14,+0.00]  null -0.03  drill coef (F, sd units) +0.01
+  DT    D_vmax40 -> G_amax  train  26 2025  14  rho S +0.15  D +0.28  F +0.13 [-0.33,+0.58]  F-S -0.01 [-0.40,+0.35]  null +0.02  drill coef (F, sd units) -0.23
+  DT    D_v10_40 -> G_amax  train  26 2025  14  rho S +0.51  D +0.67  F +0.52 [+0.04,+0.82]  F-S +0.01 [-0.13,+0.15]  null -0.03  drill coef (F, sd units) +0.04
+
+== PRIMARY (pooled over the 7 primaries, ranks within group): n 103 2025 players  rho F +0.44 [+0.28,+0.58]  rho S +0.43  F-S +0.00 [-0.09,+0.09]
+   pass (rho F >= 0.2 and CI above 0): True
