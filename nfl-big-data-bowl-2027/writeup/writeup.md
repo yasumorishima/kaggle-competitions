@@ -44,6 +44,14 @@ For interior rushers we link v10 to pressure. The sample is 41 DT/NT rookies on 
 
 We report the weaker side as it is. Resampling whole players gives 92% positive, with an interval of [−0.04, +0.30]. For all defensive linemen the effect is +0.075 (p=0.13), so this is a defensive-tackle result. The 2025 class runs the other way (−0.21 [−0.51, +0.10], 14 players). That class has no nose tackles, half the rush snaps and a narrow v10 range, and removing one player (Warren Brinson) moves it to +0.00. A random group of 14 players is that low 3.2% of the time, and the difference between years is not significant (Wald p=0.14). We therefore report the pooled estimate.
 
+## Result 4: does it hold for the next class?
+
+All of the above was found on the same three classes. To test it as a team would use it, we fitted only on the 2023–24 draft classes and predicted the 2025 class, whose players the fit never saw. The seven drill-to-game pairs (one per position, fixed in advance) and the pass rule were written into the script before it ran: a pooled rank correlation of at least 0.2 with an interval above zero.
+
+It passes. Pooled over the 103 rookies of 2025, the model with the drill, the stopwatch and weight ranks game ability at ρ +0.44 [+0.28, +0.58]; fits on shuffled targets give +0.00. **Figure 8** also shows the honest limit. A model with only the stopwatch and weight does as well (+0.43), so the gain over the stopwatch is +0.00 [−0.09, +0.09] in the new class. The in-sample margins over the stopwatch did not carry forward as a group. Two positions remain candidates, both with wide intervals: cornerbacks (v10, +0.24 [−0.38, +0.88], 13 players) and edge rushers (v10 to top speed, +0.29 [−0.02, +0.67], 14 players).
+
+We therefore make two separate claims. The tracked drill predicts the same ability in the next class. Its edge over the stopwatch is real inside the 2023–25 sample (Results 1–3) but not yet confirmed on a new class.
+
 ## Robustness and limits
 
 The 2023 class is the weak year for the hoop: +0.07 [−0.27, +0.42] with 31 players. The cause is the position mix in a small year. Nine outside linebackers correlate at −0.43, and removing three of them with fast hoops and slow get-off gives +0.23. Play counts, the range of hoop times, the drill setup and usage do not explain it. Heterogeneity across years is not significant (Cochran's Q p=0.16), and the pooled correlation is +0.34.
@@ -67,6 +75,7 @@ Opponents are not tracked, so get-off measures the player's own first movement, 
 5. The target: raw and shrunken get-off against plays for 115 players, showing that shrinkage is strong only below about 30 plays.
 6. 40-yard tracked speed curves: two players with the same split and a different rise, and v10 against game burst for CB and DT.
 7. DT pressure rate by v10 tercile with player-bootstrap intervals, and each player's shrunken rate against v10 by draft year with the GEE line.
+8. Forward check: rank correlation on 2025 rookies from a fit on 2023–24 only, per position and pooled, for drill + stopwatch + weight (with 90% intervals) against stopwatch + weight.
 
 ## Code
 
