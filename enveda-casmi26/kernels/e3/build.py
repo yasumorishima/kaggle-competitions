@@ -1369,8 +1369,14 @@ if base == "p477":
     _ob = _s8.split("FROZEN_B64 = '", 1)[1].split("'", 1)[0]
     _osha = _s8.split("FROZEN_SHA256 = '", 1)[1].split("'", 1)[0]
     assert hashlib.sha256(base64.b64decode(_ob)).hexdigest() == _osha
-    _s8 = _s8.replace(_ob, base64.b64encode(_fz).decode("ascii")).replace(_osha, hashlib.sha256(_fz).hexdigest())
+    _gz = outer == "m515"   # ours (11-29): e3m515-1 at 1,052 KB was refused by SaveKernel (400); gzip the frozen payload (sha256 stays that of the notebook)
+    _s8 = _s8.replace(_ob, base64.b64encode(__import__("gzip").compress(_fz, 9, mtime=0) if _gz else _fz).decode("ascii")).replace(_osha, hashlib.sha256(_fz).hexdigest())
     _oc[_i8[0]]["source"] = _s8
+    if _gz:
+        _dl = "FROZEN.write_bytes(base64.b64decode(FROZEN_B64))"
+        _idl = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and _dl in "".join(c["source"])]
+        assert len(_idl) == 1, _idl
+        _oc[_idl[0]]["source"] = "".join(_oc[_idl[0]]["source"]).replace(_dl, "FROZEN.write_bytes(__import__('gzip').decompress(base64.b64decode(FROZEN_B64)))   # ours: gzip payload", 1)
     if onp:
         # ours (11-01, Opus audit part 2): the 0.479 final layer looks up pop / NP flags in dmitriigluzdov's pool_popularity.csv
         # (the public pool only). 56k structures of our own COCONUT table are not in it, so they got NP 0 although they are
