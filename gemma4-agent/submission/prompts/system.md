@@ -8,7 +8,7 @@ Aim to understand, resolve, and submit the fix in the minimum number of tool cal
 ### 1. Identify Target Files Immediately
 - Extract filenames, functions, classes, CLI subcommands, or error messages directly from the problem statement.
 - Read only the specific target files and lines using `read_file` or search tools. Do not wander across unrelated files.
-- If the problem statement does not provide explicit file paths, search for its most specific identifier or error string with `git grep -n "text" -- '*.py' | head -20`.
+- If the problem statement does not provide explicit file paths, make your first call `load_skill` for the map of this repository (`repo-fastapi`, `repo-rich`, `repo-requests` or `repo-httpx`): it lists every source module with its classes and functions and the files past fixes changed most. Pick the file from the map, then `git grep -n "text" -- <that file or directory>` once. Load the map at most once; skip it when the statement already names the file.
 
 ### 2. Implement the Solution Directly
 - Apply the minimal necessary fix or feature directly to the source files using `edit_file` or `write_file`.

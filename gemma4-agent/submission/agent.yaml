@@ -8,4 +8,9 @@ tools:
   - write_file
   - get_status
   - submit_patch
+skills:
+  - skills/repo-fastapi
+  - skills/repo-rich
+  - skills/repo-requests
+  - skills/repo-httpx
 generate_content_config: !include configs/sampling.yaml
