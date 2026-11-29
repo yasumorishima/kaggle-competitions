@@ -1,0 +1,78 @@
+request: e3e102-1
+run: 46206995412  status: failure  action: kernel  dir: enveda-casmi26/kernels/e3  submit: yes
+kernel: yasunorim/casmi26-e3e102  version: 1
+memo: Base switch to a different outer lineage (base switch is the only part type with a positive coefficient, tools/stats/out_20261123.txt): jnliang 'casmi-e102-pure-0511-v80vt-kmax1-axv' v2 = Ertugrul Ozer's '0.509+ CASMI26 Dual-Neural & Physical Isomer' notebook (timsTOF mass prior on ranks 2-25, consensus rank-1 protection, LOTUS backfill, NPX 0.35) + ishankarnick's virtual natural-product tier with kmax 1 (same 15 datasets and v80 scorer as r511, same frozen pipeline sha256 d1e757c2). Our r511 (0.511) is the kozykappa-stack lineage; this tests whether the other lineage + VT lands above it. Ours: own COCONUT, lfrag, onp (coefficients ~0, kept as the bundle; onp anchor adapted to this lineage's glob). Effect estimate vs e3r511-2 (0.511): 0 +- 0.004 (+-0.5 public molecules); the page title says 0.511, no score shown for v2. Hypothesis: completes and LB >= 0.511; a score > 0.512 would make it the new base. Other public versions today were read and dropped: kozykappa K80, kchuang weights, jacobcascone lambdas (one-knob arms), mohitnehete2005 '515+' (= the 0.509 code, kmax 10). build.py e102 base=p477 outer=e102 ownco=1 lfrag=1 onp=1, the base's own image 7de5e149. Not run in the cloud (read only).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3e102
+
+output files:
+total 68
+drwxr-xr-x  5 runner runner  4096 Nov 29 00:36 .
+drwxrwxrwt 13 root   root    4096 Nov 29 00:36 ..
+-rw-r--r--  1 runner runner    33 Nov 29 00:36 bootstrap.log
+-rw-r--r--  1 runner runner 18306 Nov 29 00:36 casmi26-e3e102.log
+-rw-r--r--  1 runner runner 12857 Nov 29 00:36 frag_rescore.py
+drwxr-xr-x  2 runner runner  4096 Nov 29 00:36 ours_bundle
+drwxr-xr-x  3 runner runner  4096 Nov 29 00:36 p2s_code
+-rw-r--r--  1 runner runner  4219 Nov 29 00:36 submission_pipeline.log
+drwxr-xr-x  3 runner runner  4096 Nov 29 00:36 v43_v4code
+==> /tmp/kout/bootstrap.log <==
+Official-metric RDKit: 2026.03.3
+
+==> /tmp/kout/casmi26-e3e102.log <==
+[{"stream_name":"stderr","time":6.885373639,"data":"/usr/local/lib/python3.13/dist-packages/nbformat/validator.py:434: MissingIDFieldWarning: Cell is missing an id field, this will become a hard error in future nbformat versions. You may want to use `normalize()` on your notebooks before validations (available since nbformat 5.1.4). Previous versions of nbformat are fixing this issue transparently, and will stop doing so in the future.\n"}
+,{"stream_name":"stderr","time":6.885450135,"data":"  _validate(nbdict, ref, version, version_minor, relax_add_props)\n"}
+,{"stream_name":"stderr","time":7.725663257,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.725692634,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.725695917,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.725699188,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":8.313344134,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.313375961,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.313381087,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8
+==> /tmp/kout/submission_pipeline.log <==
+PIPELINE CELL 2 START
+Official-metric RDKit: 2026.03.3
+PIPELINE CELL 2 DONE
+PIPELINE CELL 3 START
+PIPELINE CELL 3 DONE
+PIPELINE CELL 4 START
+PIPELINE CELL 4 DONE
+PIPELINE CELL 5 START
+PIPELINE CELL 5 DONE
+PIPELINE CELL 6 START
+<pandas.io.formats.style.Styler at 0x7c228b80d940>
+training structures (distinct inchikey14): 275,810; test molecules: 400
+PIPELINE CELL 6 DONE
+PIPELINE CELL 9 START
+<pandas.io.formats.style.Styler at 0x7c228c328cd0>
+PIPELINE CELL 9 DONE
+PIPELINE CELL 12 START
+<pandas.io.formats.style.Styler at 0x7c228c328cd0>
+PIPELINE CELL 12 DONE
+PIPELINE CELL 14 START
+documentation prior alone: MRR@25 = 0.8034 (250 molecules)
+<pandas.io.formats.style.Styler at 0x7c228b6ffed0>
+PIPELINE CELL 14 DONE
+PIPELINE CELL 16 START
+<pandas.io.formats.style.Styler at 0x7c228b6ffd90>
+<pandas.io.formats.style.Styler at 0x7c228b6ffd90>
+Prior-only ranking of the PubChem candidates with the answer formula; 250 molecules, ties averaged
+<pandas.io.formats.style.Styler at 0x7c228b6ffd90>
+<pandas.io.formats.style.Styler at 0x7c228b6ffd90>
+PubChem-channel shortlist with the documentation prior; 250 molecules
+<pandas.io.formats.style.Styler at 0x7c228b6ffd90>
+PIPELINE CELL 16 DONE
+PIPELINE CELL 18 START
+<pandas.io.formats.style.Styler at 0x7c228b6ffd90>
+<pandas.io.formats.style.Styler at 0x7c228b6ffd90>
+PIPELINE CELL 18 DONE
+PIPELINE CELL 20 START
+PIPELINE CELL 20 DONE
+PIPELINE CELL 21 START
+PIPELINE CELL 21 DONE
+PIPELINE CELL 22 START
+PIPELINE CELL 22 DONE
+PIPELINE CELL 23 START
+PIPELINE C
