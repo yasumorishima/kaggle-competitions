@@ -1,0 +1,7 @@
+request: v8gpu
+run: 46394742429  status: failure  action: kernel  dir: gga/kernels/gpu  submit: yes
+kernel:   version: 
+memo: 部品：ゲームの中のブラウザの再読み込み（last_action の dropped に reload／relaunch）で、actor の画面の状態（切り抜きの枠・止まりの数え・古い coach の計画・直近の画面）を捨てる。時計は進み続けるので、土台の「時計が戻った」判定では気づかない。coach のメモと no-op の表は残す。同じ時刻・空の last_action で始まる新しいゲームも、開始の手順に新しいゲームとして渡す。土台は v5gpu（0.370）と同じ ozertuu v10（作者は名前を変え、新しい版は 0.351・当方の v7gpu は 0.316）。v5gpu と部品 1 つ違いの対。効果量の見込み 0〜+0.02（再読み込みが起きたゲームだけに効く。公開 LB の読みの差 約 0.01 より小さければ効いたと書かない）。
+
+
+output files:
