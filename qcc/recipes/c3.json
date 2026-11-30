@@ -1,38 +1,51 @@
 {
- "comment": "c3: public frontier of 11-30 00:08 (goodpjw2008 'QCC | Shorter Chemistry Loaders | LB 33.31439' v43 output: its invsqrt and chemistry files, picked by name because the notebook builds them at run time; it credits maoxin123's 37-qubit invsqrt at 60,639, wenbodai's portfolio and konradbhopenottaken's light-mu DQI) with our c1 DQI kept (56277b19 = b183c793 with the 4 salt-risky rewrites reverted; its public draw is the same file as c1/c2).",
+ "comment": "c3: public frontier of 11-30 00:08 (goodpjw2008 'QCC | Shorter Chemistry Loaders | LB 33.31439' v43 output: its invsqrt and chemistry files, picked by name because the notebook builds them at run time; it credits maoxin123's 37-qubit invsqrt at 60,639, wenbodai's portfolio and konradbhopenottaken's light-mu DQI) with our c1 DQI kept (56277b19 = b183c793 with the 4 salt-risky rewrites reverted; its public draw is the same file as c1/c2). Fallback source (11-30, the goodpjw2008 output was empty at fetch time, its new version still running): ozertuu 'Google Quantum AI VQCC 33.31437 SOTA Apex' v84 output.",
  "sources": [
   "goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
+  "ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
   "konradbhopenottaken/qcc-best-per-task-merge-lb-33-31051"
  ],
  "members": {
-  "invsqrt.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
+  "invsqrt.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
   "dqi.kmb": "56277b194216e0e7b7ac0733ab6f87dc7c65426181ee671c89c4652308b4a85d",
-  "dfthcsos/angle_k_0.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
-  "dfthcsos/angle_k_1.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
-  "dfthcsos/angle_k_2.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
-  "dfthcsos/angle_k_3.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
-  "dfthcsos/angle_k_4.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
-  "dfthcsos/angle_k_5.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
-  "dfthcsos/angle_k_6.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
-  "dfthcsos/angle_k_7.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
-  "dfthcsos/angle_k_8.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
-  "dfthcsos/angle_k_9.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
-  "dfthcsos/angle_k_10.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
-  "dfthcsos/angle_k_11.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
-  "dfthcsos/angle_k_12.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
-  "dfthcsos/angle_k_13.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
-  "dfthcsos/angle_k_14.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
-  "dfthcsos/submission.npz": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439"
+  "dfthcsos/angle_k_0.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
+  "dfthcsos/angle_k_1.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
+  "dfthcsos/angle_k_2.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
+  "dfthcsos/angle_k_3.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
+  "dfthcsos/angle_k_4.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
+  "dfthcsos/angle_k_5.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
+  "dfthcsos/angle_k_6.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
+  "dfthcsos/angle_k_7.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
+  "dfthcsos/angle_k_8.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
+  "dfthcsos/angle_k_9.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
+  "dfthcsos/angle_k_10.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
+  "dfthcsos/angle_k_11.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
+  "dfthcsos/angle_k_12.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
+  "dfthcsos/angle_k_13.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
+  "dfthcsos/angle_k_14.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
+  "dfthcsos/submission.npz": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex"
  },
  "edits": {
   "dqi.kmb": {
    "base": "b183c793b6b7c7a2a246b7756958cbdad943abc3350dcf0ff61c8857bb441e3d",
    "sha256": "56277b194216e0e7b7ac0733ab6f87dc7c65426181ee671c89c4652308b4a85d",
    "replace": [
-    ["X q163\nCZ q103 q54\nX q54", "X q163\nCCZ q103 q54 q163\nX q54"],
-    ["X q156\nCX q131 q103\nX q156", "X q156\nCCX q131 q156 q103\nX q156"],
-    ["X q276\nCX q103 q210\nX q276", "X q276\nCCX q103 q276 q210\nX q276"],
-    ["X q83\nCX q210 q103\nX q83", "X q83\nCCX q210 q83 q103\nX q83"]
+    [
+     "X q163\nCZ q103 q54\nX q54",
+     "X q163\nCCZ q103 q54 q163\nX q54"
+    ],
+    [
+     "X q156\nCX q131 q103\nX q156",
+     "X q156\nCCX q131 q156 q103\nX q156"
+    ],
+    [
+     "X q276\nCX q103 q210\nX q276",
+     "X q276\nCCX q103 q276 q210\nX q276"
+    ],
+    [
+     "X q83\nCX q210 q103\nX q83",
+     "X q83\nCCX q210 q83 q103\nX q83"
+    ]
    ]
   }
  }
