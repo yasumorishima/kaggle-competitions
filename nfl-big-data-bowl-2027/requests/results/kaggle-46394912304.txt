@@ -1,0 +1,108 @@
+request: repro-1
+run: 46394912304  status: success  action: kernel  dir: nfl-big-data-bowl-2027/kernels/repro  submit: no
+kernel: yasunorim/bdb27-repro-check  version: 1
+memo: 12-01 milestone: run the public-notebook draft (notebook/bdb27_public.py) once on a Kaggle CPU with the competition files, to see whether Kaggle's library versions move any of the 86 write-up numbers (local run: 86/86 match in 3 min 56 s with pandas 3.1.1, statsmodels 0.15.0, scikit-learn 1.9.1). The kernel's numbers.csv is committed next to the outcome.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/bdb27-repro-check
+    0.01   True\n"}
+,{"stream_name":"stdout","time":430.003445984,"data":"     R2                                    rho hoop vs edge share                −0.37                −0.37   True\n"}
+,{"stream_name":"stdout","time":430.003449043,"data":"     R2                                   rho hoop vs third share                −0.32                −0.32   True\n"}
+,{"stream_name":"stdout","time":430.003451966,"data":"     R2                                 rho hoop vs shotgun share                −0.25                −0.25   True\n"}
+,{"stream_name":"stdout","time":430.003454792,"data":"     R2                          beta with situation controls (s)               +0.013               +0.013   True\n"}
+,{"stream_name":"stdout","time":430.003457903,"data":"     R2                                                its 95% CI     [−0.002, +0.027]     [−0.002, +0.027]   True\n"}
+,{"stream_name":"stdout","time":430.003460778,"data":"     R2                                                     its p                 0.09                 0.09   True\n"}
+,{"stream_name":"stdout","time":430.003463622,"data":"     R2                               cluster bootstrap share \u003e 0                  96%                  96%   True\n"}
+,{"stream_name":"stdout","time":430.003466526,"data":"     R2                                        within: pooled rho                +0.37                +0.37   True\n"}
+,{"stream_name":"stdout","time":430.003602598,"data":"     R2                                     within: pooled 95% CI       [+0.20, +0.51]       [+0.20, +0.51]   True\n"}
+,{"stream_name":"stdout","time":430.003609408,"data":"     R2                                        within: Pass plays                +0.34                +0.34   True\n"}
+,{"stream_name":"stdout","time":430.003613885,"data":"     R2                                         within: Run plays                +0.25                +0.25   True\n"}
+,{"stream_name":"stdout","time":430.003621055,"data":"     R2                                 within: Pass from shotgun                +0.27                +0.27   True\n"}
+,{"stream_name":"stdout","time":430.003629313,"data":"     R2                                    within: 1st \u0026 2nd down                +0.32                +0.32   True\n"}
+,{"stream_name":"stdout","time":430.00363283,"data":"     R2                                    within: 3rd \u0026 4th down                +0.36                +0.36   True\n"}
+,{"stream_name":"stdout","time":430.003635696,"data":"     R2                            all five situation CIs above 0                  yes                  yes   True\n"}
+,{"stream_name":"stdout","time":430.003638582,"data":"    Rob                                                  2023 rho                +0.07                +0.07   True\n"}
+,{"stream_name":"stdout","time":430.003641588,"data":"    Rob                                               2023 95% CI       [−0.27, +0.42]       [−0.27, +0.42]   True\n"}
+,{"stream_name":"stdout","time":430.003644784,"data":"    Rob                                              2023 players                   31                   31   True\n"}
+,{"stream_name":"stdout","time":430.003647582,"data":"    Rob                                              2023 OLB rho                −0.43                −0.43   True\n"}
+,{"stream_name":"stdout","time":430.003650505,"data":"    Rob                                          2023 OLB players                    9                    9   True\n"}
+,{"stream_name":"stdout","time":430.003653317,"data":"    Rob           2023 rho without the 3 most suppressing players                +0.23                +0.23   True\n"}
+,{"stream_name":"stdout","time":430.003661648,"data":"    Rob                                Cochran's Q p across years                 0.16                 0.16   True\n"}
+,{"stream_name":"stdout","time":430.003664742,"data":"    Rob                                       pooled (Fisher) rho                +0.34                +0.34   True\n"}
+,{"stream_name":"stdout","time":430.003667584,"data":"     R3                            CB drill v10 vs game burst rho                +0.41                +0.41   True\n"}
+,{"stream_name":"stdout","time":430.003670388,"data":"     R3                    CB beyond split + weight (partial rho)                +0.37                +0.37   True\n"}
+,{"stream_name":"stdout","time":430.003673181,"data":"     R3                            DT drill v10 vs game burst rho                +0.44                +0.44   True\n"}
+,{"stream_name":"stdout","time":430.003676043,"data":"     R3                    DT beyond split + weight (partial rho)                +0.32                +0.32   True\n"}
+,{"stream_name":"stdout","time":430.003678835,"data":"     R3                     DT/NT rookies with v10 and rush snaps                   41                   41   True\n"}
+,{"stream_name":"stdout","time":430.003681673,"data":"     R3                                           pass-rush snaps               10,600               10,600   True\n"}
+,{"stream_name":"stdout","time":430.00368521,"data":"     R3                                    GEE beta per sd of v10               +0.146               +0.146   True\n"}
+,{"stream_name":"stdout","time":430.003688146,"data":"     R3                                                odds ratio                 1.16                 1.16   True\n"}
+,{"stream_name":"stdout","time":430.003690945,"data":"     R3                                          95% CI (of beta)     [+0.026, +0.265]     [+0.026, +0.265]   True\n"}
+,{"stream_name":"stdout","time":430.003693749,"data":"     R3                                                         p                0.017                0.017   True\n"}
+,{"stream_name":"stdout","time":430.003696552,"data":"     R3                                        with the full base               +0.154               +0.154   True\n"}
+,{"stream_name":"stdout","time":430.003699722,"data":"     R3                                   with situation controls               +0.157               +0.157   True\n"}
+,{"stream_name":"stdout","time":430.003702536,"data":"     R3                              GLMM with a player intercept               +0.145               +0.145   True\n"}
+,{"stream_name":"stdout","time":430.003705405,"data":"     R3                                player bootstrap share \u003e 0                  92%                  92%   True\n"}
+,{"stream_name":"stdout","time":430.003708256,"data":"     R3                             player bootstrap 95% interval       [−0.04, +0.30]       [−0.04, +0.30]   True\n"}
+,{"stream_name":"stdout","time":430.003711093,"data":"     R3                                               all DL beta               +0.075               +0.075   True\n"}
+,{"stream_name":"stdout","time":430.003713936,"data":"     R3                                                  all DL p                 0.13                 0.13   True\n"}
+,{"stream_name":"stdout","time":430.003716768,"data":"     R3                                           2025 class beta                −0.21                −0.21   True\n"}
+,{"stream_name":"stdout","time":430.003719666,"data":"     R3                                         2025 class 95% CI       [−0.51, +0.10]       [−0.51, +0.10]   True\n"}
+,{"stream_name":"stdout","time":430.003722502,"data":"     R3                                        2025 class players                   14                   14   True\n"}
+,{"stream_name":"stdout","time":430.003728319,"data":"     R3                               2025 without Warren Brinson                +0.00                +0.00   True\n"}
+,{"stream_name":"stdout","time":430.003731203,"data":"     R3                     random 14-player group as low as 2025                 3.2%                 3.2%   True\n"}
+,{"stream_name":"stdout","time":430.003733985,"data":"     R3                                        Wald p, v10 x year                 0.14                 0.14   True\n"}
+,{"stream_name":"stdout","time":430.003737119,"data":"     R3                            pressure rate, low v10 tercile 0.060 [0.045, 0.069] 0.060 [0.045, 0.069]   True\n"}
+,{"stream_name":"stdout","time":430.003739962,"data":"     R3                            pressure rate, mid v10 tercile 0.067 [0.041, 0.083] 0.067 [0.041, 0.083]   True\n"}
+,{"stream_name":"stdout","time":430.003742763,"data":"     R3                           pressure rate, high v10 tercile 0.081 [0.065, 0.091] 0.081 [0.065, 0.091]   True\n"}
+,{"stream_name":"stdout","time":430.003745557,"data":"     R3                                  high / low tercile ratio                 1.35                 1.35   True\n"}
+,{"stream_name":"stdout","time":430.003748498,"data":"     R3                                 monotone low \u003c mid \u003c high                  yes                  yes   True\n"}
+,{"stream_name":"stdout","time":430.003751437,"data":"     R4                                       2025 rookies pooled                  103                  103   True\n"}
+,{"stream_name":"stdout","time":430.003754222,"data":"     R4                    pooled rho, drill + stopwatch + weight                +0.44                +0.44   True\n"}
+,{"stream_name":"stdout","time":430.003757025,"data":"     R4                                          its 90% interval       [+0.28, +0.58]       [+0.28, +0.58]   True\n"}
+,{"stream_name":"stdout","time":430.003759826,"data":"     R4                  pass rule met (rho \u003e= 0.2, interval \u003e 0)                  yes                  yes   True\n"}
+,{"stream_name":"stdout","time":430.00376276,"data":"     R4              shuffled-target fits (per pair, mean of 200)                +0.00                +0.00   True\n"}
+,{"stream_name":"stdout","time":430.003770105,"data":"     R4                       pooled rho, stopwatch + weight only                +0.43                +0.43   True\n"}
+,{"stream_name":"stdout","time":430.003772988,"data":"     R4                                   gain over the stopwatch                +0.00                +0.00   True\n"}
+,{"stream_name":"stdout","time":430.003775863,"data":"     R4                                          its 90% interval       [−0.09, +0.09]       [−0.09, +0.09]   True\n"}
+,{"stream_name":"stdout","time":430.003778741,"data":"     R4                                             CB v10, F − S +0.24 [−0.38, +0.88] +0.24 [−0.38, +0.88]   True\n"}
+,{"stream_name":"stdout","time":430.003781599,"data":"     R4                                           CB 2025 players                   13                   13   True\n"}
+,{"stream_name":"stdout","time":430.003784406,"data":"     R4                              EDGE v10 -\u003e top speed, F − S +0.29 [−0.02, +0.67] +0.29 [−0.02, +0.67]   True\n"}
+,{"stream_name":"stdout","time":430.003787468,"data":"     R4                                         EDGE 2025 players                   14                   14   True\n"}
+,{"stream_name":"stdout","time":430.011139437,"data":"\n"}
+,{"stream_name":"stdout","time":430.011168655,"data":"86 of 86 numbers match the write-up.  Total run time 419 s.\n"}
+,{"stream_name":"stderr","time":434.114858013,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":434.114922436,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":434.506163905,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":434.506220014,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":436.764808158,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":438.545606414,"data":"[NbConvertApp] Writing 654817 bytes to __results__.html\n"}
+]
+output files:
+total 1124
+drwxr-xr-x  2 runner runner   4096 Nov 30 10:02 .
+drwxrwxrwt 12 root   root     4096 Nov 30 10:02 ..
+-rw-r--r--  1 runner runner  34565 Nov 30 10:02 bdb27-repro-check.log
+-rw-r--r--  1 runner runner  93327 Nov 30 10:02 fig1_hoop_getoff.png
+-rw-r--r--  1 runner runner 103372 Nov 30 10:02 fig2_within_forest.png
+-rw-r--r--  1 runner runner 185345 Nov 30 10:02 fig3_within_multiples.png
+-rw-r--r--  1 runner runner 206050 Nov 30 10:02 fig4_hoop_paths.png
+-rw-r--r--  1 runner runner  59356 Nov 30 10:02 fig5_getoff_shrink.png
+-rw-r--r--  1 runner runner 244390 Nov 30 10:02 fig6_forty_curve.png
+-rw-r--r--  1 runner runner  92710 Nov 30 10:02 fig7_dt_pressure_tercile.png
+-rw-r--r--  1 runner runner  95459 Nov 30 10:02 fig8_forward_check.png
+-rw-r--r--  1 runner runner   4387 Nov 30 10:02 numbers.csv
+[{"stream_name":"stdout","time":10.957004587,"data":"data: /kaggle/input/competitions/nfl-big-data-bowl-2027/nfl-big-data-bowl-2027  figures to: /kaggle/working  worker processes: 4\n"}
+,{"stream_name":"stdout","time":15.095174519,"data":"players 510  combine tracking rows 431094  player-plays 314197\n"}
+,{"stream_name":"stdout","time":15.095213945,"data":"--- read tables: 4 s elapsed\n"}
+,{"stream_name":"stdout","time":15.250750964,"data":"Data and definitions\n"}
+,{"stream_name":"stdout","time":15.251160134,"data":"  [Data] DL rookies tracked (players.csv): 118   (write-up: 118)\n"}
+,{"stream_name":"stdout","time":15.251175871,"data":"  [Data] of them with get-off: 115   (write-up: 115)\n"}
+,{"stream_name":"stdout","time":15.251181139,"data":"  [Data] analysis set (hoop rep + get-off): 106   (write-up: 106)\n"}
+,{"stream_name":"stdout","time":15.251505179,"data":"  plays used 39858, plays per player median 241\n"}
+,{"stream_name":"stdout","time":15.251515359,"data":"--- features: 4 s elapsed\n"}
+,{"stream_name":"stdout","time":16.114691682,"data":"Shrinkage\n"}
+,{"stream_name":"stdout","time":16.114742604,"data":"  [Data] ICC of get-off (MixedLM): 0.060   (write-up: 0.060)\n"}
+,{"stream_name":"stdout","time":16.114902311,"data":"  [Data] median shrink factor: 0.94   (write-up: 0.94)\n"}
+,{"stream_name":"stdout","time":16.139569125,"data":"  [Data] Fig 5 players: 115   (write-up: 115)\n"}
+,{"stream_name":"stdout","time":16.140073477,"data":"  [Data] shrink factor, \u003c 30 

@@ -1,7 +1,7 @@
 #!/bin/sh
-# main.ipynb = the public notebook ozertuu/gga-agent-0-360 (pulled here, never stored in this repo) + our patch.py.
+# main.ipynb in this folder = "GGA Agent 0.360+" by ozertuu, version 10 (Apache-2.0; credited in the notebook) + our patch.py.
+# The author renamed the notebook after a weaker update, so version 10 can no longer be pulled by name; the built notebook
+# is kept here (rebuild: python -I patch.py <saved v10 .ipynb> main.ipynb). Nothing to do at run time but check it is there.
 set -e
-D=$(dirname "$0"); T=$(mktemp -d)
-kaggle kernels pull ozertuu/gga-agent-0-360 -p "$T" >/dev/null
-ls "$T"
-python -I "$D/patch.py" "$T"/*.ipynb "$D/main.ipynb"
+test -s "$(dirname "$0")/main.ipynb"
+grep -q "\[ours\]" "$(dirname "$0")/main.ipynb"
