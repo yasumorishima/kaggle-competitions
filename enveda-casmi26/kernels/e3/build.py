@@ -125,6 +125,7 @@ aev = _arg("aev", 0, int)   # ours (11-07): ae v1 = learned pick among the produ
 aep = _arg("aep", 0.2, float)
 aer1 = _arg("aer1", 0.0, float)      # ours (11-08): ae v1 pick to rank 1 when p >= aer1 and the molecule's own library match < aer1lib (0 = off)
 aer1lib = _arg("aer1lib", 0.7, float)
+nlc = _arg("nlc", 0, int)   # 12-01: adityaraj0612's NLC neutral-loss consistency cell (casmi26 exp356 0511 npx038 nlc icegl, pub_nlc.py, unchanged: ranks 2-25 only, NLC_RANK1 False) just before the virtual tier cell
 nbr = _arg("nbr", 0, int)   # 12-01: mathleteutd's linked-neighbour analogue cell (CASMI26 | Dual-neural stack + linked-neighbour analogues v4, pub_neighbour.py, unchanged) before our cleanup cell; rank 3 only
 cg = _arg("cg", 0, int)   # 11-30: kozykappa's CONGENER cell (via jtheyogi "Apex Sovereign Congener 0522" v1, pub_congener.py, unchanged) before our cleanup cell; ranks 2-3 only
 outer = _arg("outer", "p477", str)   # ours (11-01), base p477 only: the outer notebook around the frozen pipeline
@@ -1375,7 +1376,7 @@ if base == "p477":
     _ob = _s8.split("FROZEN_B64 = '", 1)[1].split("'", 1)[0]
     _osha = _s8.split("FROZEN_SHA256 = '", 1)[1].split("'", 1)[0]
     assert hashlib.sha256(base64.b64decode(_ob)).hexdigest() == _osha
-    _gz = outer in ("m515", "c511", "v518", "i512", "j523") or bool(cg) or bool(nbr)   # ours (11-29; 11-30: also with cg and the 11-30 outers, the notebook passes 1 MB): e3m515-1 at 1,052 KB was refused by SaveKernel (400); gzip the frozen payload (sha256 stays that of the notebook)
+    _gz = outer in ("m515", "c511", "v518", "i512", "j523") or bool(cg) or bool(nbr) or bool(nlc)   # ours (11-29; 11-30: also with cg and the 11-30 outers, the notebook passes 1 MB): e3m515-1 at 1,052 KB was refused by SaveKernel (400); gzip the frozen payload (sha256 stays that of the notebook)
     _s8 = _s8.replace(_ob, base64.b64encode(__import__("gzip").compress(_fz, 9, mtime=0) if _gz else _fz).decode("ascii")).replace(_osha, hashlib.sha256(_fz).hexdigest())
     _oc[_i8[0]]["source"] = _s8
     if _gz:
@@ -1745,6 +1746,11 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
     if cg:   # 11-30: public CONGENER cell (reads submission.csv + the outer's evidence files) before our scratch cleanup
         assert outer in ("r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523") and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
         _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "pub_congener.py"), encoding="utf-8").read()))
+    if nlc:   # 12-01: public NLC cell before the virtual tier (which must stay the last ranking step)
+        assert outer == "i512", outer
+        _ivt = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== VIRTUAL NATURAL-PRODUCT TIER")]
+        assert len(_ivt) == 1, _ivt
+        _oc.insert(_ivt[0], code_cell(open(os.path.join(HERE, "pub_nlc.py"), encoding="utf-8").read()))
     if nbr:   # 12-01: public linked-neighbour analogue cell (reads submission.csv + frozen_candidate_evidence.parquet) before our scratch cleanup
         assert outer in ("r511", "e102", "s520", "m515", "c511", "v518", "i512") and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
         _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "pub_neighbour.py"), encoding="utf-8").read()))
@@ -1822,7 +1828,10 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
                    + ("Public cell added after the final merge: mathleteutd's linked-neighbour analogues (single edits of a confident "
                       "spectrally linked test neighbour's answer, mass-matched, rank 3 only), as published in [CASMI26 | Dual-neural stack + "
                       "linked-neighbour analogues](https://www.kaggle.com/code/mathleteutd/casmi26-dual-neural-stack-neighbour-analogues) "
-                      "by mathleteutd, version 4, unchanged. " if nbr else "") + "\n"})
+                      "by mathleteutd, version 4, unchanged. " if nbr else "")
+                   + ("Public cell added before the virtual tier: NLC, neutral-loss consistency of labile bonds (glycosides, esters, "
+                      "sulfates, phosphates) re-ordering ranks 2-25 only, as published in [casmi26 exp356 0511 npx038 nlc icegl]"
+                      "(https://www.kaggle.com/code/adityaraj0612/casmi26-exp356-0511-npx038-nlc-icegl) by adityaraj0612, unchanged. " if nlc else "") + "\n"})
     for c in _oc:
         if c["cell_type"] == "code":
             c["outputs"], c["execution_count"] = [], None
@@ -1904,4 +1913,4 @@ if icew:
     meta["dataset_sources"].append(icew)
 json.dump(meta, open(os.path.join(HERE, "kernel-metadata.json"), "w"), indent=2)
 print("wrote main.ipynb", meta["id"], "denovo", denovo, "dns", dns, "dnmin", dnmin, "dnforms", dnforms, "dnlib", dnlib,
-      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
+      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "nlc", nlc, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
