@@ -125,6 +125,7 @@ aev = _arg("aev", 0, int)   # ours (11-07): ae v1 = learned pick among the produ
 aep = _arg("aep", 0.2, float)
 aer1 = _arg("aer1", 0.0, float)      # ours (11-08): ae v1 pick to rank 1 when p >= aer1 and the molecule's own library match < aer1lib (0 = off)
 aer1lib = _arg("aer1lib", 0.7, float)
+nbr = _arg("nbr", 0, int)   # 12-01: mathleteutd's linked-neighbour analogue cell (CASMI26 | Dual-neural stack + linked-neighbour analogues v4, pub_neighbour.py, unchanged) before our cleanup cell; rank 3 only
 cg = _arg("cg", 0, int)   # 11-30: kozykappa's CONGENER cell (via jtheyogi "Apex Sovereign Congener 0522" v1, pub_congener.py, unchanged) before our cleanup cell; ranks 2-3 only
 outer = _arg("outer", "p477", str)   # ours (11-01), base p477 only: the outer notebook around the frozen pipeline
 # 'p477': busyaprime v3 (LB 0.477); 'm479': alexchilton v8 = baidalinadilzhan's MIDX exact dedup fill verbatim (LB 0.479,
@@ -132,7 +133,7 @@ outer = _arg("outer", "p477", str)   # ours (11-01), base p477 only: the outer n
 # 'g482' (11-07): popwenman "CASMI26 0482 Gold Apex V22" v2 = romanrozen "[0.482] CASMI: From Peaks to Structures" v17 with
 # popwenman's own v80 scorer (kernel output) in place of a deleted kernel; same frozen sha256 d1e757c2 as m480, + LOTUS
 # backfill, prior weights 0.10/0.10/0.12 gate 0.78, timsTOF mass prior on ranks 2-25 and the mass rank-1 rule (V8 = MASS)
-assert outer in ("p477", "m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512"), outer
+assert outer in ("p477", "m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523"), outer
 # 's520' (11-29): jtheyogi "Enveda CASMI26 Apex Sovereign 0520 CE Fix" v1 (title 0.520; same frozen sha256 d1e757c2, e102-style
 # sample_submission-filtered globs, already commits in smoke mode). 'm515' (11-29): mohitnehete2005 "CASMI26 Apex 515+ SOTA VT Tier
 # V13" v4 (title 0.515; same frozen sha256, r511-style plain globs, commit mode fast -> smoke by us)
@@ -1364,7 +1365,7 @@ if base == "p477":
     _fz = json.dumps(nb, separators=(",", ":")).encode("utf-8")   # compact (11-07: notebook size)
     _outer = json.load(open(os.path.join(HERE, f"outer_{outer}.ipynb"), encoding="utf-8"))
     _oc = _outer["cells"]
-    if outer in ("g482", "a488", "k505", "g505", "r511", "m515"):   # ours: 'smoke' commit (12 visible molecules through every stage and our cells) instead of 'fast' (dummy file)
+    if outer in ("g482", "a488", "k505", "g505", "r511", "m515", "j523"):   # ours: 'smoke' commit (12 visible molecules through every stage and our cells) instead of 'fast' (dummy file)
         _ic = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "COMMIT_MODE = 'fast'" in "".join(c["source"])]
         assert len(_ic) == 1, _ic
         _oc[_ic[0]]["source"] = "".join(_oc[_ic[0]]["source"]).replace("COMMIT_MODE = 'fast'", "COMMIT_MODE = 'smoke'   # ours (was 'fast')", 1)
@@ -1374,7 +1375,7 @@ if base == "p477":
     _ob = _s8.split("FROZEN_B64 = '", 1)[1].split("'", 1)[0]
     _osha = _s8.split("FROZEN_SHA256 = '", 1)[1].split("'", 1)[0]
     assert hashlib.sha256(base64.b64decode(_ob)).hexdigest() == _osha
-    _gz = outer in ("m515", "c511", "v518", "i512") or bool(cg)   # ours (11-29; 11-30: also with cg and the 11-30 outers, the notebook passes 1 MB): e3m515-1 at 1,052 KB was refused by SaveKernel (400); gzip the frozen payload (sha256 stays that of the notebook)
+    _gz = outer in ("m515", "c511", "v518", "i512", "j523") or bool(cg) or bool(nbr)   # ours (11-29; 11-30: also with cg and the 11-30 outers, the notebook passes 1 MB): e3m515-1 at 1,052 KB was refused by SaveKernel (400); gzip the frozen payload (sha256 stays that of the notebook)
     _s8 = _s8.replace(_ob, base64.b64encode(__import__("gzip").compress(_fz, 9, mtime=0) if _gz else _fz).decode("ascii")).replace(_osha, hashlib.sha256(_fz).hexdigest())
     _oc[_i8[0]]["source"] = _s8
     if _gz:
@@ -1387,12 +1388,12 @@ if base == "p477":
         # (the public pool only). 56k structures of our own COCONUT table are not in it, so they got NP 0 although they are
         # COCONUT natural products. Build an extended copy (their rows: np_coconut 1, pop 0 = unknown, no library flag) and
         # point the final layer at it; any failure keeps the original table.
-        assert outer in ("m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512") and ownco, "onp extends the m479 final layer's prior table with our own COCONUT structures"
+        assert outer in ("m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523") and ownco, "onp extends the m479 final layer's prior table with our own COCONUT structures"
         _i17 = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "def _load_pop_prior(" in "".join(c["source"])]
         assert len(_i17) == 1, _i17
         _s17 = "".join(_oc[_i17[0]]["source"])
         _gold = "hits = sorted(glob.glob(str(input_root / '**/pool_popularity.csv'), recursive=True))"
-        if outer in ("e102", "s520", "c511", "v518", "i512"):   # the e102 lineage filters sample_submission paths out of the same glob
+        if outer in ("e102", "s520", "c511", "v518", "i512", "j523"):   # the e102 lineage filters sample_submission paths out of the same glob
             _gold = "hits = sorted(p for p in glob.glob(str(Path(input_root) / '**/pool_popularity.csv'), recursive=True) if 'sample_submission' not in Path(p).parts)"
         assert _s17.count(_gold) == 1, "onp anchor"
         _s17 = _s17.replace(_gold, "hits = sorted(glob.glob('/kaggle/working/ours_pop/pool_popularity.csv')) or " + _gold.split("= ", 1)[1] + "   # ours (onp)")
@@ -1427,7 +1428,7 @@ except Exception as _e:
         #          votes only past ARB_NL_TAU nats, i.e. when a diagnostic loss is seen
         # v0 leads when the summed vote is below 0 (lfrag against the move and nl not for it, or both against).
         # Any failure (or no move) leaves the 0.479 behaviour exactly.
-        assert outer in ("m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512"), "arb patches the m479 final layer (pxm_merge)"
+        assert outer in ("m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523"), "arb patches the m479 final layer (pxm_merge)"
         _i17 = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "def pxm_merge(" in "".join(c["source"])]
         assert len(_i17) == 1, _i17
         _s17 = "".join(_oc[_i17[0]]["source"])
@@ -1583,7 +1584,7 @@ except Exception as _e:
     print('PCINS FAILED -> submission as is', repr(_e), flush=True)
 '''))
     if ae:
-        assert outer in ("m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512"), "ae runs after the m479/m480 final merge"
+        assert outer in ("m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523"), "ae runs after the m479/m480 final merge"
         _ae_lib_src = open(os.path.join(HERE, "..", "..", "eval", "ae", "build_lib.py"), encoding="utf-8").read()
         _oc.append(code_cell("""# ==== ours (yasunorim; build.py ae=1 -- every outer cell above is unchanged): analog-edit structure at rank 2 ====
 # Idea credited to heliosli's r3p overlay (public notebook heliosli/casmi26-0-481, cell 24); our own code (ours_ae.py):
@@ -1742,8 +1743,11 @@ _n = sum(len(f) for _, _, f in _os.walk('/kaggle/working'))
 print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('/kaggle/working/submission.csv'), flush=True)
 """))
     if cg:   # 11-30: public CONGENER cell (reads submission.csv + the outer's evidence files) before our scratch cleanup
-        assert outer in ("r511", "e102", "s520", "m515", "c511", "v518", "i512") and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
+        assert outer in ("r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523") and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
         _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "pub_congener.py"), encoding="utf-8").read()))
+    if nbr:   # 12-01: public linked-neighbour analogue cell (reads submission.csv + frozen_candidate_evidence.parquet) before our scratch cleanup
+        assert outer in ("r511", "e102", "s520", "m515", "c511", "v518", "i512") and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
+        _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "pub_neighbour.py"), encoding="utf-8").read()))
     _oc.insert(0, {"cell_type": "markdown", "metadata": {}, "source":
                    f"# casmi26 {name} (yasunorim)\n\nBase: " + (
                    "[LB 0.477 - Two 0.472 Fixes, Merged the Right Way]"
@@ -1800,6 +1804,12 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
                    "by ishankarnick, version 3 (his virtual natural-product tier with parent-spectrum evidence on the Dual-Neural v1 + v80 "
                    "stack; kozykappa's 0.505, alex chilton's 0.488, romanrozen's v17 and the 0.479 MIDX notebook underneath), "
                    if outer == "i512" else
+                   "[Enveda CASMI26 Apex v2450 Linked Analogues 0523](https://www.kaggle.com/code/jtheyogi/enveda-casmi26-apex-v2450-linked-analogues-0523) "
+                   "by jtheyogi, version 1 (rajrajak99's Apex v2450 adduct-gated virtual NPs: APRIOR adduct evidence sets the virtual tier's "
+                   "rank-1 margin; mathleteutd's linked-neighbour analogues at rank 3; junlaii's v35 dual-neural pipeline, ishankarnick's "
+                   "virtual natural-product tier, kozykappa's 0.505, alex chilton's 0.488, romanrozen's v17 and the 0.479 MIDX notebook "
+                   "underneath), commit mode set to smoke by us, "
+                   if outer == "j523" else
                    "[CASMI26 LB 0.479 | MIDX Exact Dedup Fill](https://www.kaggle.com/code/alexchilton/casmi26-lb-0-479-midx-exact-dedup-fill) "
                    "by alex chilton, version 8 (Baidalin Adilzhan's casmi26 midx exact dedup fill, run verbatim; built on Kunal Desale's MID "
                    "notebook and busyaprime's merge), ") + "and everything it credits (its cells below, unchanged). Ours: inside its embedded frozen pipeline (same as the f465 "
@@ -1808,7 +1818,11 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
                    + (f"In engine 1, our class-1 ranker re-deals the slots of the candidates with library spectra (c1r={c1r}). " if c1r > 0 else "")
                    + ("Public cell added after the final merge: kozykappa's CONGENER (one biosynthetic step from a spectrally linked test "
                       "neighbour, ranks 2-3 only), as published in [Enveda CASMI26 Apex Sovereign Congener 0522]"
-                      "(https://www.kaggle.com/code/jtheyogi/enveda-casmi26-apex-sovereign-congener-0522) by jtheyogi, version 1, unchanged. " if cg else "") + "\n"})
+                      "(https://www.kaggle.com/code/jtheyogi/enveda-casmi26-apex-sovereign-congener-0522) by jtheyogi, version 1, unchanged. " if cg else "")
+                   + ("Public cell added after the final merge: mathleteutd's linked-neighbour analogues (single edits of a confident "
+                      "spectrally linked test neighbour's answer, mass-matched, rank 3 only), as published in [CASMI26 | Dual-neural stack + "
+                      "linked-neighbour analogues](https://www.kaggle.com/code/mathleteutd/casmi26-dual-neural-stack-neighbour-analogues) "
+                      "by mathleteutd, version 4, unchanged. " if nbr else "") + "\n"})
     for c in _oc:
         if c["cell_type"] == "code":
             c["outputs"], c["execution_count"] = [], None
@@ -1846,7 +1860,7 @@ if base == "p477":   # busyaprime's inputs and image, + our own COCONUT table
                                "sanpier/catalogue-experiment-saner"] + (["yasunorim/casmi26-own-coconut-candidates"] if ownco else [])
     meta["kernel_sources"] = ["yasunorim/casmi26-e3rk0"] if c1r > 0 else []
     meta["docker_image"] = "gcr.io/kaggle-private-byod/python@sha256:9a6bcfda6d03b2cd9aa347ee8c1bae62043328ed0f4afe9bda014e4f8bbf9435"
-    if outer in ("m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512"):   # alexchilton v8/v9's image and its extra RDKit wheel (the runs that scored 0.479 / 0.480)
+    if outer in ("m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523"):   # alexchilton v8/v9's image and its extra RDKit wheel (the runs that scored 0.479 / 0.480)
         meta["dataset_sources"].append("metric/rdkit-2026-3-3-wheel")
         if outer == "m480":   # alexchilton "LB 0.480 | Neural Ensemble" v9: bgunshui's longer-trained spectrum scorer (kernel output)
             meta["kernel_sources"] = meta["kernel_sources"] + ["bgunshui/casmi26-scorer-train-public"]
@@ -1858,7 +1872,7 @@ if base == "p477":   # busyaprime's inputs and image, + our own COCONUT table
         if outer == "a488":   # alexchilton v14's inputs and image (37c64f7d): v80 scorer, ozertuu's two external libraries
             meta["kernel_sources"] = [k for k in meta["kernel_sources"] if k != "bgunshui/casmi26-scorer-train-public"] + ["popwenman/casmi26-scorer-train-v80"]
             meta["dataset_sources"] += ["samartalwar/casmi-2026-spectral-library-massbankharmonized", "takumuhata/casmi26-extlib"]
-        if outer in ("r511", "e102", "s520", "m515", "c511", "v518", "i512"):   # koushikrudra v1's inputs and image (e102: the same 15 datasets + v80 kernel, its own image below): k505's + bgunshui v2 scorer, ishankarnick x1full scorer, VT tier
+        if outer in ("r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523"):   # koushikrudra v1's inputs and image (e102: the same 15 datasets + v80 kernel, its own image below): k505's + bgunshui v2 scorer, ishankarnick x1full scorer, VT tier
             meta["kernel_sources"] = [k for k in meta["kernel_sources"] if k != "bgunshui/casmi26-scorer-train-public"] + ["popwenman/casmi26-scorer-train-v80"]
             meta["dataset_sources"] += ["samartalwar/casmi-2026-spectral-library-massbankharmonized", "taeyangg4/casmi26-extlib-gnps-full",
                                         "taeyangg4/casmi26-fr3to25-clean", "bgunshui/casmi26-scorer-v2-model", "ishankarnick/casmi-scorer-x1full",
@@ -1869,6 +1883,10 @@ if base == "p477":   # busyaprime's inputs and image, + our own COCONUT table
             if outer == "v518":   # rishabhbafnaiiitd v9 lists these (ExtLib2, prvsiyan's scorer seeds, LOTUS candidates, ozertuu linalg cache)
                 meta["dataset_sources"] += ["nakhun/casmi26-extlib2", "prvsiyan/casmi26-self-trained-scorer-seeds",
                                             "qwertykeypadapple/casmi26-lotus-candidates", "ozertuu/quantum-sim-linalg-cache"]
+            if outer == "j523":   # jtheyogi v1 lists these besides r511's (godgod3's v80 copy, ExtLib, ExtLib2, v3 models, NP tables)
+                meta["dataset_sources"] += ["godgod3/casmi26-scorer-train-v80-1", "takumuhata/casmi26-extlib", "nakhun/casmi26-extlib2",
+                                            "ahmedberatozer/casmi26-v3-models", "sanpier/casmi-spectrum-model-v1", "dmitriigluzdov/casmi26-fold-safe-fpnet",
+                                            "dmitriigluzdov/casmi26-natural-product-knowledge-table", "dmitriigluzdov/casmi26-natural-product-panel-benchmark"]
             if outer == "i512":   # ishankarnick v3 also lists his parent-spectrum table
                 meta["dataset_sources"] += ["ishankarnick/casmi26-vtpid"]
             if outer == "s520":   # jtheyogi v1 also lists these (ahmedberatozer v4b models, LOTUS candidates, ozertuu linalg cache)
@@ -1886,4 +1904,4 @@ if icew:
     meta["dataset_sources"].append(icew)
 json.dump(meta, open(os.path.join(HERE, "kernel-metadata.json"), "w"), indent=2)
 print("wrote main.ipynb", meta["id"], "denovo", denovo, "dns", dns, "dnmin", dnmin, "dnforms", dnforms, "dnlib", dnlib,
-      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
+      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
