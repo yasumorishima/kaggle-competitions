@@ -79,7 +79,8 @@ RESULTS = []
 
 def rep(section, name, writeup, ours):
     """Record one number: the value in the write-up and the value computed here (both as printed text)."""
-    RESULTS.append(dict(section=section, number=name, writeup=writeup, notebook=ours, match=ours == writeup))
+    same = ours.replace("−", "-") == writeup.replace("−", "-")
+    RESULTS.append(dict(section=section, number=name, writeup=writeup, notebook=ours, match=same))
     print(f"  [{section}] {name}: {ours}   (write-up: {writeup})")
 
 
