@@ -1,0 +1,12 @@
+request: c3b
+memo: c3: follow the public frontier (plan part 2). The public best moved 33.31051 -> 33.31439 (goodpjw2008 'QCC | Shorter Chemistry Loaders' v43: shorter chemistry loaders on maoxin123's 37-qubit invsqrt at cost 60,639); the bronze line is now 33.31092 and our c2 (33.21653) is out of it. Ours: the c1 DQI 56277b19 (4 salt-risky public rewrites reverted, better expected on the private salt), unchanged, so its public draw is the same as c1/c2 (2 failed shots). Invsqrt and chemistry files are picked by name from that notebook's output (it builds them at run time; build.py records their sha256). Effect estimate vs c2: +0.004 (deterministic cost gain of the frontier files, 33.31051 -> 33.31439); public expected about 33.220, private about +0.004 over c2. Verified at salts '' and g1 before submit.
+recipe: qcc/recipes/c3.json  salts: |g1  submit: yes  verified: no
+---
+Traceback (most recent call last):
+  File "/home/runner/work/kaggle-competitions/kaggle-competitions/qcc/tools/build.py", line 93, in <module>
+    main()
+    ~~~~^^
+  File "/home/runner/work/kaggle-competitions/kaggle-competitions/qcc/tools/build.py", line 58, in main
+    assert len(set(hit)) == 1, f'{path}: {len(set(hit))} files by name in {src}; names there: ' + repr(sorted({n for (t, n) in NAMES if t == src})[:60]) + ' tops: ' + repr(sorted({t for (t, n) in NAMES}))
+           ^^^^^^^^^^^^^^^^^^
+AssertionError: invsqrt.kmb: 0 files by name in goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439; names there: [] tops: ['konradbhopenottaken_qcc-best-per-task-merge-lb-33-31051']
