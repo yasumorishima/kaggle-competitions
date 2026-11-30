@@ -249,17 +249,27 @@ rep("Data", "Fig 4 fastest all edge / slowest all DT", "yes",
     "yes" if all(pl.nfl_position[p] in edge_set for p in fast) and all(pl.nfl_position[p] == "DT" for p in slow) else "no")
 
 
-def second_loop_speed(p):
-    """Median speed in the second half of the active circuit, leaving out the last 0.5 s (the run-out)."""
+def active_speed(p):
     _, x, y = best[p]
     sp = np.hypot(np.gradient(x), np.gradient(y)) * HZ
     mv = np.nonzero(sp > 0.5)[0]
-    s = sp[mv[0]:mv[-1] + 1]
-    return np.median(s[len(s) // 2:len(s) - 5])
+    return sp[mv[0]:mv[-1] + 1]
 
 
-print("  median speed in the second loop (yd/s): fast " + ", ".join(f"{second_loop_speed(p):.1f}" for p in fast)
-      + "  slow " + ", ".join(f"{second_loop_speed(p):.1f}" for p in slow))
+def window_speed(p, t0=4.0, t1=5.5):
+    """Mean speed over the same elapsed time, 4.0-5.5 s from the first movement (the fast group's second loop)."""
+    return active_speed(p)[int(t0 * HZ):int(t1 * HZ) + 1].mean()
+
+
+def own_loop_peak(p):
+    """Peak speed in the runner's own second loop: second half of the circuit, leaving out the last 1 s run-out."""
+    s = active_speed(p)
+    return s[len(s) // 2:len(s) - 10].max()
+
+
+print("  figure reading (not in the table): mean speed 4.0-5.5 s, fast " + ", ".join(f"{window_speed(p):.1f}" for p in fast)
+      + " / slow " + ", ".join(f"{window_speed(p):.1f}" for p in slow) + " yd/s;  peak in own second loop, fast "
+      + ", ".join(f"{own_loop_peak(p):.1f}" for p in fast) + " / slow " + ", ".join(f"{own_loop_peak(p):.1f}" for p in slow))
 
 fig, ax = plt.subplots(1, 2, figsize=(11, 4.6), gridspec_kw={"width_ratios": [1, 1.3]})
 for p, col in [(p, BLUE) for p in fast] + [(p, "#e15759") for p in slow]:
