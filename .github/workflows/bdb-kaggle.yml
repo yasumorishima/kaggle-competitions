@@ -1,0 +1,144 @@
+name: BDB Kaggle
+
+# The way in for a cloud session, which may push but may not dispatch:
+# a push of nfl-big-data-bowl-2027/requests/kaggle.json on any branch but main runs this job,
+# and the outcome is committed back to the same branch as
+# nfl-big-data-bowl-2027/requests/results/kaggle-<run id>.txt (plus numbers.csv from the kernel output).
+#
+# The request file holds:
+#   id       a new id for every request (required); a request whose id already
+#            appears in requests/results/ is skipped, so a replayed file never reruns
+#   memo     why this run (required)
+#   action   "kernel" (push a kernel and wait for it)
+#   dir      a directory under nfl-big-data-bowl-2027/ holding kernel-metadata.json (and build.sh, optional)
+# The Big Data Bowl is judged on a write-up: nothing is ever submitted from here.
+
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'nfl-big-data-bowl-2027/requests/kaggle.json'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bdb-kaggle
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install kaggle CLI
+        # kaggle 2.0.0 needs kagglesdk pinned to 0.1.15 (see kaggle-push.yml).
+        run: pip install -q six 'kaggle==2.0.0' 'kagglesdk==0.1.15'
+
+      - name: Read the request
+        run: |
+          python - <<'PY'
+          import json, os
+          r = json.load(open("nfl-big-data-bowl-2027/requests/kaggle.json", encoding="utf-8"))
+          rid = str(r.get("id", "")).strip()
+          assert rid, "id is required"
+          import glob
+          for f in glob.glob("nfl-big-data-bowl-2027/requests/results/*.txt"):
+              if f"request: {rid}\n" in open(f, encoding="utf-8").read():
+                  print(f"request {rid} already ran ({f}); skipping")
+                  with open(os.environ["GITHUB_ENV"], "a") as g:
+                      g.write("SKIP=yes\n")
+                  raise SystemExit(0)
+          memo = str(r.get("memo", "")).strip()
+          assert memo, "memo is required"
+          action = r.get("action")
+          assert action == "kernel", "action must be kernel"
+          d = str(r.get("dir", ""))
+          assert d and ".." not in d and not d.startswith("/"), "dir must be relative, without .."
+          d = os.path.join("nfl-big-data-bowl-2027", d)
+          assert os.path.isdir(d), f"not found: {d}"
+          submit = False
+          nowait = r.get("wait", "") == "no"
+          assert not (submit and nowait), "submit needs the wait"
+          msg = str(r.get("message", memo)).replace("\n", " ")
+          ver = str(r.get("version", "")).strip()
+          assert ver == "" or ver.isdigit(), "version must be a number"
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"RID={rid}\nACTION={action}\nDIR={d}\nSUBMIT={'yes' if submit else 'no'}\nNOWAIT={'yes' if nowait else 'no'}\nMSG={msg}\nPUSHV={ver}\n")
+              f.write("MEMO<<__EOF__\n" + memo + "\n__EOF__\n")
+          print(action, d, "submit" if submit else "no submit", "|", memo)
+          PY
+
+      - name: Kernel push, wait, (submit)
+        if: env.ACTION == 'kernel' && env.SKIP != 'yes'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -o pipefail
+          # A kernel folder may carry build.sh (copies the public script in).
+          if [ -f "$DIR/build.sh" ]; then sh "$DIR/build.sh"; fi
+          ID=$(python -c "import json;print(json.load(open('$DIR/kernel-metadata.json'))['id'])")
+          echo "KERNEL=$ID" >> "$GITHUB_ENV"
+          if [ -n "$PUSHV" ]; then
+            VER=$PUSHV; echo "not pushing: waiting for the existing version $VER" | tee /tmp/out.txt
+          else
+            OUT=$(kaggle kernels push -p "$DIR" 2>&1) || true
+            echo "$OUT" | tee /tmp/out.txt
+            # The CLI exits 0 on a push error, so success is read from its text.
+            echo "$OUT" | grep -q "successfully pushed" || { echo "::error::push not confirmed"; exit 1; }
+            VER=$(echo "$OUT" | grep -oE 'version [0-9]+' | head -1 | grep -oE '[0-9]+')
+          fi
+          echo "VERSION=$VER" >> "$GITHUB_ENV"
+          echo "pushed $ID version $VER"
+          if [ "$NOWAIT" = "yes" ]; then echo "wait: no -> not waiting for the kernel"; exit 0; fi
+          sleep 60
+          for i in $(seq 1 330); do
+            S=$(kaggle kernels status "$ID" 2>&1 || true)
+            echo "$(date -u +%H:%M) $S"
+            case "$S" in
+              *COMPLETE*) break ;;
+              *ERROR*|*CANCEL*) echo "::error::kernel ended: $S"; kaggle kernels output "$ID" -p /tmp/kout >/dev/null 2>&1 || true; tail -50 /tmp/kout/*.log 2>/dev/null || true; exit 1 ;;
+            esac
+            sleep 60
+          done
+          echo "$S" | grep -q COMPLETE || { echo "::error::kernel did not finish in time"; exit 1; }
+          mkdir -p /tmp/kout && kaggle kernels output "$ID" -p /tmp/kout >/dev/null 2>&1 || true
+          ls -la /tmp/kout
+          tail -c 12000 /tmp/kout/*.log 2>/dev/null | tee -a /tmp/out.txt || true
+
+      - name: Commit the outcome
+        if: always() && github.event_name == 'push' && env.SKIP != 'yes'
+        env:
+          RUN_ID: ${{ github.run_id }}
+          OUTCOME: ${{ job.status }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          out="nfl-big-data-bowl-2027/requests/results/kaggle-${RUN_ID}.txt"
+          mkdir -p "$(dirname "$out")"
+          {
+            echo "request: ${RID:-}"
+            echo "run: ${RUN_ID}  status: ${OUTCOME}  action: ${ACTION:-?}  dir: ${DIR:-?}  submit: ${SUBMIT:-?}"
+            echo "kernel: ${KERNEL:-}  version: ${VERSION:-}"
+            echo "memo: ${MEMO:-}"
+            echo
+            cat /tmp/out.txt 2>/dev/null || true
+            echo
+            echo "output files:"; ls -la /tmp/kout 2>/dev/null || true
+            head -c 1500 /tmp/kout/*.log 2>/dev/null || true
+          } > "$out"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          test -s /tmp/kout/numbers.csv && cp /tmp/kout/numbers.csv "nfl-big-data-bowl-2027/requests/results/numbers-${RUN_ID}.csv" && git add "nfl-big-data-bowl-2027/requests/results/numbers-${RUN_ID}.csv" || true
+          git add "$out"
+          git commit -q -m "bdb: kaggle outcome ${RUN_ID}"
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin "$BRANCH" && git push -q origin "HEAD:$BRANCH" && exit 0
+            sleep $((i * 5))
+          done
+          echo "could not push the outcome"; exit 1
