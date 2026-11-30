@@ -1,9 +1,13 @@
 {
- "comment": "c3: public frontier of 11-30 00:08 (goodpjw2008 'QCC | Shorter Chemistry Loaders | LB 33.31439' v43 output: its invsqrt and chemistry files, picked by name because the notebook builds them at run time; it credits maoxin123's 37-qubit invsqrt at 60,639, wenbodai's portfolio and konradbhopenottaken's light-mu DQI) with our c1 DQI kept (56277b19 = b183c793 with the 4 salt-risky rewrites reverted; its public draw is the same file as c1/c2). Fallback source (11-30, the goodpjw2008 output was empty at fetch time, its new version still running): ozertuu 'Google Quantum AI VQCC 33.31437 SOTA Apex' v84 output.",
+ "comment": "c3: public frontier of 11-30 00:08 (goodpjw2008 'QCC | Shorter Chemistry Loaders | LB 33.31439' v43 output: its invsqrt and chemistry files, picked by name because the notebook builds them at run time; it credits maoxin123's 37-qubit invsqrt at 60,639, wenbodai's portfolio and konradbhopenottaken's light-mu DQI) with our c1 DQI kept (56277b19 = b183c793 with the 4 salt-risky rewrites reverted; its public draw is the same file as c1/c2). Fallback source (11-30, the goodpjw2008 output was empty at fetch time, its new version still running): ozertuu 'Google Quantum AI VQCC 33.31437 SOTA Apex' v84 output. DQI base b183c793 is no longer in konradbhopenottaken's current output; more public outputs are listed so the sha256 can be found.",
  "sources": [
   "goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439",
   "ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
-  "konradbhopenottaken/qcc-best-per-task-merge-lb-33-31051"
+  "konradbhopenottaken/qcc-best-per-task-merge-lb-33-31051",
+  "kozykappa/vqcc-33-31437-dqi-zero-failure",
+  "areebbb/qai-trim-the-loader-tune-the-circuit-33-31094",
+  "wenbodai/qcc-33-31027-verified-three-task-portfolio",
+  "maoxin123/qcc-33-314-37-qubit-invsqrt-at-60-639"
  ],
  "members": {
   "invsqrt.kmb": "name:goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-31439|ozertuu/google-quantum-ai-vqcc-33-31437-sota-apex",
