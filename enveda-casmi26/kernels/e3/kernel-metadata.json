@@ -1,6 +1,6 @@
 {
-  "id": "yasunorim/casmi26-e3v518",
-  "title": "casmi26 e3v518",
+  "id": "yasunorim/casmi26-e3c511cg",
+  "title": "casmi26 e3c511cg",
   "code_file": "main.ipynb",
   "language": "python",
   "kernel_type": "notebook",
@@ -9,7 +9,7 @@
   "enable_tpu": "false",
   "machine_shape": "NvidiaTeslaT4",
   "enable_internet": "false",
-  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:37c64f7dd9c54116ecd1bcc88817c5469b88387388fade02bfa8bf3fc647d461",
   "dataset_sources": [
     "sanpier/casmi-spectrum-model-v1",
     "dmitriigluzdov/casmi26-fold-safe-fpnet",
@@ -26,11 +26,7 @@
     "bgunshui/casmi26-scorer-v2-model",
     "ishankarnick/casmi-scorer-x1full",
     "ishankarnick/casmi26-vt0",
-    "ishankarnick/casmi26-vtlp",
-    "nakhun/casmi26-extlib2",
-    "prvsiyan/casmi26-self-trained-scorer-seeds",
-    "qwertykeypadapple/casmi26-lotus-candidates",
-    "ozertuu/quantum-sim-linalg-cache"
+    "ishankarnick/casmi26-vtlp"
   ],
   "competition_sources": [
     "enveda-CASMI26-molecule-id-mass-spectra"
