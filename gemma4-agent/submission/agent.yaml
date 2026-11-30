@@ -8,6 +8,9 @@ tools:
   - write_file
   - get_status
   - submit_patch
+  - get_code_neighbors
+  - search_similar_code
+  - get_code_subgraph
 skills:
   - skills/repo-fastapi
   - skills/repo-rich

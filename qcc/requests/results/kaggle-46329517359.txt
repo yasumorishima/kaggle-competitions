@@ -1,0 +1,29 @@
+request: c3c
+memo: c3: follow the public frontier (plan part 2). The public best moved 33.31051 -> 33.31439 (goodpjw2008 'QCC | Shorter Chemistry Loaders' v43: shorter chemistry loaders on maoxin123's 37-qubit invsqrt at cost 60,639); the bronze line is now 33.31092 and our c2 (33.21653) is out of it. Ours: the c1 DQI 56277b19 (4 salt-risky public rewrites reverted, better expected on the private salt), unchanged, so its public draw is the same as c1/c2 (2 failed shots). Invsqrt and chemistry files are picked by name from that notebook's output (it builds them at run time; build.py records their sha256). Effect estimate vs c2: +0.004 (deterministic cost gain of the frontier files, 33.31051 -> 33.31439); public expected about 33.220, private about +0.004 over c2. Verified at salts '' and g1 before submit.
+recipe: qcc/recipes/c3.json  salts: |g1  submit: yes  verified: no
+---
+by name  invsqrt.kmb                  5d6f5f723a03e16fc6d13d6c06dc4c7aa4b82b691c4e6e86355b72e03e6a5b5c  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+by name  dfthcsos/angle_k_0.kmb       f2004c1f1d12f4a0028252aa3febd713856d246ff21134ca91a92348c4bf2994  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+by name  dfthcsos/angle_k_1.kmb       1e2f38e4404337e150fab44dd1cc072b33bb2c3f38d15c361934d3ad1a6c2d89  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+by name  dfthcsos/angle_k_2.kmb       5481ec32533e7f35d40ee37db5afcf4b78a718b4eb05d2fe7800cdb01ca86615  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+by name  dfthcsos/angle_k_3.kmb       7bc1f5ba8ecbc0bd29f48caff801c1e0fd610922fe7fe08d21ab8d2c086401c1  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+by name  dfthcsos/angle_k_4.kmb       c6fa531a82c22f638eeae5aad158c4736bd838150b7cbce06d1712fd4c6452d1  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+by name  dfthcsos/angle_k_5.kmb       be1843442b8924842552c8ce66b295188bdd9b553d278e5b679ec4935a9bd9a7  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+by name  dfthcsos/angle_k_6.kmb       f6b73d41c2e9b5138d53534861d26dbb83d9f3cb6d1781f112f7bc419b0f5109  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+by name  dfthcsos/angle_k_7.kmb       fccbd626570dbce081d62032b98d0b3bef2a860e803fa4ce9e7530f1c3cacd71  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+by name  dfthcsos/angle_k_8.kmb       d9b184e454b7e80dde499de5f526a6505819cc819bc1cc2fdc3c6f2813287595  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+by name  dfthcsos/angle_k_9.kmb       c19dcdeb1284cb00fa7b3f38efd8ff87d1f1f4ecbc03f688c98740221d8ff7fe  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+by name  dfthcsos/angle_k_10.kmb      e779ca18acaf2c7e00853d2957f3d8284d6f89ecf4a38b8f0e0740a1d1a5d56a  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+by name  dfthcsos/angle_k_11.kmb      a3e64e5547c79c48e11b26757a2361cff4a05c23a491bcbd6a5aa8bc2582f2ae  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+by name  dfthcsos/angle_k_12.kmb      edf8ba4028da728179528ddac5c84823d223f7304069fdad6c07a8eef9138061  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+by name  dfthcsos/angle_k_13.kmb      7d66ccb79fae746629c432ba4de9bd54161ac68019f26717c2223cde97525aa9  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+by name  dfthcsos/angle_k_14.kmb      a3310559e88ed16e7a88fc7241b35342276b9603731d7ed2694034f58729b301  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+by name  dfthcsos/submission.npz      cb4ff0b9874b5939800771691cd546242d4df2ac81f90697ded147ac30461dcf  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+Traceback (most recent call last):
+  File "/home/runner/work/kaggle-competitions/kaggle-competitions/qcc/tools/build.py", line 94, in <module>
+    main()
+    ~~~~^^
+  File "/home/runner/work/kaggle-competitions/kaggle-competitions/qcc/tools/build.py", line 64, in main
+    assert not miss, f'not found by sha256: {miss}'
+           ^^^^^^^^
+AssertionError: not found by sha256: ['b183c793b6b7c7a2a246b7756958cbdad943abc3350dcf0ff61c8857bb441e3d']

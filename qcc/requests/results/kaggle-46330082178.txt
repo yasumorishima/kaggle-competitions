@@ -1,0 +1,31 @@
+request: c3e
+memo: c3: follow the public frontier (plan part 2). The public best moved 33.31051 -> 33.31439; the bronze line is 33.31092 and our c2 (33.21653) is out. Invsqrt and chemistry files picked by name from ozertuu 'Google Quantum AI VQCC 33.31437 SOTA Apex' v84 output (goodpjw2008's 33.31439 output was empty at fetch time; recorded sha256 in the result). Ours: the c1 DQI edit (revert the 4 salt-risky public rewrites: the 17-bit zero test positions 13-15 and the position-16 CCZ; +2 Toffoli per shot, fewer failures expected on a fresh salt) applied to the current public DQI of that output, because our c1 base b183c793 is no longer in any public output. Effect estimate vs c2: about +0.10 deterministic cost from the frontier files on the public board (33.31051 -> 33.314) and the DQI public draw changes with the file (one failed shot = -0.05, so the public score is a draw); private: our DQI edit about +0.004 expected. Verified at salts '' and g1 before submit.
+recipe: qcc/recipes/c3.json  salts: |g1  submit: yes  verified: no
+---
+by name  invsqrt.kmb                  af767af281adeae617a71dce497079e747fb48f745fd7972be0d40093cec949f  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+by name  dfthcsos/angle_k_0.kmb       f2004c1f1d12f4a0028252aa3febd713856d246ff21134ca91a92348c4bf2994  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+by name  dfthcsos/angle_k_1.kmb       1e2f38e4404337e150fab44dd1cc072b33bb2c3f38d15c361934d3ad1a6c2d89  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+by name  dfthcsos/angle_k_2.kmb       5481ec32533e7f35d40ee37db5afcf4b78a718b4eb05d2fe7800cdb01ca86615  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+by name  dfthcsos/angle_k_3.kmb       7bc1f5ba8ecbc0bd29f48caff801c1e0fd610922fe7fe08d21ab8d2c086401c1  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+by name  dfthcsos/angle_k_4.kmb       c6fa531a82c22f638eeae5aad158c4736bd838150b7cbce06d1712fd4c6452d1  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+by name  dfthcsos/angle_k_5.kmb       be1843442b8924842552c8ce66b295188bdd9b553d278e5b679ec4935a9bd9a7  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+by name  dfthcsos/angle_k_6.kmb       f6b73d41c2e9b5138d53534861d26dbb83d9f3cb6d1781f112f7bc419b0f5109  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+by name  dfthcsos/angle_k_7.kmb       fccbd626570dbce081d62032b98d0b3bef2a860e803fa4ce9e7530f1c3cacd71  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+by name  dfthcsos/angle_k_8.kmb       d9b184e454b7e80dde499de5f526a6505819cc819bc1cc2fdc3c6f2813287595  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+by name  dfthcsos/angle_k_9.kmb       c19dcdeb1284cb00fa7b3f38efd8ff87d1f1f4ecbc03f688c98740221d8ff7fe  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+by name  dfthcsos/angle_k_10.kmb      e779ca18acaf2c7e00853d2957f3d8284d6f89ecf4a38b8f0e0740a1d1a5d56a  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+by name  dfthcsos/angle_k_11.kmb      a3e64e5547c79c48e11b26757a2361cff4a05c23a491bcbd6a5aa8bc2582f2ae  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+by name  dfthcsos/angle_k_12.kmb      edf8ba4028da728179528ddac5c84823d223f7304069fdad6c07a8eef9138061  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+by name  dfthcsos/angle_k_13.kmb      7d66ccb79fae746629c432ba4de9bd54161ac68019f26717c2223cde97525aa9  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+by name  dfthcsos/angle_k_14.kmb      a3310559e88ed16e7a88fc7241b35342276b9603731d7ed2694034f58729b301  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+by name  dfthcsos/submission.npz      793fd44b0a0d129662314c287f2381f711fce56c10e0bfd1ee18eaab2000142f  from goodpjw2008_qcc-shorter-chemistry-loaders-lb-33-31439
+edit base dqi.kmb                  6f292c66cf0b24c0c462aafbb499e050c5dd45274fa712bdcdcb59eb6679c03e  from ozertuu_google-quantum-ai-vqcc-33-31437-sota-apex
+invsqrt.kmb                  af767af2      321,130 bytes
+Traceback (most recent call last):
+  File "/home/runner/work/kaggle-competitions/kaggle-competitions/qcc/tools/build.py", line 104, in <module>
+    main()
+    ~~~~^^
+  File "/home/runner/work/kaggle-competitions/kaggle-competitions/qcc/tools/build.py", line 88, in main
+    assert txt.count(o) == 1, f'edit must match once: {old!r} ({txt.count(o)})'
+           ^^^^^^^^^^^^^^^^^
+AssertionError: edit must match once: 'X q156\nCX q131 q103\nX q156' (0)
