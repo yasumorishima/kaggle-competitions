@@ -59,6 +59,15 @@ def main():
             assert len(set(hit)) == 1, f'{path}: {len(set(hit))} files by name in {src}; names there: ' + repr(sorted({n for (t, n) in NAMES if t == src})[:60]) + ' tops: ' + repr(sorted({t for (t, n) in NAMES}))
             rec['members'][path] = hit[0]; print(f'by name  {path:28s} {hit[0]}  from {src}')
     edits = rec.get('edits', {})
+    for path, e in edits.items():   # (11-30) base picked by name; result sha256 '*' = recorded after the edit
+        if e['base'].startswith('name:'):
+            cands = [c.replace('/', '_') for c in e['base'][5:].split('|')]
+            src = next((c for c in cands if any(t == c for (t, _n) in NAMES)), cands[0])
+            hit = sorted({v for (t, n), v in NAMES.items() if t == src and (n == path or n.endswith('/' + path))})
+            assert len(hit) == 1, f'edit base {path}: {len(hit)} by name in {src}'
+            e['base'] = hit[0]; print(f'edit base {path:24s} {hit[0]}  from {src}')
+        if e['sha256'] == '*':
+            rec['members'][path] = e['sha256'] = '*' + path
     need = set(rec['members'].values()) | {e['base'] for e in edits.values()}
     miss = [h for h in need if h not in idx and h not in {e['sha256'] for e in edits.values()}]
     assert not miss, f'not found by sha256: {miss}'
@@ -83,6 +92,7 @@ def main():
                 buf = io.BytesIO(); c.to_file(buf, format='kmb'); data = buf.getvalue(); del c, buf
         else:
             data = read(idx[h])
+        if h.startswith('*'): h = sha(data); print(f'edited   {path:28s} {h}')
         assert sha(data) == h, f'{path}: sha256 {sha(data)} != {h}'
         open(dst, 'wb').write(data); print(f'{path:28s} {h[:8]}  {len(data):>11,} bytes')
     zp = os.path.join(out, 'submission.zip')
