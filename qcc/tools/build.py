@@ -55,7 +55,7 @@ def main():
             hit = sorted(v for (top, n), v in NAMES.items() if top == src and (n == path or n.endswith('/' + path)))   # zip members first
             if not hit:
                 hit = sorted(v for (top, n), v in NAMES.items() if top == src and (n == 'F:' + path or n.endswith('/' + path)))
-            assert len(set(hit)) == 1, f'{path}: {len(set(hit))} files by name in {src}'
+            assert len(set(hit)) == 1, f'{path}: {len(set(hit))} files by name in {src}; names there: ' + repr(sorted({n for (t, n) in NAMES if t == src})[:60]) + ' tops: ' + repr(sorted({t for (t, n) in NAMES}))
             rec['members'][path] = hit[0]; print(f'by name  {path:28s} {hit[0]}  from {src}')
     edits = rec.get('edits', {})
     need = set(rec['members'].values()) | {e['base'] for e in edits.values()}
