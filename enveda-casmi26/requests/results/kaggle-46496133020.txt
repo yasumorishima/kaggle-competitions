@@ -1,0 +1,9 @@
+request: e3i512nn-1-run2
+run: 46496133020  status: success  action: kernel  dir: enveda-casmi26/kernels/e3  submit: no
+kernel: yasunorim/casmi26-e3i512nn-1  version: 1
+memo: Commit run only (12-01 slot; submitted with version= after 00:00 UTC). Bundle of two public rank-2-and-below parts on e3i512-1 (ishankarnick 0.512 v3 + own COCONUT + lfrag + NP flag): mathleteutd's linked-neighbour analogues (rank 3, as in e3i512nb-1) + adityaraj0612's NLC neutral-loss consistency (exp356, unchanged, NLC_RANK1 False: ranks 2-25 re-ordered by which labile-bond losses each candidate explains), placed before the virtual tier. Rank 1 never changes. Read against e3i512nb-1 (NLC alone) and e3i512-1 (bundle). Effect estimate vs e3i512nb-1: +0.001 (+0.1 molecules; range -0.003 to +0.004), each part under 2 molecules, hence bundled. Retry: first push hit the 2-GPU-batch-session limit.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3i512nn-1
+
+output files:
