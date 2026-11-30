@@ -1,24 +1,56 @@
-"""Build our GGA GPU notebook from the public notebook "GGA Agent 0.360+" (ozertuu/gga-agent-0-360, the version of 11-28 19:04; its stack is
-kozykappa's v2 with ozertuu's SGLang cache; Apache-2.0 public code). The JSON is edited as text; nothing is executed here.
+"""Build our GGA GPU notebook from the public notebook "GGA Agent 0.360+" by ozertuu, version 10 (the version under our
+v5gpu, 0.370; its stack is kozykappa's v2 with ozertuu's SGLang cache; Apache-2.0 public code). The author has since
+renamed the notebook (now "GGA Agent 0.351+", a newer version that our v7gpu found weaker: 0.316), so version 10 is read
+from our saved pull and the built main.ipynb is kept in this folder. The JSON is edited as text; nothing is executed here.
 
-Ours (v7gpu): the actor sees a larger picture (long side 1280 instead of 1024, from the 1600x900 frame; the coach keeps
-1024). v6gpu tried the other side (640 px, a shorter reply delay) and fell 0.370 -> 0.326 (-0.044, 4x the board noise of
-about 0.01), so detail weighs more than delay; v7gpu checks whether more detail gains.
-Base update (11-28 19:04): ozertuu's new version now plays the coach's ACT line on a stuck screen itself (our v5gpu part,
-0.370) and lets the background coach think first, so our own coach-ACT patch is dropped; only the actor picture is ours.
+Ours:
+  1. (v5gpu, 0.370) the coach's ACT line plays when the actor is stuck.
+  2. (v8gpu) a browser reload or relaunch inside one game: the harness reports it in last_action["dropped"] (codes
+     reload / relaunch, see gga/protocol.py of the competition kit) while the clock keeps running, so the stack's
+     "clock went back" test never fires. The game is back on its opening screen, but the actor keeps its old crop box,
+     its frozen counter, its stale coach plan and its last frames. On a reload we reset that screen state (the notes the
+     coach wrote about the game and the no-op table survive). A new game that starts at the same clock time with an
+     empty last_action (the previous game ended on its first observation) also counts as a new game for the start step.
+     Idea credited to b05204047elias, "The Game Restarted. Your Agent Missed It." (the public scripted dispatcher in the
+     same notebook already resets its own solvers this way; the model fallback did not).
 usage: python -I patch.py public.ipynb main.ipynb
 """
 import json, sys
 nb = json.load(open(sys.argv[1], encoding="utf-8"))
 REPL = [
-    ("    def _view(self, frame):\n",
-     "    def _view(self, frame, side_max=None):\n"),
-    ("        im.thumbnail((IMG_SIDE, IMG_SIDE))\n        self.view_box = self.box\n",
-     "        im.thumbnail((side_max or IMG_SIDE, side_max or IMG_SIDE))\n        self.view_box = self.box\n"),
-    ("            self.mode = 'act'\n            img = self._view(frame)\n",
-     "            self.mode = 'act'\n            img = self._view(frame, ACT_IMG_SIDE)   # [ours] larger picture, more detail\n"),
-    ("IMG_SIDE = 1024 ",
-     "ACT_IMG_SIDE = 1280      # [ours] the actor's picture (long side); the coach keeps IMG_SIDE\nIMG_SIDE = 1024 "),
+    # 1. coach ACT (v5gpu)
+    ("        self.mode = ''\n",
+     "        self.mode = ''\n        self.coach_act = ''                 # [ours] coach ACT line, played once when the actor is stuck\n"),
+    ("        if self.frozen >= UNSTICK_AFTER and self.frozen % 2 == 0:\n            self.mode = 'unstick'\n",
+     "        stagnant = len(self.scores) >= 2 and self.scores[-1][1] == self.scores[-2][1]\n"
+     "        if self.coach_act and (self.frozen >= 2 or self._looping() or stagnant):   # [ours]\n"
+     "            self.mode = 'coach-act'\n            text, self.coach_act = self.coach_act, ''\n"
+     "        elif self.frozen >= UNSTICK_AFTER and self.frozen % 2 == 0:\n            self.mode = 'unstick'\n"),
+    ("            self.notes = '\\n'.join(notes)\n        sc = fields.get('SCORE', '').strip()\n",
+     "            self.notes = '\\n'.join(notes)\n        act_line = (fields.get('ACT') or '').strip()   # [ours]\n"
+     "        if act_line and parse_program(act_line):\n            self.coach_act = act_line\n"
+     "        sc = fields.get('SCORE', '').strip()\n"),
+    # 2. reload / relaunch inside a game (v8gpu)
+    ("    # -- public interface ------------------------------------------------------------------------------\n"
+     "    def step(self, obs, tools):\n",
+     "    def _screen_reset(self):   # [ours] browser reload: same game, opening screen again; keep what the coach learned\n"
+     "        notes, noop = self.notes, self.noop\n"
+     "        self._new_game()\n"
+     "        self.notes, self.noop = notes, noop\n\n"
+     "    # -- public interface ------------------------------------------------------------------------------\n"
+     "    def step(self, obs, tools):\n"),
+    ("        if obs.elapsed_s < self.last_elapsed:   # the clock started again: a new game\n"
+     "            self._new_game(obs.info)\n",
+     "        _la = getattr(obs, 'last_action', None)   # [ours] reload / relaunch inside a game, and same-time new games\n"
+     "        _ld = _la if isinstance(_la, dict) else (_as_dict(_la) if _la is not None else {}) or {}\n"
+     "        _restart = any(isinstance(d, dict) and d.get('code') in ('reload', 'relaunch') for d in (_ld.get('dropped') or []))\n"
+     "        if obs.elapsed_s < self.last_elapsed or (obs.elapsed_s == self.last_elapsed and not _la):   # the clock started again: a new game\n"
+     "            self._new_game(obs.info)\n"
+     "        elif _restart:\n"
+     "            try:\n"
+     "                self.gemma._screen_reset()\n"
+     "            except Exception as e:\n"
+     "                print('ours: screen reset failed', repr(e), flush=True)\n"),
 ]
 cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
 src = ["".join(c["source"]) if isinstance(c["source"], list) else c["source"] for c in cells]
@@ -29,7 +61,8 @@ for old, new in REPL:
 for c, s in zip(cells, src): c["source"] = s
 for c in nb["cells"]: c.pop("outputs", None) if c["cell_type"] != "code" else c.update(outputs=[], execution_count=None)
 nb["cells"].insert(0, {"cell_type": "markdown", "metadata": {}, "source":
-    "Private build by yasunorim. Base: ozertuu/gga-agent-0-360 (v10; kozykappa v2 stack + SGLang cache), with credit. "
-    "Our change: the actor sees a 1280 px picture; the coach keeps 1024 (lines marked [ours])."})
+    "Private build by yasunorim. Base: \"GGA Agent 0.360+\" by ozertuu, version 10 (kozykappa v2 stack + SGLang cache), with credit. "
+    "Our changes (lines marked [ours]): the coach's ACT line plays when the actor is stuck; a browser reload inside a game "
+    "resets the actor's screen state (idea: b05204047elias, \"The Game Restarted. Your Agent Missed It.\")."})
 json.dump(nb, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("patched", len(REPL), "places")
