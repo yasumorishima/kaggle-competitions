@@ -1,0 +1,3 @@
+v36 (11-30) = v31 (Budget-Fit v5 by verracodeguacas, Apache-2.0, + our partner-file table; LB 0.20, our best) plus only our
+repository-map skills (train/make_repomap.py; the part v35 added on top of v34). v34's three changes (six tools, pinned task,
+one-word finish; 0.15) are left out, so v36 reads the map part on the best base. 28 calls / 8 minutes kept.
