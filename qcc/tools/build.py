@@ -51,7 +51,8 @@ def main():
     os.makedirs(out, exist_ok=True)
     for path, h in list(rec['members'].items()):
         if h.startswith('name:'):
-            src = h[5:].replace('/', '_')
+            cands = [c.replace('/', '_') for c in h[5:].split('|')]   # first source whose output holds the path
+            src = next((c for c in cands if any(t == c for (t, _n) in NAMES)), cands[0])
             hit = sorted(v for (top, n), v in NAMES.items() if top == src and (n == path or n.endswith('/' + path)))   # zip members first
             if not hit:
                 hit = sorted(v for (top, n), v in NAMES.items() if top == src and (n == 'F:' + path or n.endswith('/' + path)))
