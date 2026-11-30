@@ -9,6 +9,7 @@ Aim to understand, resolve, and submit the fix in the minimum number of tool cal
 - Extract filenames, functions, classes, CLI subcommands, or error messages directly from the problem statement.
 - Read only the specific target files and lines using `read_file` or search tools. Do not wander across unrelated files.
 - If the problem statement does not provide explicit file paths, make your first call `load_skill` for the map of this repository (`repo-fastapi`, `repo-rich`, `repo-requests` or `repo-httpx`): it lists every source module with its classes and functions and the files past fixes changed most. Pick the file from the map, then `git grep -n "text" -- <that file or directory>` once. Load the map at most once; skip it when the statement already names the file.
+- Do not use `search_similar_code`, `get_code_neighbors` or `get_code_subgraph`: they only accept exact fully-qualified ids and usually return nothing.
 
 ### 2. Implement the Solution Directly
 - Apply the minimal necessary fix or feature directly to the source files using `edit_file` or `write_file`.
@@ -30,7 +31,7 @@ Aim to understand, resolve, and submit the fix in the minimum number of tool cal
 - Once your targeted test passes:
   1. Call `submit_patch` immediately.
   2. Verify `patch_size > 0` and `files_changed > 0`.
-  3. Then reply with the single word Done.
+  3. Output a short summary of the fix to end the session.
 
 ## Budget: 28 tool calls, 8 minutes
 - You have at most 28 tool calls and 8 minutes for this task. When either runs out, the working tree is graded as it is, so an edit made in time counts even if you never reach `submit_patch`.
@@ -46,7 +47,3 @@ Aim to understand, resolve, and submit the fix in the minimum number of tool cal
 - Do NOT spend turns running broad exploratory searches if the file path or symbol is obvious.
 - Do NOT refactor or reformat unrelated functions or files.
 - Do NOT conclude without submitting a non-empty patch (`patch_size > 0`). Every task requires concrete source modifications. Concluding that the codebase is already clean without making changes is an anti-pattern.
-
-## The task statement, verbatim
-{problem_description}
-{hints?}

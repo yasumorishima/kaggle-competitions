@@ -12,7 +12,7 @@ For a team this means two things. Before the draft, the hoop gives a get-off exp
 
 We use 106 defensive-line rookies from the 2023–2025 drafts who have both a tracked hoop rep and in-game get-off; 118 DL rookies were tracked in all, 115 of them with get-off.
 
-**Hoop duration** is the time from the first to the last tracked frame of the circuit. **Figure 4** shows what this number contains. It overlays the tracked paths and speed traces of the three fastest rookies (6.3–6.6 s, all edge rushers) and the three slowest (8.4–9.2 s, all interior tackles) among 109 DL with a hoop rep. The fast group holds 4–5 yd/s through the second loop. The slow group drops to about 2 yd/s there. The drill rewards keeping speed while bending, which is what a rusher does when he turns the corner. The two groups also differ by position, so the figure shows what the drill measures, not the effect size; every estimate below adjusts for position.
+**Hoop duration** is the time from the first to the last tracked frame of the circuit. **Figure 4** shows what this number contains. It overlays the tracked paths and speed traces of the three fastest rookies (6.3–6.6 s, all edge rushers) and the three slowest (8.4–9.2 s, all interior tackles) among 109 DL with a hoop rep. At the same moment of the run (4.0–5.5 s after the start, when the fast group is in its second loop), the fast group moves at 3.6–3.9 yd/s and the slow group at 2.4–2.9 yd/s. The drill rewards keeping speed while bending, which is what a rusher does when he turns the corner. The two groups also differ by position, so the figure shows what the drill measures, not the effect size; every estimate below adjusts for position.
 
 **Get-off** is the per-play `player_get_off`. At the player level we use a shrunken mean from a mixed model with a position fixed effect and a player random intercept. The intraclass correlation is small (0.060), so shrinkage matters. **Figure 5** shows it: most players keep 94% of their raw deviation (median shrink factor 0.94), and only those with fewer than about 30 plays are pulled strongly toward the mean (factor 0.63). Low-play players therefore cannot drive the result.
 
@@ -20,9 +20,9 @@ We fixed one drill feature in advance, hoop duration, and searched over no other
 
 ## Result 1: the drill predicts game get-off
 
-**Figure 1** plots hoop time against shrunken get-off by draft year, with cross-validated R² beside it. The rank correlation is positive in all three years: +0.10 in 2023 (n=30), +0.49 in 2024 (34) and +0.33 in 2025 (39).
+**Figure 1** plots hoop time against shrunken get-off by draft year, with cross-validated R² beside it. The rank correlation is positive in all three years: +0.10 in 2023 (n=30), +0.49 in 2024 (34) and +0.33 in 2025 (39) on the raw per-player mean (+0.07, +0.52 and +0.37 on the shrunken one).
 
-To test whether the hoop adds anything to what teams already have, we compare models in nested cross-validation. A base model with the stopwatch drills and draft slot explains nothing out of sample (R² −0.006). Hoop time alone reaches +0.082 on the raw target and +0.096 on the shrunken one. Added to the base, it gains +0.036 R², with a 95% bootstrap interval of [+0.007, +0.062].
+To test whether the hoop adds anything to what teams already have, we compare models in nested cross-validation. A base model with the stopwatch drills and draft slot explains nothing out of sample (R² −0.006). Hoop time alone reaches +0.082 on the raw target and +0.096 on the shrunken one. Added to the base, it gains +0.036 R², with a 90% bootstrap interval of [+0.007, +0.062] (95%: [+0.001, +0.066]).
 
 At the play level, a mixed model with the nine base covariates gives +0.021 s of faster get-off per standard deviation of hoop time (0.446 s), with an interval of [+0.005, +0.037] and p=0.01.
 
@@ -38,7 +38,7 @@ The cleaner test is to look inside each situation. **Figure 2** shows the within
 
 If drills carry into games, the pattern should repeat elsewhere. We fixed a second feature in advance: the tracked speed 1.0 s after the start of the 40-yard dash (v10). This is not the stopwatch 10-yard split. **Figure 6** shows why the difference matters. Two players with the same split can reach very different speeds in the first second. Across positions, v10 tracks game burst (cornerbacks ρ +0.41, defensive tackles +0.44) and adds to the split (+0.37 and +0.32 beyond it).
 
-For interior rushers we link v10 to pressure. The sample is 41 DT/NT rookies on 10,600 pass-rush snaps, and the outcome is a pressure on the snap (a hurry, a sack or a recorded time to pressure). In the pre-registered model, a logistic GEE clustered by player with position, the stopwatch and draft-slot base and z(v10), the coefficient is +0.146 per SD, an odds ratio of 1.16 [+0.026, +0.265], p=0.017. It holds with the full base (+0.154), with situation controls (+0.157) and as a mixed model with a player intercept (+0.145).
+For interior rushers we link v10 to pressure. The sample is 41 DT/NT rookies on 10,600 pass-rush snaps, and the outcome is a pressure on the snap (a hurry, a sack or a recorded time to pressure). In the pre-registered model, a logistic GEE clustered by player with position, the stopwatch and draft-slot base and z(v10), the coefficient is +0.146 per SD, an odds ratio of 1.16 [1.03, 1.30] (coefficient interval [+0.026, +0.265]), p=0.017. It holds with the full base (+0.154), with situation controls (+0.157) and as a mixed model with a player intercept (+0.145).
 
 **Figure 7** gives the plain view. By tercile of v10, pressure rates are 0.060 [0.045, 0.069] for the low group, 0.067 [0.041, 0.083] for the middle and 0.081 [0.065, 0.091] for the high. That is 1.35 times as many pressures per rush from low to high, and the rise is monotone.
 
@@ -48,7 +48,7 @@ We report the weaker side as it is. Resampling whole players gives 92% positive,
 
 All of the above was found on the same three classes. To test it as a team would use it, we fitted only on the 2023–24 draft classes and predicted the 2025 class, whose players the fit never saw. The seven drill-to-game pairs (one per position, fixed in advance) and the pass rule were written into the script before it ran: a pooled rank correlation of at least 0.2 with an interval above zero.
 
-It passes. Pooled over the 103 rookies of 2025, the model with the drill, the stopwatch and weight ranks game ability at ρ +0.44 [+0.28, +0.58]; fits on shuffled targets give +0.00. **Figure 8** also shows the honest limit. A model with only the stopwatch and weight does as well (+0.43), so the gain over the stopwatch is +0.00 [−0.09, +0.09] in the new class. The in-sample margins over the stopwatch did not carry forward as a group. Two positions remain candidates, both with wide intervals: cornerbacks (v10, +0.24 [−0.38, +0.88], 13 players) and edge rushers (v10 to top speed, +0.29 [−0.02, +0.67], 14 players).
+It passes. Pooled over the 103 rookies of 2025, the model with the drill, the stopwatch and weight ranks game ability at ρ +0.44 [+0.28, +0.58]; fits on shuffled targets give +0.00 (mean of 200 shuffles per position, range −0.02 to +0.01). **Figure 8** also shows the honest limit. A model with only the stopwatch and weight does as well (+0.43), so the gain over the stopwatch is +0.00 [−0.09, +0.09] in the new class. The in-sample margins over the stopwatch did not carry forward as a group. Two positions remain candidates, both with wide intervals: cornerbacks (v10, +0.24 [−0.38, +0.88], 13 players) and edge rushers (v10 to top speed, +0.29 [−0.02, +0.67], 14 players).
 
 We therefore make two separate claims. The tracked drill predicts the same ability in the next class. Its edge over the stopwatch is real inside the 2023–25 sample (Results 1–3) but not yet confirmed on a new class.
 
@@ -71,7 +71,7 @@ Opponents are not tracked, so get-off measures the player's own first movement, 
 1. Hoop time against shrunken get-off by draft year, with cross-validated R² for the base, hoop-only and combined models.
 2. Within-situation rank correlations with 95% intervals.
 3. Small multiples of hoop against get-off for each situation.
-4. The drill itself: tracked figure-eight paths and speed traces of the three fastest (6.3–6.6 s, all edge) and three slowest (8.4–9.2 s, all DT) of 109 DL rookies. The fast group holds 4–5 yd/s through the second loop, where the slow group falls to about 2 yd/s. Fast and slow also split by position (edge against interior), which Results 1–3 adjust for.
+4. The drill itself: tracked figure-eight paths and speed traces of the three fastest (6.3–6.6 s, all edge) and three slowest (8.4–9.2 s, all DT) of 109 DL rookies. At the same time after the start (4.0–5.5 s) the fast group moves at 3.6–3.9 yd/s and the slow group at 2.4–2.9 yd/s. Fast and slow also split by position (edge against interior), which Results 1–3 adjust for.
 5. The target: raw and shrunken get-off against plays for 115 players, showing that shrinkage is strong only below about 30 plays.
 6. 40-yard tracked speed curves: two players with the same split and a different rise, and v10 against game burst for CB and DT.
 7. DT pressure rate by v10 tercile with player-bootstrap intervals, and each player's shrunken rate against v10 by draft year with the GEE line.
