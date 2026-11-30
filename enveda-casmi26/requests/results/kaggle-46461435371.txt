@@ -1,0 +1,9 @@
+request: e3j523-1-run
+run: 46461435371  status: success  action: kernel  dir: enveda-casmi26/kernels/e3  submit: no
+kernel: yasunorim/casmi26-e3j523-1  version: 1
+memo: Commit run only (12-01 slot; submitted with version= after 00:00 UTC). New base, a different lineage from i512: jtheyogi 'Enveda CASMI26 Apex v2450 Linked Analogues 0523' v1 (rajrajak99 Apex v2450: APRIOR adduct evidence sets the virtual tier's rank-1 margin; mathleteutd's linked-neighbour analogues at rank 3; junlaii v35 dual-neural pipeline, same frozen d1e757c2) + own COCONUT + lfrag + NP flag (ours). Effect estimate vs c511 0.511: 0 (range -0.017 to +0.004). The title says 0.523, but jtheyogi's s520 title (0.520) scored 0.503 for us, and an adduct-gated rank-1 rule is the kind that lost on the board (goodpjw2008's 28 arms: every rule changing rank 1 lost). Read as a base test.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3j523-1
+
+output files:
