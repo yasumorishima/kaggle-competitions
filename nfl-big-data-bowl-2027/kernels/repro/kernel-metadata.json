@@ -1,0 +1,15 @@
+{
+  "id": "yasunorim/bdb27-repro-check",
+  "title": "bdb27 repro check",
+  "code_file": "bdb27_public.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "dataset_sources": [],
+  "competition_sources": ["nfl-big-data-bowl-2027"],
+  "kernel_sources": [],
+  "model_sources": []
+}
