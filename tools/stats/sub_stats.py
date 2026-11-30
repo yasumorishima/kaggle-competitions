@@ -125,6 +125,7 @@ GEMMA_CFG = {  # version: (minutes per task, calls, thinking, temperature, own t
     "g4v33": (8, 40, 4096, 0.2, 0),   # bliverrigpdoge LB 0.22 (40 calls, fast exit, pinned task) + our partner-file table
     "g4v34": (8, 28, 4096, 0.2, 0),   # v31 + 6 tools only + pinned task + one-word finish
     "g4v35": (8, 28, 4096, 0.2, 0),   # v34 + repo-map skills (SkillToolset)
+    "g4v36": (8, 28, 4096, 0.2, 0),   # v31 + repo-map skills only (v34 bundle left out)
 }
 
 
