@@ -2,9 +2,9 @@
 # At the start of a game and after every reload inside it, the actor presses the movement keys named in the controls
 # in a short random order mixed with idle steps (about 12 grid points, ~2.5 s), keeps one small frame per grid point,
 # and finds the place whose change follows the key presses (mean change after a press minus mean change after an idle
-# step). Where the character is in each frame (what differs from the median frame near that place) gives the
-# shift each key causes; it counts as the character only when two keys move it in different, repeatable ways. The position is then tracked from frame to
-# frame by template matching, and the actor and the coach get one line: where the character is on the 0-999 grid
+# step). Its position in each probe frame (what differs from all the other frames there) gives the shift each key
+# causes; it counts as the character only when two keys move it in different, repeatable ways. The position is
+# then tracked from frame to frame by template matching, and the actor and the coach get one line: where the character is on the 0-999 grid
 # and what each key does to it. Pure numpy; any failure turns the part off for the game (patch.py wraps every call).
 # patch.py pastes this text into the agent cell (numpy as np, PIL Image and hashlib are imported there).
 import random as _loc_random
@@ -118,21 +118,30 @@ def loc_analyse(F, plan, size):
     res.update(peak=peak, spread=spread, lag=lag)
     if peak < LOC_MIN_PEAK or spread > LOC_MAX_SPREAD:
         return res
-    # where the character is in each frame: what differs from the probe's median frame (the background, as the
-    # character moves), near the key-driven place; then the shift each key caused, from those positions
-    bg = np.median(A, 0)
+    # where the character is in frame i: what differs between frame i and EVERY other frame in which something
+    # changed near the key-driven place (the character's spot in frame i lights up in all those differences, its
+    # spots in the other frames only in one each); the local centre of the brightest part of that minimum
     y0, y1 = max(0, c[0] - LOC_WIN), min(LOC_H, c[0] + LOC_WIN + 1)
     x0, x1 = max(0, c[1] - LOC_WIN), min(LOC_W, c[1] + LOC_WIN + 1)
+    win = A[:, y0:y1, x0:x1]
     pos = []
-    for j in range(len(A)):
-        fg = _loc_box3(np.abs(A[j] - bg).mean(-1))[y0:y1, x0:x1]
-        top = float(fg.max())
+    for i in range(len(win)):
+        maps = [_loc_box3(np.abs(win[i] - win[j]).mean(-1)) for j in range(len(win)) if j != i]
+        maps = [d for d in maps if float(d.max()) >= LOC_MIN_PEAK]
+        if len(maps) < 2:
+            pos.append(None)
+            continue
+        M = np.min(maps, 0)
+        cy, cx = np.unravel_index(int(np.argmax(M)), M.shape)
+        top = float(M[cy, cx])
         if top < LOC_MIN_PEAK:
             pos.append(None)
             continue
-        w = np.where(fg >= 0.5 * top, fg, 0.0)
-        yy, xx = np.mgrid[y0:y1, x0:x1]
-        pos.append((float((w * yy).sum() / w.sum()), float((w * xx).sum() / w.sum())))
+        ly0, lx0 = max(0, cy - 3), max(0, cx - 3)
+        loc = M[ly0:cy + 4, lx0:cx + 4]
+        w = np.where(loc >= 0.5 * top, loc, 0.0)
+        yy, xx = np.mgrid[ly0:ly0 + loc.shape[0], lx0:lx0 + loc.shape[1]]
+        pos.append((y0 + float((w * yy).sum() / w.sum()), x0 + float((w * xx).sum() / w.sum())))
     keys, consistent = {}, 0
     for k in dict.fromkeys(a for a in plan if a):
         ds = [(pos[t + lag + 1][1] - pos[t + lag][1], pos[t + lag + 1][0] - pos[t + lag][0])
