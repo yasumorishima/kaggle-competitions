@@ -70,14 +70,14 @@ Opponents are not tracked, so get-off measures the player's own first movement, 
 
 Every figure states its claim in the title; the subtitle gives the players, the method and the interval.
 
-1. Rookies who run the hoop faster get off the ball faster, and the stopwatch drills miss it. Hoop time against shrunken get-off by draft class (n=106), and out-of-sample R² of the stopwatch base, the hoop alone and both, with the gain and its interval.
-2. The hoop rewards keeping speed through the bend. Tracked paths and speed traces of the three fastest (all edge) and three slowest (all DT) of 109 DL rookies, with the shared 4.0–5.5 s window shaded.
-3. Shrinkage only bites below about 30 plays. Raw and shrunken get-off against plays for 115 players.
-4. Faster through the hoop, quicker off the ball, inside every situation. Within-situation and per-class rank correlations with 95% intervals.
-5. The same slope on every kind of play. Hoop time against get-off in each of the five situations.
-6. Same 10-yard split, different first second, and the first second shows up in games. Two matched pairs (CB, DT) and drill against game speed at 1.0 s.
-7. Interior rushers who rise faster in the 40 pressure more. Pressure rate by third of v10 with player-bootstrap intervals, and each rookie's shrunken rate.
-8. The drill predicts the next class, but not yet beyond the stopwatch. 2025 rookies scored by a fit on 2023–24, per position and pooled, with and without the drill.
+1. Rookies who run the hoop faster get off the ball faster, and the stopwatch drills miss it. Hoop time against shrunken get-off by draft class (n=106), and out-of-sample R² of the stopwatch base, the hoop alone and both, with the gain and its interval. (`figs/fig1_hoop_getoff.png`)
+2. The hoop rewards keeping speed through the bend. Tracked paths and speed traces of the three fastest (all edge) and three slowest (all DT) of 109 DL rookies, with the shared 4.0–5.5 s window shaded. (`figs/fig2_hoop_paths.png`)
+3. Shrinkage only bites below about 30 plays. Raw and shrunken get-off against plays for 115 players. (`figs/fig3_getoff_shrink.png`)
+4. Faster through the hoop, quicker off the ball, inside every situation. Within-situation and per-class rank correlations with 95% intervals. (`figs/fig4_within_forest.png`)
+5. The same slope on every kind of play. Hoop time against get-off in each of the five situations. (`figs/fig5_within_multiples.png`)
+6. Same 10-yard split, different first second, and the first second shows up in games. Two matched pairs (CB, DT) and drill against game speed at 1.0 s. (`figs/fig6_forty_curve.png`)
+7. Interior rushers with a faster first second in the 40 pressure more often. Pressure rate by third of v10 with player-bootstrap intervals, and each rookie's shrunken rate. (`figs/fig7_dt_pressure_tercile.png`)
+8. The drill predicts the next class, but not yet beyond the stopwatch. 2025 rookies scored by a fit on 2023–24, per position and pooled, with and without the drill. (`figs/fig8_forward_check.png`)
 
 ## Code
 
