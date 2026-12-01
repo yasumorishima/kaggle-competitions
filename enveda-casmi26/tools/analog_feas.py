@@ -30,13 +30,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "kernels", "e3"))
 import ours_ae   # noqa: E402
 import ours_frag   # noqa: E402
-# ours_frag.fragment_masses uses Atom.GetMass() = AVERAGE atomic mass (C 12.011), so fragment masses are off by
-# 0.1-0.3 Da and explain peaks only by chance. Here the same code runs with monoisotopic masses.
-_src = open(ours_frag.__file__).read().replace(
-    "mass = np.array([a.GetMass() for a in m.GetAtoms()])",
-    "mass = np.array([Chem.GetPeriodicTable().GetMostCommonIsotopeMass(a.GetAtomicNum()) for a in m.GetAtoms()])")
-assert "GetMostCommonIsotopeMass" in _src
-exec(compile(_src, ours_frag.__file__ + " (monoisotopic)", "exec"), ours_frag.__dict__)
+# ours_frag.fragment_masses uses monoisotopic masses since 12-01 (kaggle-notes #24; it used Atom.GetMass() = average).
+assert "_mono_mass" in open(ours_frag.__file__).read()
 from rdkit import Chem, RDLogger   # noqa: E402
 from rdkit.Chem import Descriptors   # noqa: E402
 
