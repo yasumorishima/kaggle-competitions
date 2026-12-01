@@ -91,3 +91,8 @@ e3e102cg-1,e102,0,np;ownco;lfrag;cg
 e3c511-1,c511,0,np;ownco;lfrag
 e3v518-1,v518,0,np;ownco;lfrag
 e3c511cg-1,c511,0,np;ownco;lfrag;cg
+e3i512-1,i512,0,np;ownco;lfrag
+e3j523-1,j523,0,np;ownco;lfrag
+e3i512nb-1,i512,0,np;ownco;lfrag;nbr
+e3i512nn-1,i512,0,np;ownco;lfrag;nbr;nlc
+e3g525-1,g525,0,np;ownco;lfrag
