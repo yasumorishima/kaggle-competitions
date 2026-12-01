@@ -1,0 +1,9 @@
+request: e3i512fw-1-run
+run: 46604429735  status: success  action: kernel  dir: enveda-casmi26/kernels/e3  submit: no
+kernel: yasunorim/casmi26-e3i512fw-1  version: 1
+memo: Commit run only (12-02 slot; submitted with version= after 00:00 UTC). e3i512-1 (ishankarnick 0.512 parent-spectrum evidence v3 + own COCONUT + lfrag + NP flag, LB 0.512) plus one public part from another lineage: kozykappa's forward MS/MS isomer fusion v2 cell (CASMI26 0.514 exp355 ICE+GL Guarded H1N1 v12, unchanged; adityaraj0612's exp355 cell: ICEBERG + GLACIER re-rank of the same-formula isomer groups inside the final top 25, GLACIER on real [M+H]+ spectra with NH4/H2O proxies) as the last ranking step after the virtual tier. Candidate sets never change. exp355 measured +0.003 over the same notebook without it (exp353 0.511 -> 0.514). Effect estimate vs e3i512-1: +0.002 (+0.3 molecules; range -0.002 to +0.004; part already partly present: the frozen pipeline re-ranks same-formula groups once before the later layers). Hypothesis: LB >= 0.513.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3i512fw-1
+
+output files:
