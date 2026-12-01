@@ -1,6 +1,6 @@
 {
-  "id": "yasunorim/casmi26-e3i512-1",
-  "title": "casmi26 e3i512-1",
+  "id": "yasunorim/casmi26-e3g525-1",
+  "title": "casmi26 e3g525-1",
   "code_file": "main.ipynb",
   "language": "python",
   "kernel_type": "notebook",
@@ -27,6 +27,14 @@
     "ishankarnick/casmi-scorer-x1full",
     "ishankarnick/casmi26-vt0",
     "ishankarnick/casmi26-vtlp",
+    "godgod3/casmi26-scorer-train-v80-1",
+    "takumuhata/casmi26-extlib",
+    "nakhun/casmi26-extlib2",
+    "ahmedberatozer/casmi26-v3-models",
+    "sanpier/casmi-spectrum-model-v1",
+    "dmitriigluzdov/casmi26-fold-safe-fpnet",
+    "dmitriigluzdov/casmi26-natural-product-knowledge-table",
+    "dmitriigluzdov/casmi26-natural-product-panel-benchmark",
     "ishankarnick/casmi26-vtpid"
   ],
   "competition_sources": [

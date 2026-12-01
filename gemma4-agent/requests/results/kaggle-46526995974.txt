@@ -1,0 +1,64 @@
+request: g4v36-1
+run: 46526995974  status: success  action: kernel  dir: gemma4-agent/kernels/pack  submit: yes
+kernel: yasunorim/gemma4-agent-pack  version: 36
+memo: v31 (Budget-Fit v5 by verracodeguacas, Apache-2.0, + our partner-file table; LB 0.20, our best) + ours: repository-map skills only (skills/repo-{fastapi,rich,requests,httpx} via ADK's SkillToolset; 'no file named -> load_skill for the repo map once, pick the file, then one git grep'). v34's bundle (six tools, pinned task, one-word finish: 0.15, -3 tasks) is left out, so this reads the map part on the best base instead of on v34. Validated with the official adk_submission 0.2.13. Effect estimate vs v31: +0 to +1 task (noise SD 2.3 tasks per run, so the run alone cannot separate it; it adds a second completed run of the v31 family for the final pick). Hypothesis: LB >= 0.20 (then it joins v31 as the automatic top-2 final pair, replacing v21-3 0.18).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 36 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/gemma4-agent-pack
+Archive:  /tmp/kout/submission.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+      414  2026-11-30 22:26   agent.yaml
+      119  2026-11-30 22:26   configs/sampling.yaml
+       94  2026-11-30 22:26   eval_config.yaml
+     5761  2026-11-30 22:26   prompts/system.md
+     7820  2026-11-30 22:26   skills/repo-fastapi/SKILL.md
+     6046  2026-11-30 22:26   skills/repo-httpx/SKILL.md
+     4331  2026-11-30 22:26   skills/repo-requests/SKILL.md
+    10769  2026-11-30 22:26   skills/repo-rich/SKILL.md
+---------                     -------
+    35354                     8 files
+agent.yaml 414
+configs/sampling.yaml 119
+eval_config.yaml 94
+prompts/system.md 5755
+skills/repo-fastapi/SKILL.md 7820
+skills/repo-httpx/SKILL.md 6046
+skills/repo-requests/SKILL.md 4331
+skills/repo-rich/SKILL.md 10769
+wrote /kaggle/working/submission.zip
+/usr/local/lib/python3.12/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.12/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __script__.ipynb to html
+[NbConvertApp] Writing 337375 bytes to __results__.html
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.zip,2026-11-30 22:27:12.623000,g4v36-1: v31 (Budget-Fit v5 + partner table) + ours: repository-map skills only [run 46526995974],SubmissionStatus.PENDING,,
+submission.zip,2026-11-29 15:51:09.600000,g4v35-1: v34 + ours: repository-map skills (load_skill before git grep when no file is named) [run 46279398138],SubmissionStatus.COMPLETE,0.12,
+submission.zip,2026-11-28 07:14:37.840000,"g4v34-1: v31 (Budget-Fit v5, Apache-2.0, + our partner table) + six tools + pinned task + Done (28 calls kept) [run 46112462101]",SubmissionStatus.COMPLETE,0.15,
+
+output files:
+total 28
+drwxr-xr-x  2 runner runner  4096 Nov 30 22:27 .
+drwxrwxrwt 13 root   root    4096 Nov 30 22:27 ..
+-rw-r--r--  1 runner runner  1555 Nov 30 22:27 gemma4-agent-pack.log
+-rw-r--r--  1 runner runner 13883 Nov 30 22:27 submission.zip
+[{"stream_name":"stdout","time":2.033270155,"data":"agent.yaml 414\n"}
+,{"stream_name":"stdout","time":2.033313655,"data":"configs/sampling.yaml 119\n"}
+,{"stream_name":"stdout","time":2.033318474,"data":"eval_config.yaml 94\n"}
+,{"stream_name":"stdout","time":2.033515599,"data":"prompts/system.md 5755\n"}
+,{"stream_name":"stdout","time":2.03384874,"data":"skills/repo-fastapi/SKILL.md 7820\n"}
+,{"stream_name":"stdout","time":2.034130754,"data":"skills/repo-httpx/SKILL.md 6046\n"}
+,{"stream_name":"stdout","time":2.03440194,"data":"skills/repo-requests/SKILL.md 4331\n"}
+,{"stream_name":"stdout","time":2.034786718,"data":"skills/repo-rich/SKILL.md 10769\n"}
+,{"stream_name":"stdout","time":2.034836973,"data":"wrote /kaggle/working/submission.zip\n"}
+,{"stream_name":"stderr","time":5.278598481,"data":"/usr/local/lib/python3.12/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":5.278643018,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":5.907616257,"data":"/usr/local/lib/python3.12/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":5.907652231,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":9.184986641,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":10.943867535,"data":"[NbCon
