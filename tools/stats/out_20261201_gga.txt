@@ -1,0 +1,64 @@
+# GGA statistical review 2026-12-01 (python tools/stats/sub_stats.py --only gga; board read 2026-12-01 04:07 UTC, 794 teams)
+
+GGA  (public board 16 games, 4 of them sample games played by scripted solvers and absent from the private board; one game = 0.0625 of the board)
+  v2cpu   ('own', 'cpu')     menu                     -> 0.046
+  v4cpu   ('own', 'cpu')     menu,retry,salient       -> 0.041
+  v5gpu   ('oz10', 'gpu')    coachact                 -> 0.37
+  v6gpu   ('oz10', 'gpu')    coachact,px640           -> 0.326
+  v7gpu   ('oz1128', 'gpu')  px1280                   -> 0.316
+  v8gpu   ('oz10', 'gpu')    coachact,reload          -> 0.325
+
+  1) SD of one board read (same code, resubmitted)
+     outside reruns  0.326 stack (start step + QwenFN + coach + solvers)  [0.326 0.328 0.322]  SD 0.0031
+     outside reruns  Gemma 4 31B + start step                             [0.138 0.142]  SD 0.0028
+     pooled outside-rerun SD 0.0030 (dof 3)
+     board 794 teams; the public-stack cluster 0.30-0.40 holds 374 teams
+     teams with ONE submission in the cluster: n 71  mean 0.3241  SD 0.0086  (upper bound: also mixes stack versions 0.326 / 0.339 / 0.350 / 0.360)
+     teams with 2-2 subs: n  38  mean 0.3244  lift over one-sub +0.0004; best of 2 normals = 0.57 SD -> implied SD <= 0.0006
+     teams with 3-4 subs: n  57  mean 0.3289  lift over one-sub +0.0048; best of 4 normals = 1.03 SD -> implied SD <= 0.0047
+     teams with 5-9 subs: n  96  mean 0.3336  lift over one-sub +0.0095; best of 7 normals = 1.35 SD -> implied SD <= 0.0070
+     teams with 10-inf subs: n 112  mean 0.3389  lift over one-sub +0.0148; best of 15 normals = 1.74 SD -> implied SD <= 0.0085
+     own oz10 family ['v5gpu', 'v6gpu', 'v8gpu'] [0.37  0.326 0.325]: SD 0.0257 if px640 and reload were null
+     pooled (outside reruns + own oz10 family as null): SD 0.0164 (dof 5)
+     v5gpu 0.370 against v6/v8 mean 0.3255 with SD 0.0030: z +12.2
+     v5gpu 0.370 against v6/v8 mean 0.3255 with SD 0.0086: z +4.2
+     v5gpu 0.370 against v6/v8 mean 0.3255 with SD 0.0164: z +2.2
+
+  2) part effects: exact pairs (same base and device, one part apart; delta = with - without)
+     SE of one pair = sqrt(2) x SD; '2SE' is the smallest gap one pair can call a gain (about 95 %)
+     low (outside reruns): SD 0.0030 -> 2SE 0.0084  mid (one-sub board spread): SD 0.0086 -> 2SE 0.0243  pooled with own: SD 0.0164 -> 2SE 0.0464
+     coachact  +0.0100  [v5gpu 0.370 vs anchor:oz10 0.360]  t(low) +2.4  t(mid) +0.8  t(pooled) +0.4   hidden-game scale +0.0133
+     px640     -0.0440  [v6gpu 0.326 vs v5gpu 0.370]  t(low) -10.4  t(mid) -3.6  t(pooled) -1.9   hidden-game scale -0.0587
+     px1280    -0.0350  [v7gpu 0.316 vs anchor:oz1128 0.351]  t(low) -8.3  t(mid) -2.9  t(pooled) -1.5   hidden-game scale -0.0467
+     reload    -0.0450  [v8gpu 0.325 vs v5gpu 0.370]  t(low) -10.7  t(mid) -3.7  t(pooled) -1.9   hidden-game scale -0.0600
+     retry+salient (bundle) -0.0050  [v4cpu vs v2cpu, rule agent, two parts at once: not separable]
+     v7gpu - v5gpu -0.0540: base change (oz1128) + px1280 + coachact moved into the base -> not separable; against its own anchor 0.351: -0.0350
+
+  3) the sample games on the public board (private board has none of them)
+     weight of the 4 sample games: 0.250. Outside measurement: Gemma + start step 0.138/0.142 -> + scripted solvers 0.317 (+0.177) -> the solvers average >= 0.71 per sample game
+     if the solvers average 0.80: sample part of the board 0.200; hidden-game mean of each version v5gpu 0.227  v6gpu 0.168  v7gpu 0.155  v8gpu 0.167
+     if the solvers average 0.90: sample part of the board 0.225; hidden-game mean of each version v5gpu 0.193  v6gpu 0.135  v7gpu 0.121  v8gpu 0.133
+     if the solvers average 1.00: sample part of the board 0.250; hidden-game mean of each version v5gpu 0.160  v6gpu 0.101  v7gpu 0.088  v8gpu 0.100
+     SD on the hidden-game scale (samples fixed): x 1.33 -> low 0.0040  mid 0.0114  pooled 0.0219
+     one hidden game moved by 0.5 of its range = 0.0312 on the board
+
+  4) reading and decisions
+     - the anchors (0.360 / 0.351) are notebook titles, i.e. the authors' best read: biased upward, so the coachact +0.010 and px1280 -0.035 pairs lean the wrong way by up to one best-of lift (~0.01).
+     - single-sub teams in the cluster average 0.324, far under the 0.360 title of the most-forked stack: the 0.36 reads look like high draws, and the outside reruns (older stack, n 5) understate the SD.
+     - working SD of one board read = 0.0164 (pooled). One pair calls a gain only above 0.046; k reads per side: k=1: 0.046  k=2: 0.033  k=3: 0.027  k=5: 0.021
+     - px640, reload: -0.044 / -0.045, t -1.9 under the pooled SD: not shown negative, not shown null. px640 stays out (one read against it, mid-SD t -3.6; no reason to retest it); reload is only active on a reload, so -0.045 (0.7 of a hidden game) is more likely the v5 draw than the part.
+     - true level of the oz10 family: mean of v5/v6/v8 = 0.340 (SE 0.009) vs bronze 0.338 today
+
+# notes (2026-12-01, by hand)
+# practice field without the 4 sample games:
+#  - kit has only the 4 sample games (games.json split=public, all 4 = sample_games); the public stack plays them with
+#    scripted solvers, so they say nothing about the hidden games. Their weight on the public board is 4/16 = 0.25;
+#    the solvers are worth >= 0.71 a game (outside: +0.177 on the board), so 0.18-0.25 of our 0.33-0.37 is sample games.
+#  - stand-in games: js13kgames.com entries (2024 feed: 187 games; each a self-contained zip, e.g. 13 KB, reachable from
+#    the cloud; github.com is refused by the proxy, not needed). The kit runner takes extra games through games.json
+#    + gga/readers READERS (a JS score reader per game) in a scratch copy (never in the repo).
+#  - cost: pick ~12 games over 4-5 genres 3-4 h; reader + floor (do-nothing run) + reference per game 20-30 min -> 4-6 h;
+#    floors on the cloud CPU 12 x 2 min. The model (Qwen3.8-Flash-Next 125B) needs the RTX Pro 6000 kernel:
+#    11 min load + 12 games x 3 min x 2 versions = ~1.4 GPU h per A/B pair (~2.6 h with 2 repeats).
+#  - validity: outside, local jam games agreed with the board once (start step +0.18) and missed once (X,Y rule: +0.14
+#    locally, null on the board) -> check the field against a known board gap before trusting it.
