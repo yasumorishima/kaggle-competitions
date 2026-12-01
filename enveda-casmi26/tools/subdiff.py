@@ -12,7 +12,7 @@ commit runs only see the visible molecules (smoke); the scoring rerun's output i
 downloadable, so the visible molecules are the proxy for the full 400.
 
 Run with python3 -I.  Usage:
-  python3 -I subdiff.py OUTDIR fetch      # download (each kernel in OUTDIR/<owner>__<slug>/)
+  python3 -I subdiff.py OUTDIR fetch [names]   # download (each kernel in OUTDIR/<owner>__<slug>/)
   python3 -I subdiff.py OUTDIR compare    # print the tables (reads only what fetch saved)
 """
 import csv, json, os, re, sys, urllib.request
@@ -36,6 +36,15 @@ PUBLIC = {   # short name -> owner/slug (credits in kernels/e3/build.py)
     "pub_r518": "rishabhbafnaiiitd/casmi-2026-sota-0-518-virtual-tier-consensus",
     "pub_c511": "kozykappa/casmi26-0511-combo-vt",
     "pub_mathlete": "mathleteutd/casmi26-dual-neural-stack-neighbour-analogues",
+    # public i512 + forward-model (ICE+GL) variants, i.e. what e3i512fw* could be a copy of
+    "pub_mfwd": "mathleteutd/casmi26-parent-spectra-forward-model-isomers",
+    "pub_a364": "adityaraj0612/casmi26-exp364-parent512-npx038-nlc-icegl",
+    "pub_a365": "adityaraj0612/casmi26-exp365-parent512-icegl065-r1lock",
+    "pub_a366": "adityaraj0612/casmi26-exp366-parent512-icegl-top40",
+    "pub_a370": "adityaraj0612/casmi26-exp370-0514-ice035-gl065",
+    "pub_a358": "adityaraj0612/casmi26-exp358-0512-npxlam038-nlc",
+    "pub_g28": "goodpjw2008/enveda-casmi-parent-spectra-28-arms-lb-0-512",
+    "pub_ac78": "alexchilton/casmi26-0-514-what-moved-the-board-78-arms",
 }
 # ours -> the public base(s) it is built on (build.py credits)
 BASE = {"e3i512": ["pub_i512"], "e3i512nb": ["pub_i512"], "e3i512nn": ["pub_i512"],
@@ -64,8 +73,10 @@ def get(url, path):
             f.write(b)
 
 
-def fetch(outdir):
+def fetch(outdir, only=()):
     for name, (owner, slug) in kernels().items():
+        if only and name not in only:
+            continue
         d = os.path.join(outdir, f"{owner}__{slug}")
         os.makedirs(d, exist_ok=True)
         meta = os.path.join(d, "output.json")
@@ -170,6 +181,14 @@ def compare(outdir):
         same = [p for p in pubs if diff(subs[o], subs[p], ids)[2] == 0]
         near = min(((diff(subs[o], subs[p], ids), p) for p in pubs if diff(subs[o], subs[p], ids)[3]), default=None)
         print(f"  {o:12s} identical to: {', '.join(same) or 'none'}; nearest {near[1] if near else '-'} {near[0] if near else ''}")
+    print("\n## stage by stage, ours vs base (top1 / top5-set / any-rank / n) where both saved the stage file")
+    for o, bs in BASE.items():
+        for b in bs:
+            for x in EXTRA[1:] + ["submission.csv"]:
+                pa = os.path.join(outdir, "__".join(kernels()[o]), x)
+                pb = os.path.join(outdir, "__".join(kernels()[b]), x)
+                if os.path.exists(pa) and os.path.exists(pb):
+                    print(f"  {o:12s} vs {b:12s} {x:30s} " + "%d / %d / %d / n=%d" % diff(load(pa), load(pb), ids))
     print("\n## log lines (changes reported by the runs)")
     for n, txt in logs.items():
         hits = [l.strip()[:260] for l in txt.splitlines() if LOGPAT.search(l) and "Warning" not in l]
@@ -180,4 +199,4 @@ def compare(outdir):
 
 if __name__ == "__main__":
     outdir, cmd = sys.argv[1], sys.argv[2]
-    fetch(outdir) if cmd == "fetch" else compare(outdir)
+    fetch(outdir, sys.argv[3:]) if cmd == "fetch" else compare(outdir)
