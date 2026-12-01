@@ -99,7 +99,32 @@ def lap(label):
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11, "axes.spines.top": False,
                      "axes.spines.right": False, "figure.facecolor": "white", "savefig.facecolor": "white"})
 BLUE, ORANGE, GREY, INK = "#2a78d6", "#eb6834", "#8a8984", "#222222"
+RED, LIGHT = "#d1495b", "#e6e5e1"
 YEAR_COL = {2023: "#4e79a7", 2024: "#f28e2b", 2025: "#59a14f"}
+# One house style for all eight figures (fixed 2026-12-01, figure check for the 12-07 milestone):
+#  * the title is the claim, as a sentence, with the figure number; a grey subtitle gives who, n, method and interval;
+#  * axis labels in words with units and the direction that is "better"; no code names;
+#  * the same colours mean the same thing everywhere: blue = tracked drill, orange = stopwatch, draft years as YEAR_COL;
+#  * 10 inches wide at 150 dpi, so the text has the same size in every figure.
+FIG_W, DPI = 10.0, 150
+
+
+def headline(fig, num, claim, sub):
+    """Claim title + subtitle above the panels; call after the panels are drawn, then save."""
+    import textwrap
+    w_in, h_in = fig.get_size_inches()
+    lines = textwrap.wrap(sub, width=int(w_in * 13.5))
+    t_in = 0.12 + 0.30 + 0.19 * len(lines) + 0.12
+    fig.tight_layout(rect=(0, 0, 1, 1 - t_in / h_in))
+    fig.text(0.012, 1 - 0.10 / h_in, f"Figure {num}. {claim}", ha="left", va="top", fontsize=13, weight="bold",
+             color=INK)
+    fig.text(0.012, 1 - 0.44 / h_in, "\n".join(lines), ha="left", va="top", fontsize=9.5, color="#555555",
+             linespacing=1.35)
+
+
+def save(fig, name):
+    fig.savefig(os.path.join(OUT, name), dpi=DPI)
+    plt.close(fig)
 
 # %% [markdown]
 # ## 0. The data
@@ -217,21 +242,24 @@ rep("Data", "Fig 5 players", "115", f"{len(g5)}")
 rep("Data", "shrink factor, < 30 plays (Fig 5)", "0.63", f"{g5.k[g5['size'] < 30].median():.2f}")
 print(f"  closed-form ICC {tau2c / (tau2c + s2c):.3f}, median factor {g5.k.median():.2f}")
 
-fig, ax = plt.subplots(figsize=(7.5, 4.6))
+fig, ax = plt.subplots(figsize=(FIG_W, 5.2))
+ax.axvspan(g5["size"].min() * 0.9, 30, color=LIGHT, alpha=0.6, zorder=0)
+ax.text(29, g5["mean"].min(),"fewer than 30 plays:\nstrong pull to the mean",
+        ha="right", va="bottom", fontsize=9, color="#555555")
 for _, r in g5.iterrows():
-    ax.plot([r["size"], r["size"]], [r["mean"], r["shr"]], color="#cccccc", lw=0.7, zorder=1)
-ax.scatter(g5["size"], g5["mean"], s=10, color="#bab0ac", label="raw mean", zorder=2)
-ax.scatter(g5["size"], g5["shr"], s=12, color=BLUE, label="shrunken (empirical Bayes)", zorder=3)
+    ax.plot([r["size"], r["size"]], [r["mean"], r["shr"]], color="#bbbbbb", lw=0.8, zorder=1)
+ax.scatter(g5["size"], g5["mean"], s=14, color="#bab0ac", label="raw mean per player", zorder=2)
+ax.scatter(g5["size"], g5["shr"], s=16, color=BLUE, label="shrunken mean (the target used)", zorder=3)
 ax.axhline(0, color=INK, lw=0.8)
 ax.set_xscale("log")
 ax.set_xlabel("plays with a recorded get-off (log scale)")
-ax.set_ylabel("get-off vs position mean (s; lower = faster)")
-ax.set_title(f"Figure 5. DL / edge (n={len(g5)}): median shrink factor {g5.k.median():.2f}, "
-             f"{g5.k[g5['size'] < 30].median():.2f} below 30 plays", fontsize=10)
-ax.legend(frameon=False, fontsize=9)
-fig.tight_layout()
-fig.savefig(os.path.join(OUT, "fig5_getoff_shrink.png"), dpi=130)
-plt.close(fig)
+ax.set_ylabel("get-off vs position peers (s)\nlower = quicker")
+ax.legend(frameon=False, fontsize=9, loc="upper right")
+headline(fig, 3, "Shrinkage only bites below about 30 plays, so low-play rookies cannot drive the result",
+         f"All {len(g5)} DL / edge rookies with a recorded get-off. Grey: raw mean get-off minus the position mean; "
+         f"blue: the same after empirical-Bayes shrinkage (ICC {tau2c / (tau2c + s2c):.3f}). Median shrink factor "
+         f"{g5.k.median():.2f} overall, {g5.k[g5['size'] < 30].median():.2f} below 30 plays (shaded).")
+save(fig, "fig3_getoff_shrink.png")
 
 # %% [markdown]
 # **Figure 4: what the drill measures.** The three fastest and three slowest of the DL rookies with a hoop rep.
