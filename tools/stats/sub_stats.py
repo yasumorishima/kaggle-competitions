@@ -10,20 +10,30 @@ What it does
             Effects are also shown in molecules (public LB is about 130 molecules; 1 molecule top-1 = 0.0077).
   gemma   : completed vs over-time runs against the config (minutes / calls / thinking / temperature / guard),
             and the score of the completed runs. Public LB is about 58 tasks (1 task = 0.017).
+  gga     : (2026-12-01) one board read per submission; the public board is 16 games, 4 of them the sample games that
+            the public stack plays with scripted solvers and that the private board does not have.
+            1) submission table from GGA_CFG (base / device / parts), 2) the SD of one board read from four sources
+            (outside reruns of one code, the spread of single-submission teams on the board, the best-of-N lift of
+            teams with many submissions, our own ozertuu-v10 family if its parts were null), 3) the part effects as
+            exact pairs with their SE under each SD, 4) the same on the hidden-game scale (x 16/12).
   arc / kaggriculture are finished; they are only listed.
 
-Usage: python tools/stats/sub_stats.py [--cache DIR]   (fetches www.kaggle.com/api/v1 submissions/list when no cache)
+Usage: python tools/stats/sub_stats.py [--cache DIR] [--only enveda,gemma,gga]
+       (fetches www.kaggle.com/api/v1 submissions/list and the GGA leaderboard when no cache)
 """
 import argparse
 import csv
+import io
 import json
 import os
 import urllib.request
+import zipfile
 
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-COMPS = {"enveda": "enveda-CASMI26-molecule-id-mass-spectra", "gemma": "gemma-4-developer-agent"}
+COMPS = {"enveda": "enveda-CASMI26-molecule-id-mass-spectra", "gemma": "gemma-4-developer-agent",
+         "gga": "generalist-gaming-agent"}
 ANCHOR = {"E006": 0.440, "a451": 0.451, "f465": 0.465, "p477": 0.477, "m479": 0.479, "m480": 0.480, "g482": 0.482, "k505": 0.505, "g505": 0.505}   # k505/g505: kozykappa v23 / goodpjw2008 v7 public LB (11-23); g482: the title score of popwenman v22 (romanrozen v17 = 0.482)
 # kinds of part: new candidates into the list / re-scoring of the existing list / a prior on the whole list
 CATS = {
@@ -164,12 +174,171 @@ def gemma(subs):
           f"= {late.std(ddof=1) / TASK:.1f} tasks")
 
 
+# ---------------------------------------------------------------- GGA (generalist-gaming-agent)
+# version: (base, device, parts).  base: own = our rule agent (no model); oz10 = ozertuu "GGA Agent 0.360+" v10
+# (kozykappa v2 stack, Qwen3.8-Flash-Next); oz1128 = ozertuu's 11-28 19:04 version (coach ACT + coach thinking built in).
+# parts: menu = menu-button detection; retry = forget tried buttons after 10 s of motion (replay after defeat);
+# salient = 75 % of clicks on rare colours; coachact = the coach's ACT line plays when the actor is stuck;
+# px640 / px1280 = the actor's picture long side (the base is 1024); reload = reset the actor's screen state on a
+# browser reload inside a game. Sources: gga/CLAUDE.md progress and gga/requests/results/*.txt memos.
+GGA_CFG = {
+    "v2cpu": ("own", "cpu", {"menu"}),
+    "v4cpu": ("own", "cpu", {"menu", "retry", "salient"}),
+    "v5gpu": ("oz10", "gpu", {"coachact"}),
+    "v6gpu": ("oz10", "gpu", {"coachact", "px640"}),
+    "v7gpu": ("oz1128", "gpu", {"px1280"}),
+    "v8gpu": ("oz10", "gpu", {"coachact", "reload"}),
+}
+# board reads of the public bases themselves (notebook titles): the anchor of a base with no parts of ours
+GGA_ANCHOR = {"oz10": 0.360, "oz1128": 0.351}
+# outside reruns of one unchanged code (alexchilton / kozykappa notebook tables, read 11-28; not run here)
+GGA_RERUNS = {
+    "0.326 stack (start step + QwenFN + coach + solvers)": [0.326, 0.328, 0.322],
+    "Gemma 4 31B + start step": [0.138, 0.142],
+}
+GGA_PUBLIC_GAMES, GGA_SAMPLE_GAMES = 16, 4
+
+
+def fetch_lb(slug, cache):
+    path = os.path.join(cache, slug + "_lb.csv") if cache else None
+    if path and os.path.exists(path):
+        return list(csv.DictReader(open(path, encoding="utf-8-sig")))
+    raw = urllib.request.urlopen(
+        f"https://www.kaggle.com/api/v1/competitions/{slug}/leaderboard/download", timeout=120).read()
+    z = zipfile.ZipFile(io.BytesIO(raw))
+    text = z.read(z.namelist()[0]).decode("utf-8-sig")
+    if path:
+        open(path, "w", encoding="utf-8").write(text)
+    return list(csv.DictReader(io.StringIO(text)))
+
+
+def _emax(n, sims=200000, seed=0):
+    """Expected maximum of n standard normals (Monte Carlo)."""
+    return np.random.default_rng(seed).standard_normal((sims, n)).max(1).mean()
+
+
+def gga(subs, lb):
+    print(f"\nGGA  (public board {GGA_PUBLIC_GAMES} games, {GGA_SAMPLE_GAMES} of them sample games played by scripted "
+          f"solvers and absent from the private board; one game = {1 / GGA_PUBLIC_GAMES:.4f} of the board)")
+    rows = []
+    for s in reversed(subs):
+        n = name_of(s).split(" ")[0]
+        n = "v8gpu" if n.startswith("v8gpu") else n
+        cfg = GGA_CFG.get(n)
+        y = float(s["publicScore"]) if s.get("publicScore") else None
+        print(f"  {n:7s} {str(cfg[:2]) if cfg else '?':18s} {','.join(sorted(cfg[2])) if cfg else '':24s} -> {y}")
+        if cfg and y is not None:
+            rows.append(dict(name=n, base=cfg[0], dev=cfg[1], parts=frozenset(cfg[2]), y=y))
+
+    # ---- 1. SD of one board read
+    print("\n  1) SD of one board read (same code, resubmitted)")
+    ss = dof = 0.0
+    for lab, v in GGA_RERUNS.items():
+        v = np.array(v)
+        ss += ((v - v.mean()) ** 2).sum()
+        dof += len(v) - 1
+        print(f"     outside reruns  {lab:52s} {v}  SD {v.std(ddof=1):.4f}")
+    sd_rerun = np.sqrt(ss / dof)
+    print(f"     pooled outside-rerun SD {sd_rerun:.4f} (dof {dof:.0f})")
+    sc = np.array([float(r["Score"]) for r in lb])
+    ns = np.array([int(r["SubmissionCount"]) for r in lb])
+    clu = (sc > 0.30) & (sc < 0.40)
+    one = clu & (ns == 1)
+    sd_lb1 = sc[one].std(ddof=1)
+    print(f"     board {len(sc)} teams; the public-stack cluster 0.30-0.40 holds {clu.sum()} teams")
+    print(f"     teams with ONE submission in the cluster: n {one.sum()}  mean {sc[one].mean():.4f}  SD {sd_lb1:.4f}"
+          f"  (upper bound: also mixes stack versions 0.326 / 0.339 / 0.350 / 0.360)")
+    lift = []
+    for lo, hi in ((2, 2), (3, 4), (5, 9), (10, 10 ** 6)):
+        m = clu & (ns >= lo) & (ns <= hi)
+        if m.sum() < 5:
+            continue
+        k = int(np.median(ns[m]))
+        d = sc[m].mean() - sc[one].mean()
+        e = _emax(k)
+        lift.append(d / e)
+        print(f"     teams with {lo}-{hi if hi < 10 ** 6 else 'inf'} subs: n {m.sum():3d}  mean {sc[m].mean():.4f}  "
+              f"lift over one-sub {d:+.4f}; best of {k} normals = {e:.2f} SD -> implied SD <= {d / e:.4f}")
+    oz = [r for r in rows if r["base"] == "oz10"]
+    v = np.array([r["y"] for r in oz])
+    sd_own = v.std(ddof=1)
+    print(f"     own oz10 family {[r['name'] for r in oz]} {v}: SD {sd_own:.4f} if px640 and reload were null")
+    ss_all = ss + ((v - v.mean()) ** 2).sum()
+    sd_pool = np.sqrt(ss_all / (dof + len(v) - 1))
+    print(f"     pooled (outside reruns + own oz10 family as null): SD {sd_pool:.4f} (dof {dof + len(v) - 1:.0f})")
+    rest = np.array([r["y"] for r in oz if r["name"] != "v5gpu"])
+    for lab, sd in (("outside reruns", sd_rerun), ("one-sub board spread", sd_lb1), ("pooled", sd_pool)):
+        z = (0.370 - rest.mean()) / (sd * np.sqrt(1 + 1 / len(rest)))
+        print(f"     v5gpu 0.370 against v6/v8 mean {rest.mean():.4f} with SD {sd:.4f}: z {z:+.1f}")
+    sds = {"low (outside reruns)": sd_rerun, "mid (one-sub board spread)": sd_lb1, "pooled with own": sd_pool}
+
+    # ---- 2. part effects
+    print("\n  2) part effects: exact pairs (same base and device, one part apart; delta = with - without)")
+    print("     SE of one pair = sqrt(2) x SD; '2SE' is the smallest gap one pair can call a gain (about 95 %)")
+    print("     " + "  ".join(f"{k}: SD {v:.4f} -> 2SE {2 * np.sqrt(2) * v:.4f}" for k, v in sds.items()))
+    pairs = []
+    anchors = [dict(name="anchor:" + b, base=b, dev="gpu", parts=frozenset(), y=y) for b, y in GGA_ANCHOR.items()]
+    pool = rows + anchors
+    for a in pool:
+        for b in pool:
+            if a["base"] == b["base"] and a["dev"] == b["dev"] and b["parts"] < a["parts"] and len(a["parts"] - b["parts"]) == 1:
+                pairs.append((next(iter(a["parts"] - b["parts"])), a, b))
+    for p, a, b in pairs:
+        d = a["y"] - b["y"]
+        print(f"     {p:9s} {d:+.4f}  [{a['name']} {a['y']:.3f} vs {b['name']} {b['y']:.3f}]  "
+              + "  ".join(f"t({k.split()[0]}) {d / (np.sqrt(2) * v):+.1f}" for k, v in sds.items())
+              + f"   hidden-game scale {d * GGA_PUBLIC_GAMES / (GGA_PUBLIC_GAMES - GGA_SAMPLE_GAMES):+.4f}")
+    own2 = {r["name"]: r for r in rows}
+    if "v4cpu" in own2 and "v2cpu" in own2:
+        d = own2["v4cpu"]["y"] - own2["v2cpu"]["y"]
+        print(f"     retry+salient (bundle) {d:+.4f}  [v4cpu vs v2cpu, rule agent, two parts at once: not separable]")
+    if "v7gpu" in own2:
+        d = own2["v7gpu"]["y"] - own2["v5gpu"]["y"]
+        print(f"     v7gpu - v5gpu {d:+.4f}: base change (oz1128) + px1280 + coachact moved into the base -> not separable;"
+              f" against its own anchor 0.351: {own2['v7gpu']['y'] - GGA_ANCHOR['oz1128']:+.4f}")
+
+    # ---- 3. what the sample games are worth
+    print("\n  3) the sample games on the public board (private board has none of them)")
+    w = GGA_SAMPLE_GAMES / GGA_PUBLIC_GAMES
+    print(f"     weight of the 4 sample games: {w:.3f}. Outside measurement: Gemma + start step 0.138/0.142 -> + scripted "
+          f"solvers 0.317 (+{0.317 - 0.140:.3f}) -> the solvers average >= {(0.317 - 0.140) / w:.2f} per sample game")
+    for s_mean in (0.80, 0.90, 1.00):
+        sv = s_mean * w
+        hid = {r["name"]: (r["y"] - sv) / (1 - w) for r in rows if r["dev"] == "gpu"}
+        print(f"     if the solvers average {s_mean:.2f}: sample part of the board {sv:.3f}; hidden-game mean of each version "
+              + "  ".join(f"{k} {v:.3f}" for k, v in hid.items()))
+    print(f"     SD on the hidden-game scale (samples fixed): x {1 / (1 - w):.2f} -> "
+          + "  ".join(f"{k.split()[0]} {v / (1 - w):.4f}" for k, v in sds.items()))
+    print(f"     one hidden game moved by 0.5 of its range = {0.5 / GGA_PUBLIC_GAMES:.4f} on the board")
+
+    # ---- 4. reading
+    sd = sds["pooled with own"]
+    print("\n  4) reading and decisions")
+    print("     - the anchors (0.360 / 0.351) are notebook titles, i.e. the authors' best read: biased upward, so the"
+          " coachact +0.010 and px1280 -0.035 pairs lean the wrong way by up to one best-of lift (~0.01).")
+    print(f"     - single-sub teams in the cluster average {sc[one].mean():.3f}, far under the 0.360 title of the most-forked"
+          " stack: the 0.36 reads look like high draws, and the outside reruns (older stack, n 5) understate the SD.")
+    print(f"     - working SD of one board read = {sd:.4f} (pooled). One pair calls a gain only above {2 * np.sqrt(2) * sd:.3f};"
+          " k reads per side: " + "  ".join(f"k={k}: {2 * sd * np.sqrt(2 / k):.3f}" for k in (1, 2, 3, 5)))
+    print("     - px640, reload: -0.044 / -0.045, t -1.9 under the pooled SD: not shown negative, not shown null."
+          " px640 stays out (one read against it, mid-SD t -3.6; no reason to retest it); reload is only active on a reload, so -0.045"
+          " (0.7 of a hidden game) is more likely the v5 draw than the part.")
+    print("     - true level of the oz10 family: mean of v5/v6/v8 = %.3f (SE %.3f) vs bronze 0.338 today" % (v.mean(), sd / np.sqrt(len(v))))
+    return sds
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", default="")
+    ap.add_argument("--only", default="enveda,gemma,gga")
     a = ap.parse_args()
-    enveda(fetch(COMPS["enveda"], a.cache))
-    gemma(fetch(COMPS["gemma"], a.cache))
+    only = set(a.only.split(","))
+    if "enveda" in only:
+        enveda(fetch(COMPS["enveda"], a.cache))
+    if "gemma" in only:
+        gemma(fetch(COMPS["gemma"], a.cache))
+    if "gga" in only:
+        gga(fetch(COMPS["gga"], a.cache), fetch_lb(COMPS["gga"], a.cache))
 
 
 if __name__ == "__main__":
