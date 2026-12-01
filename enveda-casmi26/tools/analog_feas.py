@@ -192,7 +192,10 @@ def _one(task):
     df["fr"] = np.nan
     sel = np.flatnonzero(df.an.values >= FR_MIN)[:250]
     if len(sel):
-        sc = ours_frag.score_list(df.smiles.values[sel].tolist(), fr_rows, max_secs=8.0)
+        try:
+            sc = ours_frag.score_list(df.smiles.values[sel].tolist(), fr_rows, max_secs=8.0)
+        except Exception:   # noqa: BLE001 - deadline inside fragment_masses: leave fr NaN
+            sc = None
         if sc is not None:
             df.loc[sel, "fr"] = sc
     df["heavy"] = [Chem.MolFromSmiles(s).GetNumHeavyAtoms() if Chem.MolFromSmiles(s) is not None else 0 for s in df.smiles]
