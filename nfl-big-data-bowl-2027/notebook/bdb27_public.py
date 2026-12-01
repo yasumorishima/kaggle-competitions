@@ -257,7 +257,7 @@ ax.set_ylabel("get-off vs position peers (s)\nlower = quicker")
 ax.legend(frameon=False, fontsize=9, loc="upper right")
 headline(fig, 3, "Shrinkage only bites below about 30 plays, so low-play rookies cannot drive the result",
          f"All {len(g5)} DL / edge rookies with a recorded get-off. Grey: raw mean get-off minus the position mean; "
-         f"blue: the same after empirical-Bayes shrinkage (ICC {tau2c / (tau2c + s2c):.3f}). Median shrink factor "
+         f"blue: the same after empirical-Bayes shrinkage. Median shrink factor "
          f"{g5.k.median():.2f} overall, {g5.k[g5['size'] < 30].median():.2f} below 30 plays (shaded).")
 save(fig, "fig3_getoff_shrink.png")
 
@@ -501,12 +501,13 @@ for t_, rr in zip(ax.get_yticklabels(), rows):
     t_.set_color({"pooled": INK, "situation": BLUE, "year": "#555555"}[rr.group])
     if rr.group == "pooled":
         t_.set_weight("bold")
-ax.text(0.86, ys[0] + 0.75, "ρ [95% CI]        players", fontsize=9, color="#555555", family="DejaVu Sans Mono")
+ax.text(0.86, ys[0] + 0.75, "ρ [95% CI]" + " " * 13 + "n", fontsize=9, color="#555555", family="DejaVu Sans Mono")
 ax.axvline(0, color=GREY, lw=1)
 ax.set_xlim(-0.35, 1.5)
 ax.set_xticks([-0.2, 0, 0.2, 0.4, 0.6, 0.8])
 ax.set_xlabel("Spearman ρ between hoop time and get-off (positive = faster hoop, quicker get-off)")
 ax.spines["left"].set_visible(False)
+ax.spines["bottom"].set_bounds(-0.35, 0.8)
 ax.tick_params(axis="y", length=0)
 headline(fig, 4, "Faster through the hoop, quicker off the ball, inside every situation",
          f"{len(ids)} DL / edge rookies, 2023–25 drafts. Blue rows compare players on the same kind of play only "
@@ -552,6 +553,8 @@ xs = np.linspace(x_hoop.min(), x_hoop.max(), 50)
 ax[0].plot(xs, np.polyval(b, xs), color=INK, lw=1.4)
 ax[0].set_xlabel("run-the-hoop time at the Combine (s)")
 ax[0].set_ylabel("game get-off vs position peers (s)\nlower = quicker off the ball")
+lo_, hi_ = blup.min(), blup.max()
+ax[0].set_ylim(lo_ - 0.01, hi_ + 0.35 * (hi_ - lo_))
 ax[0].legend(frameon=False, fontsize=8.5, loc="upper left")
 r1 = [("stopwatch drills\n+ draft slot", shr["base"], GREY), ("hoop time\nalone", shr["alone"], BLUE),
       ("stopwatch + draft\nslot + hoop time", shr["both"], "#1b4f91")]
@@ -562,6 +565,7 @@ for yy, (_, v, _) in zip(yb, r1):
 ax[1].set_yticks(yb, [t for t, _, _ in r1])
 ax[1].axvline(0, color=INK, lw=0.8)
 ax[1].set_xlim(min(0, shr["base"]) - 0.01, max(v for _, v, _ in r1) + 0.04)
+ax[1].set_xticks([0, 0.05, 0.10])
 ax[1].set_xlabel("out-of-sample R² for game get-off")
 ax[1].annotate("", xy=(shr["both"], yb[2] - 0.45), xytext=(shr["base"], yb[2] - 0.45),
                arrowprops=dict(arrowstyle="->", color=INK, lw=1.2))
@@ -574,7 +578,7 @@ headline(fig, 1, "Rookies who run the hoop faster get off the ball faster, and t
          f"Left: {len(ids)} DL / edge rookies of the 2023–25 drafts; Combine hoop time against shrunken game get-off; "
          f"Spearman ρ {r_.rho:+.2f} [{r_.lo:+.2f}, {r_.hi:+.2f}], positive in all three classes. Right: ridge "
          "regression, 20 × 5-fold cross-validation over players; the eight stopwatch measurements and draft slot "
-         "predict nothing, the one tracked hoop number does. Interval: player bootstrap.")
+         "predict almost nothing, the one tracked hoop number does. Interval: player bootstrap.")
 save(fig, "fig1_hoop_getoff.png")
 print(f"  Figure 1 reading: shrunken base {shr['base']:+.3f}, hoop alone {shr['alone']:+.3f}, base + hoop "
       f"{shr['both']:+.3f}")
@@ -857,7 +861,7 @@ for row, g_ in enumerate(["CB", "DT"]):
     s = kk[["D_v10_40", "G_v10", "draft_year"]]
     for v in (2023, 2024, 2025):
         m = s.draft_year == v
-        ax[row, 1].scatter(s.D_v10_40[m], s.G_v10[m], s=16, color=YEAR_COL[v], alpha=0.75, label=f"draft {v}")
+        ax[row, 1].scatter(s.D_v10_40[m], s.G_v10[m], s=16, color=YEAR_COL[v], alpha=0.75, label=f"{v} draft class")
     for i in pair:
         ax[row, 1].scatter([kk.D_v10_40[i]], [kk.G_v10[i]], s=70, facecolor="none", edgecolor=INK, lw=1.4)
     bb = np.polyfit(s.D_v10_40, s.G_v10, 1)
@@ -1047,7 +1051,7 @@ ax[0].bar(xb, [r_[2] for r_ in trows], color=["#c9c8c3", "#9ec3ee", BLUE], width
 ax[0].errorbar(xb, [r_[2] for r_ in trows], yerr=[[r_[2] - r_[3] for r_ in trows], [r_[4] - r_[2] for r_ in trows]],
                fmt="none", ecolor=INK, capsize=5)
 for x_, r_ in zip(xb, trows):
-    ax[0].text(x_ + 0.08, r_[2] / 2, f"{r_[2]:.3f}", ha="left", va="center", fontsize=9.5, color=INK)
+    ax[0].text(x_, 0.004, f"{r_[2]:.3f}", ha="center", va="bottom", fontsize=10, color=INK, weight="bold")
 ax[0].set_xticks(xb, [f"bottom third\n{trows[0][5]:.1f}–{trows[0][6]:.1f} yd/s\n({trows[0][1]} players)",
                       f"middle third\n{trows[1][5]:.1f}–{trows[1][6]:.1f} yd/s\n({trows[1][1]} players)",
                       f"top third\n{trows[2][5]:.1f}–{trows[2][6]:.1f} yd/s\n({trows[2][1]} players)"])
@@ -1065,10 +1069,9 @@ ax[1].set_xlabel("Combine: tracked 40-yd speed at 1.0 s (yd/s)")
 ax[1].set_ylabel("pressure rate per rookie (shrunken)")
 ax[1].set_title("each rookie; dot area = rush snaps", fontsize=10.5, loc="left", weight="bold")
 ax[1].legend(frameon=False, fontsize=8.5, loc="upper left")
-headline(fig, 7, f"Interior rushers who rise faster in the 40 pressure more: {trows[2][2] / trows[0][2]:.2f}× "
-         "from bottom to top third",
+headline(fig, 7, "Interior rushers with a faster first second in the 40 pressure more often",
          f"{len(ids_dt)} DT / NT rookies, {len(dpr):,} pass-rush snaps. Left: pooled pressure rate by third of the "
-         "tracked first second, with player bootstrap 95% intervals. Adjusted for position, the stopwatch 40 and "
+         f"tracked first second ({trows[2][2] / trows[0][2]:.2f}× from bottom to top), with player bootstrap 95% intervals. Adjusted for position, the stopwatch 40 and "
          f"split, weight and draft slot, each SD adds odds ratio {np.exp(b_p):.2f} [{np.exp(ci_p[0]):.2f}, "
          f"{np.exp(ci_p[1]):.2f}] (GEE, clustered by player); {BOOT_POS_DT:.0f}% of whole-player resamples stay "
          "positive. Right: one dot per rookie, by draft class.")
@@ -1207,15 +1210,17 @@ ax.get_yticklabels()[-1].set_weight("bold")
 ax.tick_params(axis="y", length=0)
 ax.spines["left"].set_visible(False)
 ax.set_xlim(-1, 1)
-ax.set_xlabel("Spearman ρ between predicted and actual game value, 2025 rookies only")
+ax.set_xlabel("Spearman ρ, predicted vs actual game value (2025 rookies)")
 ax.plot([], [], "o", color=BLUE, ms=9, label="tracked drill + stopwatch + weight (90% interval)")
 ax.plot([], [], "D", mfc="white", mec=ORANGE, mew=2, ms=7, label="stopwatch + weight only")
-ax.legend(loc="lower left", frameon=False, fontsize=9)
+ax.set_ylim(ys[-1] - 0.6, ys[0] + 1.7)
+ax.legend(loc="upper left", frameon=False, fontsize=9)
+GAIN_TXT = (f"{abs(dd):+.2f}" if abs(dd) < 0.005 else f"{dd:+.2f}") + f" [{ciD[0]:+.2f}, {ciD[1]:+.2f}]".replace("-", "−")
 headline(fig, 8, f"The drill predicts the next class (ρ {rF:+.2f}), but not yet beyond the stopwatch ({rS:+.2f})",
          "Fitted on the 2023–24 draft classes only, then scored on the 2025 class the fit never saw. One drill-to-game "
          "pair per position, fixed before the run. Blue: the model with the tracked drill; orange: the same model "
-         f"without it. Pooled gain over the stopwatch {dd:+.2f} [{ciD[0]:+.2f}, {ciD[1]:+.2f}]; cornerbacks are the "
-         "widest single gap, on 13 players.")
+         f"without it. Pooled gain over the stopwatch {GAIN_TXT}; cornerbacks are the widest single gap, on {cb.n} "
+         "players.")
 save(fig, "fig8_forward_check.png")
 lap("Result 4")
 
