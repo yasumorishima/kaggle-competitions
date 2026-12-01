@@ -126,6 +126,7 @@ aep = _arg("aep", 0.2, float)
 aer1 = _arg("aer1", 0.0, float)      # ours (11-08): ae v1 pick to rank 1 when p >= aer1 and the molecule's own library match < aer1lib (0 = off)
 aer1lib = _arg("aer1lib", 0.7, float)
 nlc = _arg("nlc", 0, int)   # 12-01: adityaraj0612's NLC neutral-loss consistency cell (casmi26 exp356 0511 npx038 nlc icegl, pub_nlc.py, unchanged: ranks 2-25 only, NLC_RANK1 False) just before the virtual tier cell
+fc = _arg("fc", 0, int)     # 12-03: kozykappa 0516(e) order: dennis6886's bounded shortlist reranker in formula_consensus mode (pub_cc.py with the mode line changed, as in 0516(e) cell 29: mass + top-10 formula consensus + documentation; a rank 2-4 challenger may take rank 1) placed BEFORE the fw cell, our fail-closed wrapper
 cc = _arg("cc", 0, int)     # 12-02: dennis6886's corroborated-challenger shortlist reranker (CASMI26 Parent Spectrum Reranking v7, pub_cc.py, unchanged: a same-formula rank-2/3 challenger takes rank 1 only on corroborated citation + natural-origin evidence) after the fw cell, before our cleanup cell
 fw = _arg("fw", 0, int)     # 12-02: kozykappa's forward MS/MS isomer fusion v2 cell (CASMI26 0.514 exp355 ICE+GL Guarded H1N1 v12, pub_icegl2.py, unchanged: ICEBERG + GLACIER re-rank of same-formula isomer groups inside the final top 25) after the virtual tier, before our cleanup cell
 nbr = _arg("nbr", 0, int)   # 12-01: mathleteutd's linked-neighbour analogue cell (CASMI26 | Dual-neural stack + linked-neighbour analogues v4, pub_neighbour.py, unchanged) before our cleanup cell; rank 3 only
@@ -1378,7 +1379,7 @@ if base == "p477":
     _ob = _s8.split("FROZEN_B64 = '", 1)[1].split("'", 1)[0]
     _osha = _s8.split("FROZEN_SHA256 = '", 1)[1].split("'", 1)[0]
     assert hashlib.sha256(base64.b64decode(_ob)).hexdigest() == _osha
-    _gz = outer in ("m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356") or bool(cg) or bool(nbr) or bool(nlc) or bool(fw) or bool(cc)   # ours (11-29; 11-30: also with cg and the 11-30 outers, the notebook passes 1 MB): e3m515-1 at 1,052 KB was refused by SaveKernel (400); gzip the frozen payload (sha256 stays that of the notebook)
+    _gz = outer in ("m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356") or bool(cg) or bool(nbr) or bool(nlc) or bool(fw) or bool(cc) or bool(fc)   # ours (11-29; 11-30: also with cg and the 11-30 outers, the notebook passes 1 MB): e3m515-1 at 1,052 KB was refused by SaveKernel (400); gzip the frozen payload (sha256 stays that of the notebook)
     _s8 = _s8.replace(_ob, base64.b64encode(__import__("gzip").compress(_fz, 9, mtime=0) if _gz else _fz).decode("ascii")).replace(_osha, hashlib.sha256(_fz).hexdigest())
     _oc[_i8[0]]["source"] = _s8
     if _gz:
@@ -1756,6 +1757,15 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
     if nbr:   # 12-01: public linked-neighbour analogue cell (reads submission.csv + frozen_candidate_evidence.parquet) before our scratch cleanup
         assert outer in ("r511", "e102", "s520", "m515", "c511", "v518", "i512") and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
         _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "pub_neighbour.py"), encoding="utf-8").read()))
+    if fc:   # 12-03: public bounded shortlist reranker, formula_consensus mode, before the fw cell (0516(e) order: overlay then ICE+GL)
+        assert fw and not cc and outer == "i512" and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
+        _fcs = open(os.path.join(HERE, "pub_cc.py"), encoding="utf-8").read()
+        _ccl = "print(apply_overlay('corroborated_challenger', Path('/kaggle/working/submission.csv'), Path(COMP), Path('/kaggle/input')))"
+        assert _fcs.count(_ccl) == 1
+        _fcl = _ccl.replace("corroborated_challenger", "formula_consensus")
+        _fcs = _fcs.replace(_ccl, "try:   # ours: fail closed (the cell writes submission.csv only after its own checks; any error keeps the file as it is)\n"
+                            "    " + _fcl + "\nexcept Exception as _fc_e:\n    print('FC FAILED -> submission as is', repr(_fc_e), flush=True)")
+        _oc.insert(len(_oc) - 1, code_cell(_fcs))
     if fw:   # 12-02: public forward-model isomer fusion v2 (reads submission.csv, permutes only within same-formula groups of the top 25) as the last ranking step, before our scratch cleanup
         assert outer in ("i512", "j523", "c511") and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
         _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "pub_icegl2.py"), encoding="utf-8").read()))
@@ -1870,6 +1880,10 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
                       "same-formula isomer groups inside the final top 25; adityaraj0612's exp355 cell hardened by kozykappa), as published in "
                       "[CASMI26 0.514 exp355 ICE+GL Guarded H1N1](https://www.kaggle.com/code/kozykappa/casmi26-0-514-exp355-ice-gl-guarded-h1n1) "
                       "by kozykappa, version 12, unchanged. " if fw else "")
+                   + ("Public cell added before the isomer fusion: the bounded shortlist reranker in formula_consensus mode (mass, top-10 "
+                      "formula consensus and documentation; a rank 2-4 challenger may take rank 1), by dennis6886, in the order of "
+                      "[CASMI26 0516(e) Overlay then ICE+GL Isomer Fusion](https://www.kaggle.com/code/kozykappa/casmi26-0516-e-overlay-then-ice-gl-isomer-fusion) "
+                      "by kozykappa, unchanged except the mode line and our fail-closed wrapper. " if fc else "")
                    + ("Public cell added after it: the corroborated-challenger shortlist reranker (a same-formula rank-2/3 challenger takes rank 1 "
                       "only when citation and natural-origin evidence corroborate it), as published in [CASMI26 Parent Spectrum Reranking]"
                       "(https://www.kaggle.com/code/dennis6886/casmi26-parent-spectrum-reranking) by dennis6886, version 7, unchanged. " if cc else "")
@@ -1959,4 +1973,4 @@ if icew:
     meta["dataset_sources"].append(icew)
 json.dump(meta, open(os.path.join(HERE, "kernel-metadata.json"), "w"), indent=2)
 print("wrote main.ipynb", meta["id"], "denovo", denovo, "dns", dns, "dnmin", dnmin, "dnforms", dnforms, "dnlib", dnlib,
-      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "nlc", nlc, "fw", fw, "cc", cc, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
+      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "nlc", nlc, "fw", fw, "cc", cc, "fc", fc, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
