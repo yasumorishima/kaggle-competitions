@@ -30,7 +30,7 @@ ap.add_argument("--fresh-repeat", type=int, default=12)
 # trilin:S (11-28): triwalk from another lineage (archive programs up to --lin-excess longer than best). goodpjw2008's
 # search_stats.csv (11-28): lineages 70 instructions in 7.3 h, best-polish 616 in 35.7 h; our best-polish gains are soon
 # matched by public files (our lead over public fell 67 -> 31 in two days), so half the sweeps go to other lineages.
-ap.add_argument("--plan", default="triwalk:60,trilin:30,triwalk:60,trilin:30,triwalk:120")
+ap.add_argument("--plan", default="triwalk:40,triwalk:40,triwalk:60,triwalk:40,triwalk:120")
 ap.add_argument("--fresh-plan", default="triwalk:40",
                 help="strategies for fresh puzzles; frontier:i / closure:i are Atakan's optimizers with config i")
 ap.add_argument("--log", default="")
