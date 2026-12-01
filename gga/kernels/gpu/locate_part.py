@@ -2,7 +2,8 @@
 # At the start of a game and after every reload inside it, the actor presses the movement keys named in the controls
 # in a short random order mixed with idle steps (about 12 grid points, ~2.5 s), keeps one small frame per grid point,
 # and finds the place whose change follows the key presses (mean change after a press minus mean change after an idle
-# step). Patch matching around that place gives the shift each key causes. The position is then tracked from frame to
+# step). Where the character is in each frame (what differs from the median frame near that place) gives the
+# shift each key causes; it counts as the character only when two keys move it in different, repeatable ways. The position is then tracked from frame to
 # frame by template matching, and the actor and the coach get one line: where the character is on the 0-999 grid
 # and what each key does to it. Pure numpy; any failure turns the part off for the game (patch.py wraps every call).
 # patch.py pastes this text into the agent cell (numpy as np, PIL Image and hashlib are imported there).
