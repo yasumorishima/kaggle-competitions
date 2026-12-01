@@ -25,13 +25,23 @@ MAX_BONDS = 80
 DECOY_OFFSETS = ()
 
 
+_PT = Chem.GetPeriodicTable()
+
+
+def _mono_mass(a):
+    """Monoisotopic mass of an atom (most common isotope, or its labelled isotope). Atom.GetMass() is the AVERAGE
+    atomic mass (C 12.011) and put fragment masses 0.1-0.3 Da off (kaggle-notes #24, fixed 12-01)."""
+    z, iso = a.GetAtomicNum(), a.GetIsotope()
+    return _PT.GetMassForIsotope(z, iso) if iso else _PT.GetMostCommonIsotopeMass(z)
+
+
 def fragment_masses(smi, deadline=None):
     m = Chem.MolFromSmiles(smi) if isinstance(smi, str) else None
     if m is None:
         return None
     m = Chem.AddHs(m)
     heavy = [a.GetIdx() for a in m.GetAtoms() if a.GetAtomicNum() > 1]
-    mass = np.array([a.GetMass() for a in m.GetAtoms()])
+    mass = np.array([_mono_mass(a) for a in m.GetAtoms()])
     # hydrogens ride with their heavy atom
     w = mass.copy()
     for a in m.GetAtoms():
