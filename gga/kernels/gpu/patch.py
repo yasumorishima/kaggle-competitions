@@ -19,11 +19,23 @@ Ours:
      frame, and the actor's and the coach's prompts get one line: where the character is on the 0-999 grid and what
      each key does to it. The code is locate_part.py (pasted into the agent cell). Any exception turns the part off
      for that game, and the agent then runs exactly as without it. Idea credited to alexchilton.
-usage: python -I patch.py [--locate] public.ipynb main.ipynb
+  4. (v10gpu, flag --fast) the fast layer: keep the previous plan's continuous input going while the model thinks.
+     The game runs on its own clock while the agent waits for the model (gga/inputs.py of the kit: a program's last
+     state persists until the next program), so a program that ends with an open hold already covers the think time,
+     and the commit window already asks the model just before a timed program ends. What stays idle is a one-shot
+     reply (tap Space, click X Y) that follows an open movement hold: it compiles to a single tool that starts from
+     nothing held, so the character stops for the whole next think (~0.4 s) and jumps or shoots standing still.
+     When the previous model program ended with an open hold of keys only (no mouse), the screen changed since the
+     last model step, there was no scene change, and the new reply is only taps/clicks of keys other than movement
+     keys and the held ones, the reply gets that open hold appended: the one-shot runs, then the held keys go on
+     until the next reply replaces the program (the commit time is unchanged: an open hold is not committed). At
+     most FL_MAX_CHAIN fills in a row. Any exception, or the flag off, leaves the reply exactly as the model wrote it.
+usage: python -I patch.py [--locate] [--fast] public.ipynb main.ipynb
 """
 import json, os, sys
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 LOCATE = "--locate" in sys.argv[1:]
+FAST = "--fast" in sys.argv[1:]
 nb = json.load(open(args[0], encoding="utf-8"))
 REPL = [
     # 1. coach ACT (v5gpu)
@@ -146,8 +158,62 @@ LOC_REPL = [
      "        if _cl:\n"
      "            text.append(_cl)\n"),
 ]
+FAST_REPL = [
+    # 4. fast layer: keep the previous open hold going through the think after a one-shot reply (v10gpu)
+    ("COMMIT_MAX_S = 1.5 ",
+     "FAST_LAYER = True         # [ours] v10: the fast layer's switch\n"
+     "FL_MAX_CHAIN = 4          # [ours] v10: fills in a row before the model's own program runs as written\n"
+     "FL_MOVE_KEYS = {'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D'}\n"
+     "COMMIT_MAX_S = 1.5 "),
+    ("        self.coach_act = ''                 # [ours] coach ACT line, played once when the actor is stuck\n",
+     "        self.coach_act = ''                 # [ours] coach ACT line, played once when the actor is stuck\n"
+     "        self.fl_keys, self.fl_chain, self.fl_n = None, 0, 0   # [ours] v10: open-hold keys, fills in a row, fills\n"),
+    ("        return self._send(ops, W, H, el, skey), T('ACT_SECONDS')\n",
+     "        self._fl_filled = False   # [ours] v10: the fast layer\n"
+     "        if FAST_LAYER:\n"
+     "            try:\n"
+     "                ops = self._fast_fill(ops, delta, el)\n"
+     "            except Exception as e:\n"
+     "                print('ours: fast layer failed', repr(e)[:200], flush=True)\n"
+     "                self._fl_filled = False\n"
+     "        return self._send(ops, W, H, el, skey), T('ACT_SECONDS')\n\n"
+     "    def _fast_fill(self, ops, delta, el):   # [ours] v10: a one-shot reply after an open hold keeps the hold going\n"
+     "        keys = self.fl_keys\n"
+     "        if (not keys or not ops or self.mode not in ('act', 'repeat', 'coach-act') or self.frozen != 0\n"
+     "                or delta > BIG_CHANGE or self.fl_chain >= FL_MAX_CHAIN or not self.use_sequence\n"
+     "                or not self.table.has('sequence') or len(ops) >= 11):\n"
+     "            return ops\n"
+     "        for o in ops:\n"
+     "            if o.get('op') not in ('tap', 'click', 'clicks'):\n"
+     "                return ops\n"
+     "            if o['op'] == 'tap' and (o.get('key') in keys or o.get('key') in FL_MOVE_KEYS):\n"
+     "                return ops\n"
+     "        self._fl_filled = True\n"
+     "        self.fl_chain += 1\n"
+     "        self.fl_n += 1\n"
+     "        if self.fl_n <= 3 or self.fl_n % 50 == 0:\n"
+     "            print(f'ours: fast fill #{self.fl_n} t={el:.1f} keys={\"+\".join(keys)} after {fmt_program(ops)[:60]}', flush=True)\n"
+     "        return list(ops) + [{'op': 'hold', 'keys': list(keys), 'buttons': [], 'xy': None, 'ms': None}]\n"),
+    ("        self.last_tool = action.tool\n",
+     "        self.last_tool = action.tool\n"
+     "        try:   # [ours] v10: remember an open hold of keys only that the model's program ended with\n"
+     "            last = ops[-1] if ops else None\n"
+     "            if (FAST_LAYER and action.tool == 'sequence' and self.mode in ('act', 'repeat', 'coach-act') and last\n"
+     "                    and last.get('op') == 'hold' and last.get('ms') is None and last.get('keys')\n"
+     "                    and not last.get('buttons') and last.get('xy') is None):\n"
+     "                self.fl_keys = tuple(last['keys'])\n"
+     "                if not getattr(self, '_fl_filled', False):\n"
+     "                    self.fl_chain = 0\n"
+     "            else:\n"
+     "                self.fl_keys, self.fl_chain = None, 0\n"
+     "            self._fl_filled = False\n"
+     "        except Exception:\n"
+     "            self.fl_keys, self.fl_chain, self._fl_filled = None, 0, False\n"),
+]
 if LOCATE:
     REPL += LOC_REPL
+if FAST:
+    REPL += FAST_REPL
 cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
 src = ["".join(c["source"]) if isinstance(c["source"], list) else c["source"] for c in cells]
 for old, new in REPL:
@@ -161,6 +227,8 @@ nb["cells"].insert(0, {"cell_type": "markdown", "metadata": {}, "source":
     "Our changes (lines marked [ours]): the coach's ACT line plays when the actor is stuck; a browser reload inside a game "
     "resets the actor's screen state (idea: b05204047elias, \"The Game Restarted. Your Agent Missed It.\")"
     + ("; at the start of a game and after a reload, a short random key probe finds the controlled character and "
-       "the actor is told where it is and what each key does (idea: alexchilton)." if LOCATE else ".")})
+       "the actor is told where it is and what each key does (idea: alexchilton)" if LOCATE else "")
+    + ("; the fast layer: a one-shot reply (tap, click) after an open movement hold keeps the held keys going "
+       "through the next think instead of stopping (idea #15, ours)." if FAST else ".")})
 json.dump(nb, open(args[1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("patched", len(REPL), "places")
