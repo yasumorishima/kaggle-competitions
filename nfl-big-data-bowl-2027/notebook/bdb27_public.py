@@ -299,26 +299,34 @@ print("  figure reading (not in the table): mean speed 4.0-5.5 s, fast " + ", ".
       + " / slow " + ", ".join(f"{window_speed(p):.1f}" for p in slow) + " yd/s;  peak in own second loop, fast "
       + ", ".join(f"{own_loop_peak(p):.1f}" for p in fast) + " / slow " + ", ".join(f"{own_loop_peak(p):.1f}" for p in slow))
 
-fig, ax = plt.subplots(1, 2, figsize=(11, 4.6), gridspec_kw={"width_ratios": [1, 1.3]})
-for p, col in [(p, BLUE) for p in fast] + [(p, "#e15759") for p in slow]:
+fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 4.6), gridspec_kw={"width_ratios": [1, 1.3]})
+ax[1].axvspan(4.0, 5.5, color=LIGHT, alpha=0.7, zorder=0)
+ax[1].text(4.75, 0.2, "same moment:\n4.0–5.5 s", ha="center", va="bottom", fontsize=8.5, color="#555555")
+for p, col in [(p, BLUE) for p in fast] + [(p, RED) for p in slow]:
     dur, x, y = best[p]
     sp = np.hypot(np.gradient(x), np.gradient(y)) * HZ
     mv = np.nonzero(sp > 0.5)[0]
     a, b = mv[0], mv[-1]
     ax[0].plot(x[a:b + 1] - x[a], y[a:b + 1] - y[a], color=col, lw=1.4, alpha=0.85)
     ax[1].plot(np.arange(b - a + 1) / HZ, sp[a:b + 1], color=col, lw=1.4, alpha=0.85,
-               label=f"{pl.display_name.get(p, p)} ({pl.nfl_position.get(p, '')}) {dur:.2f} s")
+               label=f"{pl.display_name.get(p, p)} ({pl.nfl_position.get(p, '')}) {dur:.1f} s")
 ax[0].set_aspect("equal")
-ax[0].set_xlabel("x from start (yd)")
-ax[0].set_ylabel("y from start (yd)")
-ax[0].set_title("paths (blue = 3 fastest, red = 3 slowest)", fontsize=10)
-ax[1].set_xlabel("time from first movement (s)")
+ax[0].set_xlabel("yards from the start")
+ax[0].set_ylabel("yards from the start")
+ax[0].set_title("tracked path of the best rep", fontsize=10, loc="left")
+ax[1].set_xlabel("seconds from the first movement")
 ax[1].set_ylabel("speed (yd/s)")
-ax[1].set_title(f"Figure 4. speed traces; DL rookies with a hoop rep: n={len(best)}", fontsize=10)
-ax[1].legend(frameon=False, fontsize=7.5)
-fig.tight_layout()
-fig.savefig(os.path.join(OUT, "fig4_hoop_paths.png"), dpi=130)
-plt.close(fig)
+ax[1].set_title("speed along the circuit", fontsize=10, loc="left")
+ax[1].legend(frameon=False, fontsize=8, loc="upper left", ncol=2)
+ax[1].set_ylim(0, 9.5)
+headline(fig, 2, "The hoop rewards keeping speed through the bend",
+         f"Run the hoop: the three fastest (blue, {best[fast[0]][0]:.1f}–{best[fast[-1]][0]:.1f} s, all edge rushers) "
+         f"and the three slowest (red, {best[slow[0]][0]:.1f}–{best[slow[-1]][0]:.1f} s, all interior tackles) of the "
+         f"{len(best)} DL rookies with a tracked rep. At the same moment (shaded) the fast group moves at "
+         f"{min(map(window_speed, fast)):.1f}–{max(map(window_speed, fast)):.1f} yd/s, the slow group at "
+         f"{min(map(window_speed, slow)):.1f}–{max(map(window_speed, slow)):.1f}. Fast and slow also differ by position, so this shows "
+         f"what the drill measures, not the effect size; every estimate in the write-up adjusts for position.")
+save(fig, "fig2_hoop_paths.png")
 lap("target and drill")
 
 # %% [markdown]
@@ -356,7 +364,7 @@ def cv_test(y, B, C):
                 up=(e0.sum() - e1.sum()) / sst, ci90=np.percentile(bs, [5, 95]), ci95=np.percentile(bs, [2.5, 97.5]))
 
 
-# raw target, >= 30 plays (Figure 1)
+# raw target, >= 30 plays
 t30 = pp.groupby("nfl_id").player_get_off.agg(["mean", "size"])
 t30 = t30[t30["size"] >= 30]
 t30["adj"] = t30["mean"] - t30.groupby(pl.nfl_position.reindex(t30.index))["mean"].transform("mean")
@@ -380,29 +388,7 @@ print(f"  same uplift, 2.5-97.5 pct interval: [{shr['ci95'][0]:+.3f}, {shr['ci95
       f"{raw['both']:+.3f}, uplift {raw['up']:+.3f} [{raw['ci90'][0]:+.3f}, {raw['ci90'][1]:+.3f}];  shrunken base "
       f"{shr['base']:+.3f}")
 
-fig, ax = plt.subplots(1, 2, figsize=(10, 4), gridspec_kw={"width_ratios": [3, 2]})
-xx = hoop[ids30]
-for v in (2023, 2024, 2025):
-    k = yr30 == v
-    ax[0].scatter(xx[k], y_raw[k], s=18, color=YEAR_COL[v], alpha=0.8,
-                  label=f"draft {v}: ρ {spearmanr(xx[k], y_raw[k])[0]:+.2f}")
-b = np.polyfit(xx, y_raw, 1)
-xs = np.linspace(xx.min(), xx.max(), 50)
-ax[0].plot(xs, np.polyval(b, xs), color=INK, lw=1)
-ax[0].set_xlabel("run-the-hoop duration, best attempt (s)")
-ax[0].set_ylabel("game get-off, position-adjusted (s)")
-ax[0].set_title(f"Figure 1. DL rookies (n={len(ids30)}), Spearman {spearmanr(xx, y_raw)[0]:+.2f}", fontsize=10)
-ax[0].legend(frameon=False, fontsize=8)
-vals = [raw["base"], raw["alone"], raw["both"]]
-ax[1].bar(["stopwatch +\ndraft slot", "hoop\nduration", "both"], vals, color=["#bab0ac", "#4e79a7", "#9c755f"])
-for i, v in enumerate(vals):
-    ax[1].text(i, v + (0.003 if v >= 0 else -0.01), f"{v:+.3f}", ha="center", fontsize=9)
-ax[1].axhline(0, color=INK, lw=0.8)
-ax[1].set_ylabel("cross-validated R²")
-ax[1].set_title("predicting game get-off", fontsize=10)
-fig.tight_layout()
-fig.savefig(os.path.join(OUT, "fig1_hoop_getoff.png"), dpi=130)
-plt.close(fig)
+# Figure 1 is drawn at the end of section 4, where the pooled interval of the rank correlation is computed.
 
 # %% [markdown]
 # **Play level.** A mixed model on every play, with the hoop (standardized) as a player-level fixed effect beside the
