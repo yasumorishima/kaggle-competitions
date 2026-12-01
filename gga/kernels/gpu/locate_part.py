@@ -2,7 +2,7 @@
 # At the start of a game and after every reload inside it, the actor presses the movement keys named in the controls
 # in a short random order mixed with idle steps (about 12 grid points, ~2.5 s), keeps one small frame per grid point,
 # and finds the place whose change follows the key presses (mean change after a press minus mean change after an idle
-# step). Its position in each probe frame (what differs from all the other frames there) gives the shift each key
+# step). Its position in each probe frame (what differs from most other frames there) gives the shift each key
 # causes; it counts as the character only when two keys move it in different, repeatable ways. The position is
 # then tracked from frame to frame by template matching, and the actor and the coach get one line: where the character is on the 0-999 grid
 # and what each key does to it. Pure numpy; any failure turns the part off for the game (patch.py wraps every call).
@@ -22,6 +22,7 @@ LOC_GAP_S = 0.45           # a longer gap between two probe steps (menu step, sl
 LOC_MIN_PEAK = 0.02        # mean RGB change (0..1) the key-driven place must show
 LOC_MAX_SPREAD = 0.06      # ... and it must be local: share of cells above half the peak
 LOC_PATCH = 3              # half side (cells) of the matched patch
+LOC_PATH_R = 6             # radius (cells) around the character's path inside which key-driven change is its own
 LOC_WIN = 16               # half side (cells) of the window around the key-driven place
 LOC_TRACK_R = 14           # search radius (cells) when tracking between actor steps
 LOC_TRACK_MSE = 0.012      # tracking accepts a match below this mean squared error ...
@@ -110,28 +111,29 @@ def loc_analyse(F, plan, size):
         peak = float(S[c])
         spread = float((S > 0.5 * peak).mean()) if peak > 0 else 1.0
         if best is None or peak * (spread <= LOC_MAX_SPREAD) > best[0] * (best[3] <= LOC_MAX_SPREAD):
-            best = (peak, lag, (int(c[0]), int(c[1])), spread)
+            best = (peak, lag, (int(c[0]), int(c[1])), spread, S)
     res = {'ok': False, 'peak': 0.0, 'spread': 1.0, 'fs': size}
     if best is None:
         return res
-    peak, lag, c, spread = best
+    peak, lag, c, spread, S = best
     res.update(peak=peak, spread=spread, lag=lag)
     if peak < LOC_MIN_PEAK or spread > LOC_MAX_SPREAD:
         return res
-    # where the character is in frame i: what differs between frame i and EVERY other frame in which something
-    # changed near the key-driven place (the character's spot in frame i lights up in all those differences, its
-    # spots in the other frames only in one each); the local centre of the brightest part of that minimum
+    # where the character is in frame i: what differs between frame i and the other frames in which something
+    # changed near the key-driven place (its spot in frame i lights up in nearly all those differences, a spot it
+    # had in other frames only in the few taken there): the local centre of the brightest part of their median
     y0, y1 = max(0, c[0] - LOC_WIN), min(LOC_H, c[0] + LOC_WIN + 1)
     x0, x1 = max(0, c[1] - LOC_WIN), min(LOC_W, c[1] + LOC_WIN + 1)
     win = A[:, y0:y1, x0:x1]
+    near = _loc_box3((S[y0:y1, x0:x1] >= 0.2 * peak).astype(np.float32)) > 0   # where the keys moved things
     pos = []
     for i in range(len(win)):
-        maps = [_loc_box3(np.abs(win[i] - win[j]).mean(-1)) for j in range(len(win)) if j != i]
+        maps = [_loc_box3(np.abs(win[i] - win[j]).mean(-1)) * near for j in range(len(win)) if j != i]
         maps = [d for d in maps if float(d.max()) >= LOC_MIN_PEAK]
-        if len(maps) < 2:
+        if len(maps) < 3:
             pos.append(None)
             continue
-        M = np.min(maps, 0)
+        M = np.median(maps, 0)
         cy, cx = np.unravel_index(int(np.argmax(M)), M.shape)
         top = float(M[cy, cx])
         if top < LOC_MIN_PEAK:
@@ -157,8 +159,16 @@ def loc_analyse(F, plan, size):
     # moves the same whatever the key): two keys whose shifts differ by a cell or more, each repeatable
     vec = [(dx / sx, dy / sy) for dx, dy in keys.values()]
     differ = any(abs(u[0] - v[0]) + abs(u[1] - v[1]) >= 1.0 for i, u in enumerate(vec) for v in vec[i + 1:])
-    res.update(consistent=consistent)
-    if not differ or consistent < 2 or pos[-1] is None:
+    # and only if it is the one place the keys move: no other strong key-driven change away from its path
+    # (a scrolling world or a row of look-alike things fails here, and the actor gets no line)
+    yy, xx = np.mgrid[0:LOC_H, 0:LOC_W]
+    off = np.ones_like(S, dtype=bool)
+    for p in pos:
+        if p is not None:
+            off &= (yy - p[0]) ** 2 + (xx - p[1]) ** 2 > LOC_PATH_R ** 2
+    other = float(S[off].max()) if off.any() else 0.0
+    res.update(consistent=consistent, other=other)
+    if not differ or consistent < 2 or pos[-1] is None or other > 0.5 * peak:
         return res
     cl = _loc_clip((int(round(pos[-1][0])), int(round(pos[-1][1]))))
     res.update(ok=True, cell=cl, keys=keys, tpl=_loc_patch(A[-1], cl).copy(),
