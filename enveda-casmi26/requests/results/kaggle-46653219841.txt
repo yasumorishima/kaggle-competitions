@@ -1,0 +1,9 @@
+request: e3d356-1-run
+run: 46653219841  status: success  action: kernel  dir: enveda-casmi26/kernels/e3  submit: no
+kernel: yasunorim/casmi26-e3d356-1  version: 1
+memo: Commit run only (12-02 slot; submitted with version= after 00:00 UTC). New public base, top of the public score order on 12-01 13:xx: dennis6886 'CASMI26 Parent Spectrum Reranking' v7 = adityaraj0612's exp356 (LB 0.514: exp355 + NLC neutral-loss consistency on ranks 2-25 + NPX 0.38) + a corroborated-challenger shortlist reranker (a same-formula rank-2/3 challenger takes rank 1 only when citation and natural-origin evidence corroborate it; his scaffold holdout +0.0106 MRR, 95% CI +0.003 to +0.020). Its campaign-proof cell removed. + own COCONUT + lfrag + NP flag (ours). Third config of the exp355 lineage (with e3x355-1, e3k514-1). Effect estimate vs e3x355-1: +0.001 (+0.1 molecules; range -0.004 to +0.004; rank-1 rules have lost on the board before, this one is gated on two independent kinds of evidence). Hypothesis: LB >= e3x355-1.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3d356-1
+
+output files:
