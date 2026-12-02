@@ -1151,19 +1151,18 @@ rep("R4", "map: EDGE 40-yd first second -> game top speed", "+0.47", f"{r_.rho:+
 # %%
 D_WORDS = ["40 top speed", "40 speed at 1.0 s", "acceleration,\nall drills", "deceleration,\nall drills"]
 G_WORDS = ["top\nspeed", "speed\nat 1.0 s", "peak\naccel.", "peak\ndecel."]
-GRP_WORDS = {"WR": "Wide receivers", "TE": "Tight ends", "CB": "Cornerbacks", "S": "Safeties",
-             "EDGE": "Edge rushers", "DT": "Interior DL (DT / NT)", "OL": "Offensive line"}
+GRP_WORDS = {"WR": "WR", "TE": "TE", "CB": "CB", "S": "Safety", "EDGE": "Edge", "DT": "DT / NT", "OL": "OL"}
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402
 CMAP = LinearSegmentedColormap.from_list("div", [RED, "#f4f3ef", BLUE])
-fig, axs = plt.subplots(2, 4, figsize=(FIG_W, 6.9))
+fig, axs = plt.subplots(2, 4, figsize=(FIG_W, 7.4))
 for i_, g_ in enumerate(GROUPS):
     a_ = axs.flat[i_]
     k = MAP[MAP.grp == g_]
     M = np.full((4, 4), np.nan)
     for r_ in k.itertuples():
         M[DT_.index(r_.drill), GT_.index(r_.game)] = r_.rho
-    a_.imshow(M, cmap=CMAP, vmin=-0.6, vmax=0.6)
+    a_.imshow(M, cmap=CMAP, vmin=-0.6, vmax=0.6, aspect="auto")
     for r_ in k.itertuples():
         yi, xi = DT_.index(r_.drill), GT_.index(r_.game)
         sig = r_.q < 0.10
@@ -1171,6 +1170,8 @@ for i_, g_ in enumerate(GROUPS):
         a_.text(xi, yi, f"{r_.rho:+.2f}".replace("-", "−"), ha="center", va="center",
                 fontsize=9 if sig else 8, weight="bold" if sig else "normal",
                 color="#ffffff" if abs(r_.rho) > 0.40 else (INK if sig else "#666666"))
+        if sig:
+            a_.plot(xi + 0.36, yi - 0.34, marker="o", ms=3.5, color=INK)
         if is_art:
             a_.plot([xi - 0.38, xi + 0.38], [yi, yi], color=INK, lw=1.2)
         if r_.primary:
@@ -1180,34 +1181,34 @@ for i_, g_ in enumerate(GROUPS):
             if np.isnan(M[yi, xi]):
                 a_.text(xi, yi, "n<15", ha="center", va="center", fontsize=7, color=GREY)
     n_g = int(k.n.max())
-    a_.set_title(f"{GRP_WORDS[g_]} (up to {n_g})", fontsize=10, loc="left", weight="bold")
-    a_.set_xticks(range(4), G_WORDS if i_ >= 3 else [""] * 4, fontsize=8)
+    a_.set_title(f"{GRP_WORDS[g_]}  (n ≤ {n_g})", fontsize=10, loc="left", weight="bold", pad=4)
+    a_.xaxis.tick_top()
+    a_.set_xticks(range(4), G_WORDS, fontsize=8)
     a_.set_yticks(range(4), D_WORDS if i_ % 4 == 0 else [""] * 4, fontsize=8)
-    a_.tick_params(length=0)
+    a_.tick_params(length=0, pad=2)
     for sp_ in a_.spines.values():
         sp_.set_visible(False)
-    if i_ < 3:
-        a_.xaxis.tick_top()
-        a_.set_xticks(range(4), G_WORDS, fontsize=8)
-axs[0, 0].set_ylabel("Combine drill (tracked)", fontsize=9)
-axs[1, 0].set_ylabel("Combine drill (tracked)", fontsize=9)
 lg = axs[1, 3]
 lg.axis("off")
-cb_ax = lg.inset_axes([0.05, 0.80, 0.9, 0.07])
+cb_ax = lg.inset_axes([0.05, 0.84, 0.85, 0.07])
 sm_ = plt.cm.ScalarMappable(cmap=CMAP, norm=plt.Normalize(-0.6, 0.6))
 cbar = fig.colorbar(sm_, cax=cb_ax, orientation="horizontal")
 cbar.set_ticks([-0.6, -0.3, 0, 0.3, 0.6])
 cbar.ax.tick_params(labelsize=8)
 cbar.outline.set_visible(False)
-lg.text(0.05, 0.93, "Spearman ρ, drill vs same rookie in games", fontsize=8.5, transform=lg.transAxes, color=INK)
-lg.add_patch(Rectangle((0.05, 0.52), 0.09, 0.11, fill=False, ec=INK, lw=2, transform=lg.transAxes))
-lg.text(0.19, 0.575, "pair fixed in advance\n(one per position)", fontsize=8.5, va="center", transform=lg.transAxes)
-lg.text(0.095, 0.37, "+0.44", fontsize=9, weight="bold", ha="center", va="center", transform=lg.transAxes)
-lg.text(0.19, 0.37, f"BH q < 0.10 over all {len(MAP)}", fontsize=8.5, va="center", transform=lg.transAxes)
-lg.text(0.095, 0.18, f"{art.rho:+.2f}".replace("-", "−"), fontsize=9, weight="bold", ha="center", va="center", transform=lg.transAxes)
-lg.plot([0.045, 0.145], [0.18, 0.18], color=INK, lw=1.2, transform=lg.transAxes)
-lg.text(0.19, 0.18, "gone inside draft classes", fontsize=8.5, va="center", transform=lg.transAxes)
-lg.text(0.05, 0.02, "columns: the same trait measured in games", fontsize=8, color="#555555", transform=lg.transAxes)
+lg.text(0.05, 0.95, "Spearman ρ, drill vs game", fontsize=8.5, transform=lg.transAxes, color=INK)
+lg.add_patch(Rectangle((0.05, 0.56), 0.16, 0.14, fill=False, ec=INK, lw=2, transform=lg.transAxes))
+lg.text(0.27, 0.63, "pair fixed in advance\n(one per position)", fontsize=8.5, va="center", transform=lg.transAxes)
+lg.text(0.13, 0.43, "+0.44", fontsize=9, weight="bold", ha="center", va="center", transform=lg.transAxes)
+lg.plot(0.225, 0.47, marker="o", ms=3.5, color=INK, transform=lg.transAxes)
+lg.text(0.27, 0.43, f"BH q < 0.10 over\nall {len(MAP)} pairs", fontsize=8.5, va="center",
+        transform=lg.transAxes)
+lg.text(0.13, 0.25, f"{art.rho:+.2f}".replace("-", "−"), fontsize=9, weight="bold", ha="center", va="center",
+        transform=lg.transAxes)
+lg.plot([0.05, 0.21], [0.25, 0.25], color=INK, lw=1.2, transform=lg.transAxes)
+lg.text(0.27, 0.25, "gone with ranks\ninside draft class", fontsize=8.5, va="center", transform=lg.transAxes)
+lg.text(0.05, 0.0, "rows: Combine drill (tracked)\ncolumns: same rookie in games", fontsize=8, color="#555555",
+        va="bottom", transform=lg.transAxes)
 n_true = len(SIG) - len(ART)
 TRUE = SIG.drop(ART.index)
 assert TRUE.drill.isin(["D_vmax40", "D_v10_40"]).all() and (TRUE.rho > 0).all()
@@ -1218,6 +1219,7 @@ headline(fig, 8, f"What carries into games is 40-yard speed: all {len(TRUE)} sur
          f"{n_true}, all positive, in {', '.join(sorted(TRUE.grp.unique(), key=GROUPS.index))}; none uses the "
          "all-drill composites. Fixed pairs near zero for safeties, edge rushers' first second and the offensive "
          "line.".replace("-0", "−0"))
+fig.subplots_adjust(left=0.135, right=0.985, top=1 - 2.0 / 7.4, bottom=0.03, wspace=0.07, hspace=0.42)
 save(fig, "fig8_translation_map.png")
 
 RNG = np.random.default_rng(11)

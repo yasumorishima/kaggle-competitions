@@ -36,7 +36,7 @@ The cleaner test is to look inside each situation. **Figure 4** shows the within
 
 ## Result 3: a second drill, a second outcome
 
-If drills carry into games, the pattern should repeat elsewhere. We fixed a second feature in advance: the tracked speed 1.0 s after the start of the 40-yard dash (v10). This is not the stopwatch 10-yard split. **Figure 6** shows why the difference matters. Two players with the same split can reach very different speeds in the first second. Across positions, v10 tracks game burst (cornerbacks ρ +0.41, defensive tackles +0.44) and adds to the split (+0.37 and +0.32 beyond it).
+If drills carry into games, the pattern should repeat elsewhere. We fixed a second feature in advance: the tracked speed 1.0 s after the start of the 40-yard dash (v10). This is not the stopwatch 10-yard split. **Figure 6** shows why the difference matters. Players with the same split can differ widely in the first second. Across positions, v10 tracks game burst (cornerbacks ρ +0.41, defensive tackles +0.44) and adds to the split (+0.37 and +0.32 beyond it).
 
 For interior rushers we link v10 to pressure. The sample is 41 DT/NT rookies on 10,600 pass-rush snaps, and the outcome is a pressure on the snap (a hurry, a sack or a recorded time to pressure). In the pre-registered model, a logistic GEE clustered by player with position, the stopwatch and draft-slot base and z(v10), the coefficient is +0.146 per SD, an odds ratio of 1.16 [1.03, 1.30] (coefficient interval [+0.026, +0.265]), p=0.017. It holds with the full base (+0.154), with situation controls (+0.157) and as a mixed model with a player intercept (+0.145).
 
@@ -44,11 +44,13 @@ For interior rushers we link v10 to pressure. The sample is 41 DT/NT rookies on 
 
 We report the weaker side as it is. Resampling whole players gives 92% positive, with an interval of [−0.04, +0.30]. For all defensive linemen the effect is +0.075 (p=0.13), so this is a defensive-tackle result. The 2025 class runs the other way (−0.21 [−0.51, +0.10], 14 players). That class has no nose tackles, half the rush snaps and a narrow v10 range, and removing one player (Warren Brinson) moves it to +0.00. A random group of 14 players is that low 3.2% of the time, and the difference between years is not significant (Wald p=0.14). We therefore report the pooled estimate.
 
-## Result 4: does it hold for the next class?
+## Result 4: what carries over, and does it hold for the next class?
 
-All of the above was found on the same three classes. To test it as a team would use it, we fitted only on the 2023–24 draft classes and predicted the 2025 class, whose players the fit never saw. The seven drill-to-game pairs (one per position, fixed in advance) and the pass rule were written into the script before it ran: a pooled rank correlation of at least 0.2 with an interval above zero.
+First, which drills carry over at all? **Figure 8** maps every tracked drill trait against every game trait in seven position groups: 112 pairs, one per position fixed in advance. Ten survive a Benjamini–Hochberg false discovery rate of 10%. One, a WR acceleration pair at −0.31, falls to −0.01 with ranks inside each draft class: a shift between classes, not players. The other nine are positive and all start in the 40-yard dash; the all-drill composites carry nothing. The fixed pairs fail for safeties (+0.03), edge rushers (+0.02) and the offensive line (−0.05), though edge rushers' first second predicts their game top speed (+0.47).
 
-It passes. Pooled over the 103 rookies of 2025, the model with the drill, the stopwatch and weight ranks game ability at ρ +0.44 [+0.28, +0.58]; fits on shuffled targets give +0.00 (mean of 200 shuffles per position, range −0.02 to +0.01). **Figure 8** also shows the honest limit. A model with only the stopwatch and weight does as well (+0.43), so the gain over the stopwatch is +0.00 [−0.09, +0.09] in the new class. The in-sample margins over the stopwatch did not carry forward as a group. Two positions remain candidates, both with wide intervals: cornerbacks on their fixed pair (v10, +0.24 [−0.38, +0.88], 13 players) and edge rushers on a secondary pair from the in-sample map (v10 to game top speed, +0.29 [−0.02, +0.67], 14 players; on their fixed pair the gain is +0.06).
+All of the above was found on the same three classes. To test it as a team would use it, we fitted only on the 2023–24 draft classes and predicted the 2025 class, whose players the fit never saw. The seven fixed pairs and the pass rule were written into the script before it ran: a pooled rank correlation of at least 0.2 with an interval above zero.
+
+It passes. Pooled over the 103 rookies of 2025, the model with the drill, the stopwatch and weight ranks game ability at ρ +0.44 [+0.28, +0.58]; fits on shuffled targets give +0.00 (mean of 200 shuffles per position, range −0.02 to +0.01). **Figure 9** shows the honest limit. A model with only the stopwatch and weight does as well (+0.43), so the gain over the stopwatch is +0.00 [−0.09, +0.09] in the new class. Two positions remain candidates, both with wide intervals: cornerbacks on their fixed pair (v10, +0.24 [−0.38, +0.88], 13 players) and edge rushers on a secondary pair from the map (v10 to game top speed, +0.29 [−0.02, +0.67], 14 players; on their fixed pair the gain is +0.06).
 
 We therefore make two separate claims. The tracked drill predicts the same ability in the next class. Its edge over the stopwatch is real inside the 2023–25 sample (Results 1–3) but not yet confirmed on a new class.
 
@@ -64,20 +66,20 @@ Opponents are not tracked, so get-off measures the player's own first movement, 
 
 - **Draft board.** Use tracked hoop time as a get-off prior for defensive linemen with no college tracking. It adds out-of-sample R² that the stopwatch drills and draft slot do not have.
 - **In season.** Compare a rookie's observed get-off with the expectation from his drill. A gap that persists inside the same situations points to technique or assignment, not athleticism.
+- **Which drill to trust.** Trust the tracked 40 as a game-speed prior for receivers, corners, edge rushers and tackles, not composite, safety or offensive-line drill scores (Figure 8).
 - **Interior rushers.** For defensive tackles, the tracked first second of the 40, not the split, is a pressure prior: the top third pressures 1.35 times as often as the bottom third.
 
 ## Figures
 
-Every figure states its claim in the title; the subtitle gives the players, the method and the interval.
-
-1. Rookies who run the hoop faster get off the ball faster, and the stopwatch drills miss it. Hoop time against shrunken get-off by draft class (n=106), and out-of-sample R² of the stopwatch base, the hoop alone and both, with the gain and its interval. (`figs/fig1_hoop_getoff.png`)
-2. The hoop rewards keeping speed through the bend. Tracked paths and speed traces of the three fastest (all edge) and three slowest (all DT) of 109 DL rookies, with the shared 4.0–5.5 s window shaded. (`figs/fig2_hoop_paths.png`)
+1. Rookies who run the hoop faster get off the ball faster, and the stopwatch drills miss it. Hoop time against shrunken get-off (n=106), and out-of-sample R² with and without the hoop. (`figs/fig1_hoop_getoff.png`)
+2. The hoop rewards keeping speed through the bend. Paths and speed traces of the three fastest and three slowest of 109 DL rookies. (`figs/fig2_hoop_paths.png`)
 3. Shrinkage only bites below about 30 plays. Raw and shrunken get-off against plays for 115 players. (`figs/fig3_getoff_shrink.png`)
-4. Faster through the hoop, quicker off the ball, inside every situation. Within-situation and per-class rank correlations with 95% intervals. (`figs/fig4_within_forest.png`)
+4. Faster through the hoop, quicker off the ball, inside every situation. Rank correlations by situation and class, with 95% intervals. (`figs/fig4_within_forest.png`)
 5. The same slope on every kind of play. Hoop time against get-off in each of the five situations. (`figs/fig5_within_multiples.png`)
 6. Same 10-yard split, different first second, and the first second shows up in games. Two matched pairs (CB, DT) and drill against game speed at 1.0 s. (`figs/fig6_forty_curve.png`)
 7. Interior rushers with a faster first second in the 40 pressure more often. Pressure rate by third of v10 with player-bootstrap intervals, and each rookie's shrunken rate. (`figs/fig7_dt_pressure_tercile.png`)
-8. The drill predicts the next class, but not yet beyond the stopwatch. 2025 rookies scored by a fit on 2023–24, per position and pooled, with and without the drill. (`figs/fig8_forward_check.png`)
+8. What carries into games is 40-yard speed. All 112 drill-to-game pairs, fixed pairs boxed, survivors marked. (`figs/fig8_translation_map.png`)
+9. The drill predicts the next class, but not yet beyond the stopwatch. 2025 rookies scored by a fit on 2023–24, with and without the drill. (`figs/fig9_forward_check.png`)
 
 ## Code
 
