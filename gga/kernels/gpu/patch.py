@@ -30,12 +30,21 @@ Ours:
      keys and the held ones, the reply gets that open hold appended: the one-shot runs, then the held keys go on
      until the next reply replaces the program (the commit time is unchanged: an open hold is not committed). At
      most FL_MAX_CHAIN fills in a row. Any exception, or the flag off, leaves the reply exactly as the model wrote it.
-usage: python -I patch.py [--locate] [--fast] public.ipynb main.ipynb
+  5. (flag --early, start-up only, no agent change) the server came up at 361-388 s in three runs and 673-743 s in
+     three others (v5, v6, v10gpu-a) with the same code: SGLang's load_weight (265-292 s against 575-643 s) is bound by
+     reading the 185.4 GB of weights (model 181.2 GB: 72 GB w4a16 shards + 102 GB BF16 PLE + 5 GB extra; drafter
+     4.2 GB) from /kaggle/input at 620-700 MB/s or 280-315 MB/s, and the weight precache that sets that pace started
+     only at 52-61 s, after the wheel precache and the 26-28 s SGLang tar extraction. With --early the weight precache
+     thread starts first (about 45 s sooner, the same 3 threads), and a monitor prints every 30 s until the server is
+     healthy: the notebook time, MemTotal/MemAvailable/Cached and the bytes read so far by the notebook and by SGLang,
+     so the next run tells whether more precache threads would be safe (enough RAM to read ahead) or not.
+usage: python -I patch.py [--locate] [--fast] [--early] public.ipynb main.ipynb
 """
 import json, os, sys
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 LOCATE = "--locate" in sys.argv[1:]
 FAST = "--fast" in sys.argv[1:]
+EARLY = "--early" in sys.argv[1:]
 nb = json.load(open(args[0], encoding="utf-8"))
 REPL = [
     # 1. coach ACT (v5gpu)
@@ -210,10 +219,52 @@ FAST_REPL = [
      "        except Exception:\n"
      "            self.fl_keys, self.fl_chain, self._fl_filled = None, 0, False\n"),
 ]
+EARLY_REPL = [
+    # 5. start-up: weight precache first, and a start-up monitor (no agent change)
+    ("    precache(str(WHEELHOUSE_DIR))   # wheels first (the install reads them), weights stream in meanwhile\n"
+     "    FLASH_ARGS, FLASH_ENV = _prepare_flashnext(str(FLASH_MODEL_DIR), str(FLASH_DRAFT_DIR or \"\"), str(WHEELHOUSE_DIR))\n"
+     "    threading.Thread(target=precache, args=(str(FLASH_MODEL_DIR), str(FLASH_DRAFT_DIR or FLASH_MODEL_DIR)),\n"
+     "                     kwargs={\"threads\": 3}, daemon=True).start()\n",
+     "    # [ours] --early: the weights stream in from the start (they set the server's ready time), then the wheels\n"
+     "    threading.Thread(target=precache, args=(str(FLASH_MODEL_DIR), str(FLASH_DRAFT_DIR or FLASH_MODEL_DIR)),\n"
+     "                     kwargs={\"threads\": 3}, daemon=True).start()\n"
+     "    def _startup_monitor():   # [ours] memory and bytes read every 30 s until the server is healthy (15 min at most)\n"
+     "        def _io(pid):\n"
+     "            try:\n"
+     "                return dict(l.split(': ') for l in open(f'/proc/{pid}/io').read().split('\\n') if ': ' in l)\n"
+     "            except Exception:\n"
+     "                return {}\n"
+     "        while time.time() - NOTEBOOK_START_TIME < 900:\n"
+     "            try:\n"
+     "                mem = {l.split(':')[0]: int(l.split()[1]) / 1e6 for l in open('/proc/meminfo') if l.split()[1:2]}\n"
+     "                me = _io('self')\n"
+     "                sg = {}   # SGLang and its workers: the processes of its session (start_new_session=True)\n"
+     "                for d in os.listdir('/proc') if FLASH_PROC is not None else ():\n"
+     "                    try:\n"
+     "                        if d.isdigit() and int(open(f'/proc/{d}/stat').read().rsplit(')', 1)[1].split()[3]) == FLASH_PROC.pid:\n"
+     "                            for k, v in _io(d).items():\n"
+     "                                sg[k] = int(sg.get(k, 0)) + int(v)\n"
+     "                    except Exception:\n"
+     "                        pass\n"
+     "                print(f\"[startup] {time.time() - NOTEBOOK_START_TIME:.0f}s mem total {mem.get('MemTotal', 0):.0f} GB, \"\n"
+     "                      f\"available {mem.get('MemAvailable', 0):.0f}, cached {mem.get('Cached', 0):.0f}; read: notebook \"\n"
+     "                      f\"{int(me.get('rchar', 0)) / 1e9:.1f} GB, sglang {int(sg.get('rchar', 0)) / 1e9:.1f} GB \"\n"
+     "                      f\"(disk {int(sg.get('read_bytes', 0)) / 1e9:.1f})\", flush=True)\n"
+     "                if FLASH_PROC is not None and _flash_healthy():\n"
+     "                    return\n"
+     "            except Exception as e:\n"
+     "                print('[startup] monitor', repr(e), flush=True)\n"
+     "            time.sleep(30)\n"
+     "    threading.Thread(target=_startup_monitor, daemon=True).start()\n"
+     "    precache(str(WHEELHOUSE_DIR))   # wheels (the install reads them)\n"
+     "    FLASH_ARGS, FLASH_ENV = _prepare_flashnext(str(FLASH_MODEL_DIR), str(FLASH_DRAFT_DIR or \"\"), str(WHEELHOUSE_DIR))\n"),
+]
 if LOCATE:
     REPL += LOC_REPL
 if FAST:
     REPL += FAST_REPL
+if EARLY:
+    REPL += EARLY_REPL
 cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
 src = ["".join(c["source"]) if isinstance(c["source"], list) else c["source"] for c in cells]
 for old, new in REPL:
@@ -229,6 +280,8 @@ nb["cells"].insert(0, {"cell_type": "markdown", "metadata": {}, "source":
     + ("; at the start of a game and after a reload, a short random key probe finds the controlled character and "
        "the actor is told where it is and what each key does (idea: alexchilton)" if LOCATE else "")
     + ("; the fast layer: a one-shot reply (tap, click) after an open movement hold keeps the held keys going "
-       "through the next think instead of stopping (idea #15, ours)." if FAST else ".")})
+       "through the next think instead of stopping (idea #15, ours)" if FAST else "")
+    + ("; start-up: the weight precache starts first and a monitor logs memory and bytes read (ours)" if EARLY else "")
+    + "."})
 json.dump(nb, open(args[1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("patched", len(REPL), "places")
