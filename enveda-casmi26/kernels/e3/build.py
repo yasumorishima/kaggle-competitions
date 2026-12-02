@@ -126,7 +126,7 @@ aep = _arg("aep", 0.2, float)
 aer1 = _arg("aer1", 0.0, float)      # ours (11-08): ae v1 pick to rank 1 when p >= aer1 and the molecule's own library match < aer1lib (0 = off)
 aer1lib = _arg("aer1lib", 0.7, float)
 nlc = _arg("nlc", 0, int)   # 12-01: adityaraj0612's NLC neutral-loss consistency cell (casmi26 exp356 0511 npx038 nlc icegl, pub_nlc.py, unchanged: ranks 2-25 only, NLC_RANK1 False) just before the virtual tier cell
-fc = _arg("fc", 0, int)     # 12-03: kozykappa 0516(e) order: dennis6886's bounded shortlist reranker in formula_consensus mode (pub_cc.py with the mode line changed, as in 0516(e) cell 29: mass + top-10 formula consensus + documentation; a rank 2-4 challenger may take rank 1) placed BEFORE the fw cell, our fail-closed wrapper
+fc = _arg("fc", 0, int)     # 12-03 (12-02: also k514 / x355 before their native fw cell, and c511 / j523 with fw=1): kozykappa 0516(e) order: dennis6886's bounded shortlist reranker in formula_consensus mode (pub_cc.py with the mode line changed, as in 0516(e) cell 29: mass + top-10 formula consensus + documentation; a rank 2-4 challenger may take rank 1) placed BEFORE the fw cell, our fail-closed wrapper
 cc = _arg("cc", 0, int)     # 12-02: dennis6886's corroborated-challenger shortlist reranker (CASMI26 Parent Spectrum Reranking v7, pub_cc.py, unchanged: a same-formula rank-2/3 challenger takes rank 1 only on corroborated citation + natural-origin evidence) after the fw cell, before our cleanup cell
 fw = _arg("fw", 0, int)     # 12-02: kozykappa's forward MS/MS isomer fusion v2 cell (CASMI26 0.514 exp355 ICE+GL Guarded H1N1 v12, pub_icegl2.py, unchanged: ICEBERG + GLACIER re-rank of same-formula isomer groups inside the final top 25) after the virtual tier, before our cleanup cell
 agree = _arg("agree", 0, int)   # 12-02, ours (kaggle-notes #21): VT x analog agreement bonus cell (ours_agree.py + ours_agwin.py, model eval/ae/agree_model.txt) right after the virtual tier cell; re-orders the VT candidates only
@@ -1783,14 +1783,22 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
         assert outer in ("r511", "e102", "s520", "m515", "c511", "v518", "i512") and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
         _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "pub_neighbour.py"), encoding="utf-8").read()))
     if fc:   # 12-03: public bounded shortlist reranker, formula_consensus mode, before the fw cell (0516(e) order: overlay then ICE+GL)
-        assert fw and not cc and outer == "i512" and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
+        assert not cc and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
+        if outer in ("k514", "x355"):   # 12-03: these outers carry the fw cell natively (k514: v2 = pub_icegl2.py; x355: v1) -> fc goes right before it
+            assert not fw, "k514 / x355 already end with the forward-model isomer fusion cell"
+            _ifw = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== Forward MS/MS Isomer Fusion")]
+            assert len(_ifw) == 1, _ifw
+            _fcpos = _ifw[0]
+        else:   # i512 / c511 / j523: fc before the fw cell that build.py appends next
+            assert fw and outer in ("i512", "c511", "j523"), outer
+            _fcpos = len(_oc) - 1
         _fcs = open(os.path.join(HERE, "pub_cc.py"), encoding="utf-8").read()
         _ccl = "print(apply_overlay('corroborated_challenger', Path('/kaggle/working/submission.csv'), Path(COMP), Path('/kaggle/input')))"
         assert _fcs.count(_ccl) == 1
         _fcl = _ccl.replace("corroborated_challenger", "formula_consensus")
         _fcs = _fcs.replace(_ccl, "try:   # ours: fail closed (the cell writes submission.csv only after its own checks; any error keeps the file as it is)\n"
                             "    " + _fcl + "\nexcept Exception as _fc_e:\n    print('FC FAILED -> submission as is', repr(_fc_e), flush=True)")
-        _oc.insert(len(_oc) - 1, code_cell(_fcs))
+        _oc.insert(_fcpos, code_cell(_fcs))
     if fw:   # 12-02: public forward-model isomer fusion v2 (reads submission.csv, permutes only within same-formula groups of the top 25) as the last ranking step, before our scratch cleanup
         assert outer in ("i512", "j523", "c511") and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
         _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "pub_icegl2.py"), encoding="utf-8").read()))
