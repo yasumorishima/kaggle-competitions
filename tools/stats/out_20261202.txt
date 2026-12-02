@@ -1,0 +1,227 @@
+ENVEDA  rows 101 (scored submissions on a public base + anchors)  columns 73  dof 28
+  residual SD 0.0025 = 0.32 molecules  (non-additivity + rounding; below this an effect is noise)
+  column           coef      se      t    mol  n
+  base:E006      0.4409
+  base:a451      0.4515
+  base:a488      0.4882
+  base:c511      0.5115
+  base:e102      0.5107
+  base:f465      0.4649
+  base:g482      0.4817
+  base:g505      0.5051
+  base:g525      0.5042
+  base:i512      0.5122
+  base:j523      0.5092
+  base:k505      0.5051
+  base:m479      0.4784
+  base:m480      0.4802
+  base:m515      0.5092
+  base:p477      0.4773
+  base:r511      0.5104
+  base:s520      0.5032
+  base:v15       0.4562
+  base:v22       0.4594
+  base:v518      0.4912
+  cpu           -0.0094  0.0018  -5.24  -1.23  26
+  dnslot        +0.0191  0.0036  +5.34  +2.49  1
+  dnlib         +0.0091  0.0036  +2.55  +1.19  1
+  bx            +0.0046  0.0036  +1.27  +0.60  1
+  fc            +0.0030  0.0033  +0.91  +0.39  2
+  nl            +0.0029  0.0033  +0.86  +0.37  9
+  nn            +0.0019  0.0028  +0.69  +0.25  1
+  fpnpc         +0.0019  0.0028  +0.69  +0.25  2
+  fp2           +0.0019  0.0033  +0.56  +0.24  1
+  n1b           +0.0012  0.0029  +0.43  +0.16  1
+  fw            +0.0010  0.0043  +0.23  +0.13  5
+  lfrag         +0.0004  0.0018  +0.25  +0.06  68
+  ionb          +0.0000  0.0035  +0.00  +0.00  1
+  ib126         +0.0000  0.0035  +0.00  +0.00  1
+  ag            +0.0000  0.0025  +0.00  +0.00  3
+  nlc           -0.0000  0.0035  -0.00  -0.00  1
+  nbr           -0.0000  0.0035  -0.00  -0.00  2
+  decoy         -0.0002  0.0032  -0.07  -0.03  2
+  pi            -0.0003  0.0021  -0.13  -0.04  2
+  fg            -0.0003  0.0027  -0.11  -0.04  15
+  ae            -0.0003  0.0026  -0.11  -0.04  2
+  ownco         -0.0003  0.0018  -0.16  -0.04  58
+  np            -0.0003  0.0021  -0.16  -0.04  31
+  aev           -0.0005  0.0036  -0.15  -0.07  1
+  cg            -0.0007  0.0020  -0.33  -0.09  3
+  pcvote        -0.0008  0.0021  -0.36  -0.10  4
+  pclcap        -0.0009  0.0036  -0.24  -0.11  1
+  c1r           -0.0010  0.0031  -0.33  -0.13  2
+  gg            -0.0013  0.0026  -0.49  -0.16  2
+  fi            -0.0020  0.0031  -0.63  -0.26  1
+  ownpcnp       -0.0020  0.0016  -1.27  -0.26  4
+  arb           -0.0021  0.0042  -0.51  -0.28  1
+  icepar        -0.0023  0.0019  -1.23  -0.30  5
+  bf            -0.0027  0.0023  -1.19  -0.36  2
+  fgwide        -0.0041  0.0033  -1.24  -0.54  1
+  tx            -0.0060  0.0035  -1.70  -0.78  1
+  icew          -0.0068  0.0024  -2.86  -0.89  2
+  n1neg         -0.0071  0.0018  -3.96  -0.92  3
+  ownpc         -0.0075  0.0023  -3.28  -0.98  3
+  dn            -0.0076  0.0028  -2.70  -0.99  2
+  npprior       -0.0080  0.0035  -2.26  -1.04  1
+  cc            -0.0080  0.0033  -2.42  -1.04  2
+  pcguard       -0.0085  0.0037  -2.29  -1.10  1
+  txb           -0.0090  0.0035  -2.55  -1.17  1
+  fpneng        -0.0090  0.0035  -2.55  -1.17  1
+  ion           -0.0100  0.0035  -2.83  -1.30  1
+  latecut       -0.0108  0.0021  -5.07  -1.40  2
+  mmp           -0.0113  0.0027  -4.25  -1.47  2
+  bt            -0.0160  0.0018  -8.85  -2.08  3
+  pcl           -0.0228  0.0024  -9.55  -2.97  5
+  rk            -0.0456  0.0022 -20.97  -5.93  2
+  pcfix         -0.0538  0.0021 -25.32  -6.99  3
+
+  category inject   parts 11  precision-weighted mean -0.0113 (-1.46 mol)  spread of true effects sd 0.0146
+    shrunken: ownco -0.0005  pi -0.0005  ownpcnp -0.0021  fi -0.0024  n1neg -0.0071  ownpc -0.0076  dn -0.0078  mmp -0.0113  bt -0.0159  pcl -0.0225  pcfix -0.0529
+
+  category rescore  parts 24  precision-weighted mean -0.0042 (-0.55 mol)  spread of true effects sd 0.0103
+    shrunken: dnslot +0.0166  dnlib +0.0077  nl +0.0022  nn +0.0015  fpnpc +0.0015  fp2 +0.0013  lfrag +0.0003  ionb -0.0004  ae -0.0005  fg -0.0005  decoy -0.0006  pcvote -0.0009  aev -0.0009  pclcap -0.0012  c1r -0.0013  gg -0.0014  arb -0.0024  bf -0.0028  fgwide -0.0041  pcguard -0.0080  fpneng -0.0085  ion -0.0094  latecut -0.0105  rk -0.0438
+
+  category prior    parts  4  precision-weighted mean -0.0041 (-0.54 mol)  spread of true effects sd 0.0009
+    shrunken: np -0.0036  tx -0.0042  npprior -0.0044  txb -0.0044
+
+  exact pairs (same base and device, part sets differ by one part):  delta = with - without
+  decoy     mean +0.0030 (+0.4 mol)  n 1  +0.003 [e3fg05dnl05c-1 vs e3fg05nl05c-1]
+  fc        mean +0.0030 (+0.4 mol)  n 1  +0.003 [e3i512fwfcag-1 vs e3i512fwag-1]
+  nl        mean +0.0020 (+0.3 mol)  n 1  +0.002 [e3fg05nl05c-1 vs e3fg05c-1]
+  n1b       mean +0.0020 (+0.3 mol)  n 2  +0.002 [e3v22icnb-1 vs e3v22icp-1]  +0.002 [e3v22icnb-1 vs e3v22icn-1]
+  fp2       mean +0.0010 (+0.1 mol)  n 1  +0.001 [e3fg05fp05c-1 vs e3fg05c-1]
+  lfrag     mean +0.0010 (+0.1 mol)  n 2  +0.000 [e3a451lf-1 vs anchor:a451]  +0.002 [e3a451lfbf-1 vs e3a451bf03-1]
+  ionb      mean +0.0000 (+0.0 mol)  n 1  +0.000 [e3fg05nlib05c-1 vs e3fg05nl05c-1]
+  ib126     mean +0.0000 (+0.0 mol)  n 1  +0.000 [e3fg05nl05ib126c-1 vs e3fg05nl05c-1]
+  pcvote    mean +0.0000 (+0.0 mol)  n 2  +0.000 [e3pcfv-1 vs e3pcf-1]  +0.000 [e3pcv-1 vs anchor:a451]
+  gg        mean +0.0000 (+0.0 mol)  n 1  +0.000 [e3v15gglf-1 vs e3v15lf-1]
+  nn        mean +0.0000 (+0.0 mol)  n 1  +0.000 [e3f465nn-1 vs e3f465oc-1]
+  fpnpc     mean +0.0000 (+0.0 mol)  n 1  +0.000 [e3f465fp-1 vs e3f465oc-1]
+  np        mean +0.0000 (+0.0 mol)  n 1  +0.000 [e3m479np-1 vs e3m479oc-1]
+  ae        mean +0.0000 (+0.0 mol)  n 1  +0.000 [e3m480ae-1 vs e3m480np-1]
+  nbr       mean +0.0000 (+0.0 mol)  n 1  +0.000 [e3i512nb-1 vs e3i512-1]
+  nlc       mean +0.0000 (+0.0 mol)  n 1  +0.000 [e3i512nn-1 vs e3i512nb-1]
+  ag        mean +0.0000 (+0.0 mol)  n 2  +0.000 [e3i512fwccag-1 vs e3i512fwcc-1]  +0.000 [e3i512fwfcag-1 vs e3i512fwfc-1]
+  cg        mean -0.0007 (-0.1 mol)  n 3  -0.002 [e3r511cg-1 vs e3r511-2]  +0.000 [e3e102cg-1 vs e3e102-2]  +0.000 [e3c511cg-1 vs e3c511-1]
+  fi        mean -0.0010 (-0.1 mol)  n 1  -0.001 [e3a451lffi-1 vs e3a451lf-1]
+  ownco     mean -0.0010 (-0.1 mol)  n 2  +0.002 [e3v15oc-1 vs e3v15lf-1]  -0.004 [e3v15ocp-1 vs e3v15op-1]
+  c1r       mean -0.0010 (-0.1 mol)  n 1  -0.001 [e3m480c1r-1 vs e3m480np-1]
+  pi        mean -0.0015 (-0.2 mol)  n 2  -0.002 [e3f465pi-1 vs e3f465oc-1]  -0.001 [e3p477pi-1 vs e3p477oc-2]
+  fg        mean -0.0020 (-0.3 mol)  n 1  -0.002 [e3m100fg05c-1 vs e3mmp100c-3]
+  bf        mean -0.0020 (-0.3 mol)  n 2  -0.003 [e3a451bf03-1 vs anchor:a451]  -0.001 [e3a451lfbf-1 vs e3a451lf-1]
+  icepar    mean -0.0023 (-0.3 mol)  n 3  -0.002 [e3v22icp-1 vs e3v22oc-1]  -0.002 [e3v22icn-1 vs e3v22oc-1]  -0.003 [e3v22icnpn-1 vs e3v22pnoc-1]
+  ownpcnp   mean -0.0027 (-0.4 mol)  n 4  -0.001 [e3v22pnoc-1 vs e3v22oc-1]  -0.002 [e3v22icnpn-1 vs e3v22icp-1]  -0.002 [e3v22icnpn-1 vs e3v22icn-1]  -0.006 [e3f465pn-1 vs e3f465oc-1]
+  fgwide    mean -0.0050 (-0.7 mol)  n 1  -0.005 [e3fgice05c-1 vs e3fg05c-1]
+  tx        mean -0.0060 (-0.8 mol)  n 1  -0.006 [e3fg05nl05tx05c-1 vs e3fg05nl05c-1]
+  ownpc     mean -0.0070 (-0.9 mol)  n 2  -0.004 [e3v15op-1 vs e3v15lf-1]  -0.010 [e3v15ocp-1 vs e3v15oc-1]
+  icew      mean -0.0070 (-0.9 mol)  n 2  -0.008 [e3r511iw-1 vs e3r511-2]  -0.006 [e3e102iw-1 vs e3e102-2]
+  npprior   mean -0.0080 (-1.0 mol)  n 1  -0.008 [e3fg05nl05np05c-2 vs e3fg05nl05c-1]
+  cc        mean -0.0080 (-1.0 mol)  n 1  -0.008 [e3i512fwccag-1 vs e3i512fwag-1]
+  dn        mean -0.0085 (-1.1 mol)  n 2  -0.008 [e3fg05dn20c-1 vs e3fg05c-1]  -0.009 [e3fg05dt20c-1 vs e3fg05c-1]
+  txb       mean -0.0090 (-1.2 mol)  n 1  -0.009 [e3fg05nl05txb05c-1 vs e3fg05nl05c-1]
+  n1neg     mean -0.0090 (-1.2 mol)  n 2  -0.011 [e3v22ngoc-1 vs e3v22oc-1]  -0.007 [e3f465ng-1 vs e3f465oc-1]
+  fpneng    mean -0.0090 (-1.2 mol)  n 1  -0.009 [e3f465fe-1 vs e3f465fp-1]
+  ion       mean -0.0100 (-1.3 mol)  n 1  -0.010 [e3fg05nli05c-1 vs e3fg05nl05c-1]
+  latecut   mean -0.0110 (-1.4 mol)  n 2  -0.013 [e3pcl-1 vs e3pcfv-1]  -0.009 [e3lc-1 vs anchor:a451]
+  mmp       mean -0.0130 (-1.7 mol)  n 1  -0.013 [e3m100fg05c-1 vs e3fg05c-1]
+  bt        mean -0.0200 (-2.6 mol)  n 1  -0.020 [e3f465bt-1 vs e3f465oc-1]
+  pcl       mean -0.0220 (-2.9 mol)  n 1  -0.022 [e3v15all-1 vs e3v15gglf-1]
+  rk        mean -0.0475 (-6.2 mol)  n 2  -0.052 [e3f465rk-1 vs e3f465oc-1]  -0.043 [e3f465rm-1 vs e3f465oc-1]
+  pcfix     mean -0.0530 (-6.9 mol)  n 2  -0.053 [e3pcfv-1 vs e3pcv-1]  -0.053 [e3pcf-1 vs anchor:a451]
+
+GEMMA  (public about 58 tasks; 1 task = 0.017)
+  g4v1-1     cfg(min,calls,think,temp,guard) None  -> ERROR
+  g4v2-1     cfg(min,calls,think,temp,guard) (4, 50, 0, 0.2, 0)  -> 0.03
+  g4v3-1     cfg(min,calls,think,temp,guard) (4, 50, 0, 0.2, 0)  -> 0.05
+  g4v4-1     cfg(min,calls,think,temp,guard) (8, 100, 4096, 0.2, 0)  -> 0.03
+  g4v5-1     cfg(min,calls,think,temp,guard) (5, 80, 0, 0.2, 0)  -> 0.06
+  g4v6-1     cfg(min,calls,think,temp,guard) (5, 80, 0, 0.2, 0)  -> 0.08
+  g4v7-1     cfg(min,calls,think,temp,guard) (5, 80, 0, 0.2, 0)  -> 0.08
+  g4v7-2     cfg(min,calls,think,temp,guard) (5, 80, 0, 0.2, 0)  -> 0.08
+  g4v12-1    cfg(min,calls,think,temp,guard) (5, 80, 0, 0.2, 0)  -> 0.08
+  g4v13-1b   cfg(min,calls,think,temp,guard) (5, 60, 2048, 0.2, 0)  -> 0.10
+  g4v14-1    cfg(min,calls,think,temp,guard) (5, 60, 2048, 0.2, 0)  -> 0.10
+  g4v15-1    cfg(min,calls,think,temp,guard) (8, 28, 4096, 0.2, 0)  -> OVERTIME
+  g4v16-1    cfg(min,calls,think,temp,guard) (7, 28, 4096, 0.2, 1)  -> OVERTIME
+  g4v17-1    cfg(min,calls,think,temp,guard) (5, 28, 4096, 0.2, 1)  -> 0.13
+  g4v18-1    cfg(min,calls,think,temp,guard) (8, 28, 4096, 0.2, 1)  -> 0.15
+  g4v19-1    cfg(min,calls,think,temp,guard) (8, 28, 4096, 0.2, 1)  -> 0.15
+  g4v20-1    cfg(min,calls,think,temp,guard) (8, 28, 4096, 0.2, 1)  -> OVERTIME
+  g4v21-1    cfg(min,calls,think,temp,guard) (8, 28, 4096, 0.2, 1)  -> ERROR
+  g4v21-3    cfg(min,calls,think,temp,guard) (8, 28, 4096, 0.2, 1)  -> 0.18
+  g4v22-1    cfg(min,calls,think,temp,guard) (8, 28, 4096, 0.2, 1)  -> 0.13
+  g4v23-1    cfg(min,calls,think,temp,guard) (8, 28, 4096, 0.2, 1)  -> OVERTIME
+  g4v24p-1   cfg(min,calls,think,temp,guard) (8, 28, 4096, 0.2, 1)  -> OVERTIME
+  g4v25-1    cfg(min,calls,think,temp,guard) (8, 28, 1024, 0.2, 1)  -> 0.15
+  g4v26-1    cfg(min,calls,think,temp,guard) (7, 20, 6144, 0.2, 1)  -> 0.13
+  g4v27-1    cfg(min,calls,think,temp,guard) (8, 28, 4096, 1.0, 0)  -> OVERTIME
+  g4v28-1    cfg(min,calls,think,temp,guard) (7, 28, 4096, 1.0, 1)  -> 0.01
+  g4v29-1    cfg(min,calls,think,temp,guard) (6, 28, 4096, 1.0, 1)  -> 0.13
+  g4v30-1    cfg(min,calls,think,temp,guard) (6, 28, 4096, 1.0, 1)  -> 0.15
+  g4v31-1    cfg(min,calls,think,temp,guard) (8, 28, 4096, 0.2, 0)  -> 0.20
+  g4v32p-1   cfg(min,calls,think,temp,guard) (6, 28, 4096, 0.2, 0)  -> 0.12
+  g4v33-1    cfg(min,calls,think,temp,guard) (8, 40, 4096, 0.2, 0)  -> 0.15
+  g4v34-1    cfg(min,calls,think,temp,guard) (8, 28, 4096, 0.2, 0)  -> 0.15
+  g4v35-1    cfg(min,calls,think,temp,guard) (8, 28, 4096, 0.2, 0)  -> 0.12
+  g4v36-1    cfg(min,calls,think,temp,guard) (8, 28, 4096, 0.2, 0)  -> 0.18
+  minutes/task    4: done 2 / over 0  5: done 8 / over 0  6: done 3 / over 0  7: done 2 / over 1  8: done 11 / over 5
+  temperature     0.2: done 23 / over 5  1.0: done 3 / over 1
+  own time guard  0: done 16 / over 2  1: done 10 / over 4
+  completed runs 26: mean 0.112  SD 0.050  binomial SD of one run at p=0.11, 58 tasks: 0.041
+  4 min/task: finish rate 1.00 (2/2)  mean score when finished 0.040  expected score (finish rate x score) 0.040
+  5 min/task: finish rate 1.00 (8/8)  mean score when finished 0.089  expected score (finish rate x score) 0.089
+  6 min/task: finish rate 1.00 (3/3)  mean score when finished 0.133  expected score (finish rate x score) 0.133
+  7 min/task: finish rate 0.67 (2/3)  mean score when finished 0.070  expected score (finish rate x score) 0.047
+  8 min/task: finish rate 0.69 (11/16)  mean score when finished 0.145  expected score (finish rate x score) 0.099
+  last 8 completed (same 28-call family): mean 0.150  SD 0.028 = 1.6 tasks
+
+GGA  (public board 16 games, 4 of them sample games played by scripted solvers and absent from the private board; one game = 0.0625 of the board)
+  v2cpu   ('own', 'cpu')     menu                     -> 0.046
+  v4cpu   ('own', 'cpu')     menu,retry,salient       -> 0.041
+  v5gpu   ('oz10', 'gpu')    coachact                 -> 0.37
+  v6gpu   ('oz10', 'gpu')    coachact,px640           -> 0.326
+  v7gpu   ('oz1128', 'gpu')  px1280                   -> 0.316
+  v8gpu   ('oz10', 'gpu')    coachact,reload          -> 0.325
+  v9gpu   ?                                           -> 0.327
+  v10gpu  ?                                           -> 0.35
+
+  1) SD of one board read (same code, resubmitted)
+     outside reruns  0.326 stack (start step + QwenFN + coach + solvers)  [0.326 0.328 0.322]  SD 0.0031
+     outside reruns  Gemma 4 31B + start step                             [0.138 0.142]  SD 0.0028
+     pooled outside-rerun SD 0.0030 (dof 3)
+     board 1080 teams; the public-stack cluster 0.30-0.40 holds 492 teams
+     teams with ONE submission in the cluster: n 115  mean 0.3245  SD 0.0091  (upper bound: also mixes stack versions 0.326 / 0.339 / 0.350 / 0.360)
+     teams with 2-2 subs: n  73  mean 0.3264  lift over one-sub +0.0019; best of 2 normals = 0.57 SD -> implied SD <= 0.0033
+     teams with 3-4 subs: n  69  mean 0.3292  lift over one-sub +0.0046; best of 3 normals = 0.85 SD -> implied SD <= 0.0055
+     teams with 5-9 subs: n  90  mean 0.3319  lift over one-sub +0.0073; best of 7 normals = 1.35 SD -> implied SD <= 0.0054
+     teams with 10-inf subs: n 145  mean 0.3413  lift over one-sub +0.0168; best of 15 normals = 1.74 SD -> implied SD <= 0.0097
+     own oz10 family ['v5gpu', 'v6gpu', 'v8gpu'] [0.37  0.326 0.325]: SD 0.0257 if px640 and reload were null
+     pooled (outside reruns + own oz10 family as null): SD 0.0164 (dof 5)
+     v5gpu 0.370 against v6/v8 mean 0.3255 with SD 0.0030: z +12.2
+     v5gpu 0.370 against v6/v8 mean 0.3255 with SD 0.0091: z +4.0
+     v5gpu 0.370 against v6/v8 mean 0.3255 with SD 0.0164: z +2.2
+
+  2) part effects: exact pairs (same base and device, one part apart; delta = with - without)
+     SE of one pair = sqrt(2) x SD; '2SE' is the smallest gap one pair can call a gain (about 95 %)
+     low (outside reruns): SD 0.0030 -> 2SE 0.0084  mid (one-sub board spread): SD 0.0091 -> 2SE 0.0258  pooled with own: SD 0.0164 -> 2SE 0.0464
+     coachact  +0.0100  [v5gpu 0.370 vs anchor:oz10 0.360]  t(low) +2.4  t(mid) +0.8  t(pooled) +0.4   hidden-game scale +0.0133
+     px640     -0.0440  [v6gpu 0.326 vs v5gpu 0.370]  t(low) -10.4  t(mid) -3.4  t(pooled) -1.9   hidden-game scale -0.0587
+     px1280    -0.0350  [v7gpu 0.316 vs anchor:oz1128 0.351]  t(low) -8.3  t(mid) -2.7  t(pooled) -1.5   hidden-game scale -0.0467
+     reload    -0.0450  [v8gpu 0.325 vs v5gpu 0.370]  t(low) -10.7  t(mid) -3.5  t(pooled) -1.9   hidden-game scale -0.0600
+     retry+salient (bundle) -0.0050  [v4cpu vs v2cpu, rule agent, two parts at once: not separable]
+     v7gpu - v5gpu -0.0540: base change (oz1128) + px1280 + coachact moved into the base -> not separable; against its own anchor 0.351: -0.0350
+
+  3) the sample games on the public board (private board has none of them)
+     weight of the 4 sample games: 0.250. Outside measurement: Gemma + start step 0.138/0.142 -> + scripted solvers 0.317 (+0.177) -> the solvers average >= 0.71 per sample game
+     if the solvers average 0.80: sample part of the board 0.200; hidden-game mean of each version v5gpu 0.227  v6gpu 0.168  v7gpu 0.155  v8gpu 0.167
+     if the solvers average 0.90: sample part of the board 0.225; hidden-game mean of each version v5gpu 0.193  v6gpu 0.135  v7gpu 0.121  v8gpu 0.133
+     if the solvers average 1.00: sample part of the board 0.250; hidden-game mean of each version v5gpu 0.160  v6gpu 0.101  v7gpu 0.088  v8gpu 0.100
+     SD on the hidden-game scale (samples fixed): x 1.33 -> low 0.0040  mid 0.0122  pooled 0.0219
+     one hidden game moved by 0.5 of its range = 0.0312 on the board
+
+  4) reading and decisions
+     - the anchors (0.360 / 0.351) are notebook titles, i.e. the authors' best read: biased upward, so the coachact +0.010 and px1280 -0.035 pairs lean the wrong way by up to one best-of lift (~0.01).
+     - single-sub teams in the cluster average 0.325, far under the 0.360 title of the most-forked stack: the 0.36 reads look like high draws, and the outside reruns (older stack, n 5) understate the SD.
+     - working SD of one board read = 0.0164 (pooled). One pair calls a gain only above 0.046; k reads per side: k=1: 0.046  k=2: 0.033  k=3: 0.027  k=5: 0.021
+     - px640, reload: -0.044 / -0.045, t -1.9 under the pooled SD: not shown negative, not shown null. px640 stays out (one read against it, mid-SD t -3.6; no reason to retest it); reload is only active on a reload, so -0.045 (0.7 of a hidden game) is more likely the v5 draw than the part.
+     - true level of the oz10 family: mean of v5/v6/v8 = 0.340 (SE 0.009) vs bronze 0.338 today
