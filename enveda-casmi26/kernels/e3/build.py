@@ -131,6 +131,7 @@ cc = _arg("cc", 0, int)     # 12-02: dennis6886's corroborated-challenger shortl
 fw = _arg("fw", 0, int)     # 12-02: kozykappa's forward MS/MS isomer fusion v2 cell (CASMI26 0.514 exp355 ICE+GL Guarded H1N1 v12, pub_icegl2.py, unchanged: ICEBERG + GLACIER re-rank of same-formula isomer groups inside the final top 25) after the virtual tier, before our cleanup cell
 agree = _arg("agree", 0, int)   # 12-02, ours (kaggle-notes #21): VT x analog agreement bonus cell (ours_agree.py + ours_agwin.py, model eval/ae/agree_model.txt) right after the virtual tier cell; re-orders the VT candidates only
 agw = _arg("agw", 1.0, float)     # agree: bonus weight W
+ps = _arg("ps", 0, int)   # 12-03, ours (Opus audit 12-01 (3)): outer k514 / x355 / c511 get ishankarnick v3's virtual-tier cell (outer_i512 cell "# ===== VIRTUAL NATURAL-PRODUCT TIER", unchanged) in place of their own VT cell: the same tier code + his parent-spectrum evidence (VT_CFG PS, dataset ishankarnick/casmi26-vtpid)
 nbr = _arg("nbr", 0, int)   # 12-01: mathleteutd's linked-neighbour analogue cell (CASMI26 | Dual-neural stack + linked-neighbour analogues v4, pub_neighbour.py, unchanged) before our cleanup cell; rank 3 only
 cg = _arg("cg", 0, int)   # 11-30: kozykappa's CONGENER cell (via jtheyogi "Apex Sovereign Congener 0522" v1, pub_congener.py, unchanged) before our cleanup cell; ranks 2-3 only
 outer = _arg("outer", "p477", str)   # ours (11-01), base p477 only: the outer notebook around the frozen pipeline
@@ -1751,13 +1752,21 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
     if cg:   # 11-30: public CONGENER cell (reads submission.csv + the outer's evidence files) before our scratch cleanup
         assert outer in ("r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523", "g525") and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
         _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "pub_congener.py"), encoding="utf-8").read()))
+    if ps:   # 12-03, ours: the parent-spectrum VT cell of i512 replaces the outer's own VT cell (identical code otherwise: VT_RULE, vt_core / vt_runner / kit files, merge)
+        assert outer in ("k514", "x355", "c511"), outer
+        _vh = "# ===== VIRTUAL NATURAL-PRODUCT TIER (casmi26-vt0) ====="
+        _ivt = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith(_vh)]
+        assert len(_ivt) == 1, _ivt
+        _vi = [c for c in json.load(open(os.path.join(HERE, "outer_i512.ipynb"), encoding="utf-8"))["cells"] if c["cell_type"] == "code" and "".join(c["source"]).startswith(_vh)]
+        assert len(_vi) == 1 and "'PS': {" in "".join(_vi[0]["source"]) and "'PS'" not in "".join(_oc[_ivt[0]]["source"])
+        _oc[_ivt[0]]["source"] = "".join(_vi[0]["source"]).rstrip("\n") + "\n# ours (build.py ps=1): this cell is ishankarnick v3's VT cell (parent-spectrum evidence), in place of the outer's own VT cell\n"
     if nlc:   # 12-01: public NLC cell before the virtual tier (which must stay the last ranking step)
         assert outer == "i512", outer
         _ivt = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== VIRTUAL NATURAL-PRODUCT TIER")]
         assert len(_ivt) == 1, _ivt
         _oc.insert(_ivt[0], code_cell(open(os.path.join(HERE, "pub_nlc.py"), encoding="utf-8").read()))
     if agree:   # 12-02, ours: VT x analog agreement (kaggle-notes #21) right after the virtual tier cell (reads vt_lists.json + submission_before_vt.csv)
-        assert outer in ("i512",), outer
+        assert outer in ("i512", "k514", "x355", "c511"), outer   # 12-03: k514 / x355 / c511 carry the same VT cell code (vt_core.merge, VT_RULE, VT_CFG; without PS unless ps=1)
         _ivt = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== VIRTUAL NATURAL-PRODUCT TIER")]
         assert len(_ivt) == 1, _ivt
         _ags = open(os.path.join(HERE, "ours_agree.py"), encoding="utf-8").read()
@@ -1903,6 +1912,9 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
                    + ("Public cell added after it: the corroborated-challenger shortlist reranker (a same-formula rank-2/3 challenger takes rank 1 "
                       "only when citation and natural-origin evidence corroborate it), as published in [CASMI26 Parent Spectrum Reranking]"
                       "(https://www.kaggle.com/code/dennis6886/casmi26-parent-spectrum-reranking) by dennis6886, version 7, unchanged. " if cc else "")
+                   + ("Ours: the virtual tier cell is replaced by the one in [CASMI26 LB 0.512 | Parent-Spectrum Evidence]"
+                      "(https://www.kaggle.com/code/ishankarnick/casmi26-lb-0-512-parent-spectrum-evidence) by ishankarnick, version 3, unchanged "
+                      "(the same tier code plus his parent-spectrum evidence and his casmi26-vtpid table). " if ps else "")
                    + ("Ours, right after the virtual tier cell: a VT candidate that is also a one-step edit of a library structure whose "
                       "spectra match the query (our analog index from train.parquet, 10 test adducts) gets a bonus from our LightGBM "
                       "(fitted on held-out simulated molecules); it re-orders the tier's candidates only, the comparison with the "
@@ -1976,7 +1988,7 @@ if base == "p477":   # busyaprime's inputs and image, + our own COCONUT table
                                             "dmitriigluzdov/casmi26-natural-product-knowledge-table", "dmitriigluzdov/casmi26-natural-product-panel-benchmark"]
             if outer in ("x355", "k514", "d356"):   # adityaraj0612 exp355 also lists the ICEBERG and GLACIER packages (its forward-model cell)
                 meta["dataset_sources"] += ["ahmedberatozer/casmi26-glacier", "ahmedberatozer/casmi26-iceberg"]
-            if outer in ("i512", "g525"):   # ishankarnick v3 (and jtheyogi 0525) also list his parent-spectrum table
+            if outer in ("i512", "g525") or ps:   # ishankarnick v3 (and jtheyogi 0525) also list his parent-spectrum table
                 meta["dataset_sources"] += ["ishankarnick/casmi26-vtpid"]
             if outer == "s520":   # jtheyogi v1 also lists these (ahmedberatozer v4b models, LOTUS candidates, ozertuu linalg cache)
                 meta["dataset_sources"] += ["ahmedberatozer/casmi26-v4b-models", "qwertykeypadapple/casmi26-lotus-candidates", "ozertuu/quantum-sim-linalg-cache"]
@@ -1993,4 +2005,4 @@ if icew:
     meta["dataset_sources"].append(icew)
 json.dump(meta, open(os.path.join(HERE, "kernel-metadata.json"), "w"), indent=2)
 print("wrote main.ipynb", meta["id"], "denovo", denovo, "dns", dns, "dnmin", dnmin, "dnforms", dnforms, "dnlib", dnlib,
-      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "nlc", nlc, "fw", fw, "cc", cc, "fc", fc, "agree", agree, "agw", agw, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
+      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "nlc", nlc, "fw", fw, "cc", cc, "fc", fc, "agree", agree, "agw", agw, "ps", ps, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
