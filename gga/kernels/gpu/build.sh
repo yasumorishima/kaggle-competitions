@@ -9,9 +9,14 @@
 # At run time (no arguments) there is nothing to do but check that the notebook is there.
 set -e
 D="$(dirname "$0")"
+#   sh build.sh rebuild base_v10.ipynb --fast --early -> v10gpu + start-up: the weight precache starts first (~45 s
+#                                                    sooner) and a monitor logs memory and bytes read (no agent change)
 if [ "$1" = "rebuild" ]; then
-  if [ "$3" = "--fast" ]; then python3 -I "$D/patch.py" --locate --fast "$2" "$D/main.ipynb"
-  elif [ "$3" = "--locate" ]; then python3 -I "$D/patch.py" --locate "$2" "$D/main.ipynb"; else python3 -I "$D/patch.py" "$2" "$D/main.ipynb"; fi
+  BASE="$2"; shift 2; FLAGS=""
+  for f in "$@"; do case "$f" in
+    --fast) FLAGS="$FLAGS --locate --fast";; --locate) FLAGS="$FLAGS --locate";; --early) FLAGS="$FLAGS --early";;
+    *) echo "unknown flag $f"; exit 2;; esac; done
+  python3 -I "$D/patch.py" $FLAGS "$BASE" "$D/main.ipynb"
 fi
 test -s "$D/main.ipynb"
 grep -q "\[ours\]" "$D/main.ipynb"
