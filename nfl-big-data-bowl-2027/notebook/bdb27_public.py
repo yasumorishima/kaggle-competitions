@@ -1,7 +1,7 @@
 # %% [markdown]
 # # Run the Hoop, Win the Snap: reproduction notebook
 #
-# This notebook recomputes every number and all eight figures of the write-up from the competition files.
+# This notebook recomputes every number and all nine figures of the write-up from the competition files.
 # It runs top to bottom on CPU (4 cores, about 15 minutes) and imports nothing outside the standard Kaggle image.
 #
 # Structure:
@@ -14,7 +14,7 @@
 # 5. Robustness: the 2023 class
 # 6. Game tracking: the same physical traits measured in games
 # 7. Result 3: the 40-yard first second and defensive-tackle pressure (Figures 6 and 7)
-# 8. Result 4: the forward check on the 2025 class (Figure 8)
+# 8. Result 4: the in-sample map (Figure 8) and the forward check on the 2025 class (Figure 9)
 # 9. Every number in one table
 #
 # Every number goes into a results table with the value printed in the write-up next to it, so a reader can check them
@@ -101,7 +101,7 @@ plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11, "axes.spines
 BLUE, ORANGE, GREY, INK = "#2a78d6", "#eb6834", "#8a8984", "#222222"
 RED, LIGHT = "#d1495b", "#e6e5e1"
 YEAR_COL = {2023: "#4e79a7", 2024: "#f28e2b", 2025: "#59a14f"}
-# One house style for all eight figures (fixed 2026-12-01, figure check for the 12-07 milestone):
+# One house style for all nine figures (fixed 2026-12-01, figure check for the 12-07 milestone):
 #  * the title is the claim, as a sentence, with the figure number; a grey subtitle gives who, n, method and interval;
 #  * axis labels in words with units and the direction that is "better"; no code names;
 #  * the same colours mean the same thing everywhere: blue = tracked drill, orange = stopwatch, draft years as YEAR_COL;
@@ -1120,6 +1120,106 @@ MAP = pd.DataFrame(pairs_all)
 MAP["q"] = bh(MAP.p.values)
 print(f"in-sample map: {len(MAP)} pairs, BH q < 0.10: {int((MAP.q < 0.10).sum())}")
 
+
+def rho_within_class(k, d_, t_):
+    """Spearman with ranks taken inside each draft class, so class-level shifts cannot make a correlation."""
+    s = k[[d_, t_, "draft_year"]].dropna()
+    rk = s.groupby("draft_year")[[d_, t_]].rank(pct=True)
+    return rho(rk[d_].values, rk[t_].values)
+
+
+MAP["rho_wc"] = [rho_within_class(J[J.grp == r_.grp], r_.drill, r_.game) for r_ in MAP.itertuples()]
+SIG = MAP[MAP.q < 0.10]
+ART = SIG[(SIG.rho * SIG.rho_wc <= 0) | (SIG.rho_wc.abs() < SIG.rho.abs() / 3)]   # vanishes inside the classes
+print(SIG.round(3).to_string(index=False))
+rep("R4", "map: drill x game pairs tested", "112", f"{len(MAP)}")
+rep("R4", "map: pairs with BH q < 0.10", "10", f"{len(SIG)}")
+rep("R4", "map: of those, artefacts of class shifts", "1", f"{len(ART)}")
+art = ART.iloc[0]
+rep("R4", "map: the artefact pooled -> within class", "−0.31 → −0.01",
+    f"{art.rho:+.2f} → {art.rho_wc:+.2f}".replace("-", "−"))
+for g_, w_ in (("S", "+0.03"), ("EDGE", "+0.02"), ("OL", "−0.05")):
+    r_ = MAP[(MAP.grp == g_) & MAP.primary].iloc[0]
+    rep("R4", f"map: {g_} fixed pair rho", w_, f"{r_.rho:+.2f}".replace("-", "−"))
+r_ = MAP[(MAP.grp == "EDGE") & (MAP.drill == "D_v10_40") & (MAP.game == "G_vmax")].iloc[0]
+rep("R4", "map: EDGE 40-yd first second -> game top speed", "+0.47", f"{r_.rho:+.2f}")
+
+# %% [markdown]
+# **Figure 8: the map.** Every drill x game pair for every position group, the pair fixed in advance boxed, the pairs
+# that survive Benjamini-Hochberg at q < 0.10 in bold, and the one that is only a shift between draft classes struck.
+
+# %%
+D_WORDS = ["40 top speed", "40 speed at 1.0 s", "acceleration,\nall drills", "deceleration,\nall drills"]
+G_WORDS = ["top\nspeed", "speed\nat 1.0 s", "peak\naccel.", "peak\ndecel."]
+GRP_WORDS = {"WR": "Wide receivers", "TE": "Tight ends", "CB": "Cornerbacks", "S": "Safeties",
+             "EDGE": "Edge rushers", "DT": "Interior DL (DT / NT)", "OL": "Offensive line"}
+from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
+from matplotlib.patches import Rectangle  # noqa: E402
+CMAP = LinearSegmentedColormap.from_list("div", [RED, "#f4f3ef", BLUE])
+fig, axs = plt.subplots(2, 4, figsize=(FIG_W, 6.9))
+for i_, g_ in enumerate(GROUPS):
+    a_ = axs.flat[i_]
+    k = MAP[MAP.grp == g_]
+    M = np.full((4, 4), np.nan)
+    for r_ in k.itertuples():
+        M[DT_.index(r_.drill), GT_.index(r_.game)] = r_.rho
+    a_.imshow(M, cmap=CMAP, vmin=-0.6, vmax=0.6)
+    for r_ in k.itertuples():
+        yi, xi = DT_.index(r_.drill), GT_.index(r_.game)
+        sig = r_.q < 0.10
+        is_art = sig and r_.Index in ART.index
+        a_.text(xi, yi, f"{r_.rho:+.2f}".replace("-", "−"), ha="center", va="center",
+                fontsize=9 if sig else 8, weight="bold" if sig else "normal",
+                color="#ffffff" if abs(r_.rho) > 0.40 else (INK if sig else "#666666"))
+        if is_art:
+            a_.plot([xi - 0.38, xi + 0.38], [yi, yi], color=INK, lw=1.2)
+        if r_.primary:
+            a_.add_patch(Rectangle((xi - 0.47, yi - 0.47), 0.94, 0.94, fill=False, ec=INK, lw=2))
+    for yi in range(4):
+        for xi in range(4):
+            if np.isnan(M[yi, xi]):
+                a_.text(xi, yi, "n<15", ha="center", va="center", fontsize=7, color=GREY)
+    n_g = int(k.n.max())
+    a_.set_title(f"{GRP_WORDS[g_]} (up to {n_g})", fontsize=10, loc="left", weight="bold")
+    a_.set_xticks(range(4), G_WORDS if i_ >= 3 else [""] * 4, fontsize=8)
+    a_.set_yticks(range(4), D_WORDS if i_ % 4 == 0 else [""] * 4, fontsize=8)
+    a_.tick_params(length=0)
+    for sp_ in a_.spines.values():
+        sp_.set_visible(False)
+    if i_ < 3:
+        a_.xaxis.tick_top()
+        a_.set_xticks(range(4), G_WORDS, fontsize=8)
+axs[0, 0].set_ylabel("Combine drill (tracked)", fontsize=9)
+axs[1, 0].set_ylabel("Combine drill (tracked)", fontsize=9)
+lg = axs[1, 3]
+lg.axis("off")
+cb_ax = lg.inset_axes([0.05, 0.80, 0.9, 0.07])
+sm_ = plt.cm.ScalarMappable(cmap=CMAP, norm=plt.Normalize(-0.6, 0.6))
+cbar = fig.colorbar(sm_, cax=cb_ax, orientation="horizontal")
+cbar.set_ticks([-0.6, -0.3, 0, 0.3, 0.6])
+cbar.ax.tick_params(labelsize=8)
+cbar.outline.set_visible(False)
+lg.text(0.05, 0.93, "Spearman ρ, drill vs same rookie in games", fontsize=8.5, transform=lg.transAxes, color=INK)
+lg.add_patch(Rectangle((0.05, 0.52), 0.09, 0.11, fill=False, ec=INK, lw=2, transform=lg.transAxes))
+lg.text(0.19, 0.575, "pair fixed in advance\n(one per position)", fontsize=8.5, va="center", transform=lg.transAxes)
+lg.text(0.095, 0.37, "+0.44", fontsize=9, weight="bold", ha="center", va="center", transform=lg.transAxes)
+lg.text(0.19, 0.37, f"BH q < 0.10 over all {len(MAP)}", fontsize=8.5, va="center", transform=lg.transAxes)
+lg.text(0.095, 0.18, f"{art.rho:+.2f}".replace("-", "−"), fontsize=9, weight="bold", ha="center", va="center", transform=lg.transAxes)
+lg.plot([0.045, 0.145], [0.18, 0.18], color=INK, lw=1.2, transform=lg.transAxes)
+lg.text(0.19, 0.18, "gone inside draft classes", fontsize=8.5, va="center", transform=lg.transAxes)
+lg.text(0.05, 0.02, "columns: the same trait measured in games", fontsize=8, color="#555555", transform=lg.transAxes)
+n_true = len(SIG) - len(ART)
+TRUE = SIG.drop(ART.index)
+assert TRUE.drill.isin(["D_vmax40", "D_v10_40"]).all() and (TRUE.rho > 0).all()
+headline(fig, 8, f"What carries into games is 40-yard speed: all {len(TRUE)} surviving pairs start in the 40",
+         f"In-sample map, 2023–25 rookies: every tracked drill trait against every game trait in seven position groups "
+         f"({len(MAP)} pairs with 15+ players). {len(SIG)} survive Benjamini–Hochberg at q < 0.10; {len(ART)} of them "
+         f"(WR acceleration, {art.rho:+.2f}) falls to {art.rho_wc:+.2f} with ranks inside each draft class, leaving "
+         f"{n_true}, all positive, in {', '.join(sorted(TRUE.grp.unique(), key=GROUPS.index))}; none uses the "
+         "all-drill composites. Fixed pairs near zero for safeties, edge rushers' first second and the offensive "
+         "line.".replace("-0", "−0"))
+save(fig, "fig8_translation_map.png")
+
 RNG = np.random.default_rng(11)
 
 
@@ -1216,12 +1316,12 @@ ax.plot([], [], "D", mfc="white", mec=ORANGE, mew=2, ms=7, label="stopwatch + we
 ax.set_ylim(ys[-1] - 0.6, ys[0] + 1.7)
 ax.legend(loc="upper left", frameon=False, fontsize=9)
 GAIN_TXT = (f"{abs(dd):+.2f}" if abs(dd) < 0.005 else f"{dd:+.2f}") + f" [{ciD[0]:+.2f}, {ciD[1]:+.2f}]".replace("-", "−")
-headline(fig, 8, f"The drill predicts the next class (ρ {rF:+.2f}), but not yet beyond the stopwatch ({rS:+.2f})",
+headline(fig, 9, f"The drill predicts the next class (ρ {rF:+.2f}), but not yet beyond the stopwatch ({rS:+.2f})",
          "Fitted on the 2023–24 draft classes only, then scored on the 2025 class the fit never saw. One drill-to-game "
          "pair per position, fixed before the run. Blue: the model with the tracked drill; orange: the same model "
          f"without it. Pooled gain over the stopwatch {GAIN_TXT}; cornerbacks are the widest single gap, on {cb.n} "
          "players.")
-save(fig, "fig8_forward_check.png")
+save(fig, "fig9_forward_check.png")
 lap("Result 4")
 
 # %% [markdown]
