@@ -129,6 +129,8 @@ nlc = _arg("nlc", 0, int)   # 12-01: adityaraj0612's NLC neutral-loss consistenc
 fc = _arg("fc", 0, int)     # 12-03: kozykappa 0516(e) order: dennis6886's bounded shortlist reranker in formula_consensus mode (pub_cc.py with the mode line changed, as in 0516(e) cell 29: mass + top-10 formula consensus + documentation; a rank 2-4 challenger may take rank 1) placed BEFORE the fw cell, our fail-closed wrapper
 cc = _arg("cc", 0, int)     # 12-02: dennis6886's corroborated-challenger shortlist reranker (CASMI26 Parent Spectrum Reranking v7, pub_cc.py, unchanged: a same-formula rank-2/3 challenger takes rank 1 only on corroborated citation + natural-origin evidence) after the fw cell, before our cleanup cell
 fw = _arg("fw", 0, int)     # 12-02: kozykappa's forward MS/MS isomer fusion v2 cell (CASMI26 0.514 exp355 ICE+GL Guarded H1N1 v12, pub_icegl2.py, unchanged: ICEBERG + GLACIER re-rank of same-formula isomer groups inside the final top 25) after the virtual tier, before our cleanup cell
+agree = _arg("agree", 0, int)   # 12-02, ours (kaggle-notes #21): VT x analog agreement bonus cell (ours_agree.py + ours_agwin.py, model eval/ae/agree_model.txt) right after the virtual tier cell; re-orders the VT candidates only
+agw = _arg("agw", 1.0, float)     # agree: bonus weight W
 nbr = _arg("nbr", 0, int)   # 12-01: mathleteutd's linked-neighbour analogue cell (CASMI26 | Dual-neural stack + linked-neighbour analogues v4, pub_neighbour.py, unchanged) before our cleanup cell; rank 3 only
 cg = _arg("cg", 0, int)   # 11-30: kozykappa's CONGENER cell (via jtheyogi "Apex Sovereign Congener 0522" v1, pub_congener.py, unchanged) before our cleanup cell; ranks 2-3 only
 outer = _arg("outer", "p477", str)   # ours (11-01), base p477 only: the outer notebook around the frozen pipeline
@@ -1379,7 +1381,7 @@ if base == "p477":
     _ob = _s8.split("FROZEN_B64 = '", 1)[1].split("'", 1)[0]
     _osha = _s8.split("FROZEN_SHA256 = '", 1)[1].split("'", 1)[0]
     assert hashlib.sha256(base64.b64decode(_ob)).hexdigest() == _osha
-    _gz = outer in ("m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356") or bool(cg) or bool(nbr) or bool(nlc) or bool(fw) or bool(cc) or bool(fc)   # ours (11-29; 11-30: also with cg and the 11-30 outers, the notebook passes 1 MB): e3m515-1 at 1,052 KB was refused by SaveKernel (400); gzip the frozen payload (sha256 stays that of the notebook)
+    _gz = outer in ("m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356") or bool(cg) or bool(nbr) or bool(nlc) or bool(fw) or bool(cc) or bool(fc) or bool(agree)   # ours (11-29; 11-30: also with cg and the 11-30 outers, the notebook passes 1 MB): e3m515-1 at 1,052 KB was refused by SaveKernel (400); gzip the frozen payload (sha256 stays that of the notebook)
     _s8 = _s8.replace(_ob, base64.b64encode(__import__("gzip").compress(_fz, 9, mtime=0) if _gz else _fz).decode("ascii")).replace(_osha, hashlib.sha256(_fz).hexdigest())
     _oc[_i8[0]]["source"] = _s8
     if _gz:
@@ -1754,6 +1756,20 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
         _ivt = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== VIRTUAL NATURAL-PRODUCT TIER")]
         assert len(_ivt) == 1, _ivt
         _oc.insert(_ivt[0], code_cell(open(os.path.join(HERE, "pub_nlc.py"), encoding="utf-8").read()))
+    if agree:   # 12-02, ours: VT x analog agreement (kaggle-notes #21) right after the virtual tier cell (reads vt_lists.json + submission_before_vt.csv)
+        assert outer in ("i512",), outer
+        _ivt = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== VIRTUAL NATURAL-PRODUCT TIER")]
+        assert len(_ivt) == 1, _ivt
+        _ags = open(os.path.join(HERE, "ours_agree.py"), encoding="utf-8").read()
+        _agm = open(os.path.join(HERE, "..", "..", "eval", "ae", "agree_model.txt"), "rb").read()
+        _emb = ("AG_W, AG_TAU, AG_LIB, AG_BUDGET_S, AG_MAX_H = " + repr(agw) + ", 0.7, 0.8, 1800.0, 7.9\n"
+                "_AG_AE_SRC = " + repr(open(os.path.join(HERE, "ours_ae.py"), encoding="utf-8").read()) + "\n"
+                "_AG_FRAG_SRC = " + repr(open(os.path.join(HERE, "ours_frag.py"), encoding="utf-8").read()) + "\n"
+                "_AG_AELIB_SRC = " + repr(open(os.path.join(HERE, "..", "..", "eval", "ae", "build_lib.py"), encoding="utf-8").read()) + "\n"
+                "_AG_WIN_SRC = " + repr(open(os.path.join(HERE, "ours_agwin.py"), encoding="utf-8").read()) + "\n"
+                "_AG_MODEL_Z = " + repr(__import__("base64").b64encode(__import__("zlib").compress(_agm, 9)).decode("ascii")) + "   # zlib + base64 LightGBM text (tools/agree_fit.py)")
+        assert _ags.count("# @@EMBED@@") == 1
+        _oc.insert(_ivt[0] + 1, code_cell(_ags.replace("# @@EMBED@@", _emb)))
     if nbr:   # 12-01: public linked-neighbour analogue cell (reads submission.csv + frozen_candidate_evidence.parquet) before our scratch cleanup
         assert outer in ("r511", "e102", "s520", "m515", "c511", "v518", "i512") and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
         _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "pub_neighbour.py"), encoding="utf-8").read()))
@@ -1887,6 +1903,10 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
                    + ("Public cell added after it: the corroborated-challenger shortlist reranker (a same-formula rank-2/3 challenger takes rank 1 "
                       "only when citation and natural-origin evidence corroborate it), as published in [CASMI26 Parent Spectrum Reranking]"
                       "(https://www.kaggle.com/code/dennis6886/casmi26-parent-spectrum-reranking) by dennis6886, version 7, unchanged. " if cc else "")
+                   + ("Ours, right after the virtual tier cell: a VT candidate that is also a one-step edit of a library structure whose "
+                      "spectra match the query (our analog index from train.parquet, 10 test adducts) gets a bonus from our LightGBM "
+                      "(fitted on held-out simulated molecules); it re-orders the tier's candidates only, the comparison with the "
+                      "pipeline's answers keeps the tier's own score, and only molecules with a weak own library match are touched. " if agree else "")
                    + ("Public cell added before the virtual tier: NLC, neutral-loss consistency of labile bonds (glycosides, esters, "
                       "sulfates, phosphates) re-ordering ranks 2-25 only, as published in [casmi26 exp356 0511 npx038 nlc icegl]"
                       "(https://www.kaggle.com/code/adityaraj0612/casmi26-exp356-0511-npx038-nlc-icegl) by adityaraj0612, unchanged. " if nlc else "") + "\n"})
@@ -1973,4 +1993,4 @@ if icew:
     meta["dataset_sources"].append(icew)
 json.dump(meta, open(os.path.join(HERE, "kernel-metadata.json"), "w"), indent=2)
 print("wrote main.ipynb", meta["id"], "denovo", denovo, "dns", dns, "dnmin", dnmin, "dnforms", dnforms, "dnlib", dnlib,
-      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "nlc", nlc, "fw", fw, "cc", cc, "fc", fc, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
+      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "nlc", nlc, "fw", fw, "cc", cc, "fc", fc, "agree", agree, "agw", agw, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
