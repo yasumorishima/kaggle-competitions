@@ -183,12 +183,10 @@ Each puzzle asks for the shortest program, on 48 registers with `+ - * /`, that 
 
 **How it runs.** A cycle in GitHub Actions (`santa-kaggle.yml`) does five things: it merges the previous pool with the outputs of the search shards and with the public program sets (each program is replayed by our own referee), updates the private dataset, submits when the pool beats the best submission (at most 5 a day), and pushes new shards. The search runs on 5 Kaggle CPU kernels and 16 public GitHub runners (`santa-gha-search.yml`). The runners' results come back encrypted with a key that only the private dataset holds. Our runner (`search/runner.py`) schedules the work: puzzles that just got shorter go first, and equal-length variants are kept as new starting points.
 
-**Where it stands (2026-11-25).**
-- Best submission **128,037**: **67 instructions below the merged public frontier** (128,104 at that time).
-- Merging the public sets alone only ever tied the frontier, and about 175 teams shared that tie.
-- Our runs of the public engines (Wang Jakie's graph search, Atakan Aldemir's optimizers; Apache-2.0) saved **0 instructions in about 900 core-hours**. The programs had already been polished by every team running the same engines.
-- What worked was **triwalk**, goodpjw2008's annealer over the *set of values* a program computes (Apache-2.0, vendored unchanged with its NOTICE). In one GitHub run (16 runners × 320 min) it shortened 96 of 12,500 jobs (85 puzzles, 104 instructions). The public engines shortened 0 of 3,159 jobs in the same run.
-- The search plan is now triwalk only: 60 s runs on settled puzzles, 40 s runs on puzzles that just changed.
+**Where it stands (2026-12-02).**
+- Best submission **125,239**. On 12-01 the line was 125,268 for bronze (389th of 3,891) and 125,258 for silver; we were 216th at 125,261.
+- The search plan is triwalk only. trilin was dropped on 12-01: over 10 GitHub runs it improved 2 of 236,197 jobs, against 66 of 267,810 for 40 s triwalk runs.
+- Earlier (11-25): merging the public sets alone only ever tied the frontier, and our runs of the public engines saved 0 instructions in about 900 core-hours. What worked was **triwalk**, goodpjw2008's annealer over the *set of values* a program computes (Apache-2.0, vendored unchanged with its NOTICE).
 
 ### Generalist Gaming Agent (Active)
 
@@ -196,12 +194,12 @@ Each puzzle asks for the shortest program, on 48 registers with `+ - * /`, that 
 
 A single agent plays games it has never seen, from JPEG frames only, with mouse and keyboard, while the game keeps running at 20 fps. Code is in [`gga/`](gga). Kernels are pushed and submitted from a request file (`gga/requests/kaggle.json` → `gga-kaggle.yml`).
 
-**Where it stands (2026-11-25).**
-- Best **0.046** (v2) from a rule-based agent with no model. It reads the game description, presses menu buttons, reopens a stalled screen and favours actions that change the screen.
-- v4 added clicks aimed at rare colours and scored **0.041**, so those clicks were removed.
-- The plan is to add a slow LLM layer (what to do) over a fast rule layer (how to react), run on the free Kaggle TPU with JAX.
-- The TPU image was probed: Python 3.12, jax 0.11, protobuf 7. Missing wheels (grpcio-tools 1.85.1, polars, pyarrow, pydantic, opentelemetry) are installed from a private dataset at kernel start.
-- The first TPU submission has been queued for more than 11 hours.
+**Where it stands (2026-12-02).**
+- The agent now runs a public LLM-agent notebook as its base (credited in each kernel), with our own parts on top: finding the controlled character, and a fast reaction layer (v10).
+- The three v10 submissions average **0.340** (SE 0.009). The bronze line was 0.338 (100th of 794) on 12-01.
+- One leaderboard submission has an SD of about 0.016, larger than the effect of any one part (+0.005 to +0.02). Parts are therefore judged on a local practice set of 13 js13kGames titles, scored by reading the number each game draws as text, with the organizer's runner unchanged.
+- About 0.25 of the public scores comes from the 4 sample games, which the private leaderboard does not include.
+- Next fix: the model server sometimes takes 673–743 s to start (weights read at half speed), close to the time-out.
 
 ### enveda CASMI26 - Molecule Identification from MS/MS (Active)
 
@@ -209,9 +207,34 @@ A single agent plays games it has never seen, from JPEG frames only, with mouse 
 
 Given MS/MS spectra of a molecule, rank up to 25 candidate structures. Hidden test molecules fall into three classes: spectra already in a public library, structure in PubChem/COCONUT but no public spectrum, and novel structures (about half the test, untouched by every public notebook). Submissions are offline notebooks, so the repository drives them through GitHub Actions from a request file (`enveda-casmi26/requests/kaggle.json` → kernel push → submit → result file back on the branch). Code and the running log are in [`enveda-casmi26/`](enveda-casmi26) and [`enveda-casmi26/CLAUDE.md`](enveda-casmi26/CLAUDE.md).
 
-**Where it stands (2026-09-27).** Best public score **0.283** (b3). The candidate pool is train structures plus COCONUT within ±10 ppm of the neutral mass; each candidate is scored by analog propagation — spectral neighbours found by FlashEntropy hybrid search, weighted by similarity and multiplied by the candidate's Tanimoto similarity to each neighbour — plus a library hit only when it is near-identical (≥ 0.8). b3 sums each candidate's three best analogs instead of taking the single best (Morgan radius-3 counts, 400 analogs): 0.275 → 0.283.
+**Where it stands (2026-12-02).** Best public score **0.516** (about 146th of 6,517; the bronze/silver line was 0.514, gold 0.531).
+- The base is the public 0.51x pipeline (credited in each kernel). Our own bundle (own COCONUT candidates, learned fragment credits) and two public cells are layered on top: the forward MS/MS isomer fusion and a bounded shortlist reranker.
+- A regression over 101 submissions showed that the score moved only when the base changed. One molecule is 0.008 on the public board, and the reranker's +0.003 is within that noise.
+- The 12-03 submissions are run as with/without pairs, to see whether the reranker's gain repeats.
+- Earlier (09-27): our first own pipeline (analog propagation over FlashEntropy neighbours) reached 0.283. A natural-product hold-out set put local validation on the leaderboard's scale.
 
-**The local validation had to be rebuilt before it could judge anything.** Holding out random molecules from the timsTOF library gave a class-2 score near 0.80, while the leaderboard implies about 0.47. Removing every analog closer than Tanimoto 0.5 to the truth still left 0.66, so near-duplicates were not the cause; the kind of molecule was. Using the 250 natural products shipped with the data as class 2 (all their spectra removed from the library, structures kept in the pool) gives **0.526** for the submitted method — on the leaderboard's scale. One lesson came with it: that set agrees with the leaderboard on class-2 changes but not on the library gate (0.95 looked +0.044 locally and lost 0.004 on the board), so gate settings stay where the board put them. A spectrum-to-fingerprint MLP and a MetFrag-style fragment-explanation score both lowered the natural-product score when blended in, and are parked until they are stronger on their own.
+### QCC - Quantum Circuit Compression (Active)
+
+**Deadline:** 2027-01-20 | **Metric:** a score from the Toffoli count and qubit count of three circuits (DQI decoder, chemistry block encoding, inverse square root), each checked by the organizer's verifier. Code is in [`qcc/`](qcc).
+
+**Where it stands (2026-12-02).**
+- Our submission scores **33.405** (133rd of 4,033, above the silver line). It is the public frontier file, so many teams share that score.
+- The DQI decoder fails on a few inputs, and each failed shot costs about 0.05 on the private board. We traced most of them to one trigger: 72 places where a 22-qubit input becomes all zero. Fixing them directly costs about 2,400 Toffolis, more than it gains.
+- Closed: refitting the chemistry shape with B=111. All 5 starts stayed at a fitting error of 0.024 against the 0.016 needed.
+- Next: saving one qubit in the inverse square root (about +0.30), then our own chemistry loaders.
+
+### NFL Big Data Bowl 2027 (Active)
+
+**Deadline:** 2027-01-06 | **Judged** (no medals; prize pool). Code is in [`nfl-big-data-bowl-2027/`](nfl-big-data-bowl-2027).
+
+**Where it stands (2026-12-02).**
+- All 9 figures are fixed, including a translation map: which drill to trust at which position.
+- The text is 1,981 of 2,000 words, and 94 of 94 quoted numbers reproduce from the notebook.
+- Next: rewrite how the hoop feature was chosen, to match the record (it was fixed after looking at 30 features), with a permutation-corrected p-value. Then a mock judging pass.
+
+### Gemma 4 Agent (Ended 2026-12-02)
+
+A coding agent on Gemma 4, scored on held-out issues by the organizer. The final two were v31 (public **0.20**) and v21-3 (0.18), chosen from different designs. One submission covers about 58 issues (0.017 each), so versions between 0.15 and 0.20 could not be told apart. Lesson: build a local paired check in the first week. Code is in [`gemma4-agent/`](gemma4-agent).
 
 ### Kaggriculture (Ended 2026-09-30)
 
