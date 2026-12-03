@@ -9,7 +9,7 @@
 # At run time (no arguments) there is nothing to do but check that the notebook is there.
 set -e
 D="$(dirname "$0")"
-#   sh build.sh rebuild base_v10.ipynb --fast --early -> v10gpu + start-up: the weight precache starts first (~45 s
+#   sh build.sh rebuild base_v10.ipynb --fast --early -> v11gpu: v10gpu + start-up: the weight precache starts first (~45 s
 #                                                    sooner) and a monitor logs memory and bytes read (no agent change)
 if [ "$1" = "rebuild" ]; then
   BASE="$2"; shift 2; FLAGS=""

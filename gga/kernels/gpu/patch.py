@@ -38,6 +38,9 @@ Ours:
      thread starts first (about 45 s sooner, the same 3 threads), and a monitor prints every 30 s until the server is
      healthy: the notebook time, MemTotal/MemAvailable/Cached and the bytes read so far by the notebook and by SGLang,
      so the next run tells whether more precache threads would be safe (enough RAM to read ahead) or not.
+     12-03: the read pace per stream is the limit (3 streams: ~100 MB/s each in the slow runs, ~220 in the fast), so
+     with --early the precache uses 8 streams when MemTotal >= 240 GB (all 185 GB of weights fit in the page cache
+     with room, so read-ahead is never evicted before SGLang reads it) and stays at 3 otherwise.
 usage: python -I patch.py [--locate] [--fast] [--early] public.ipynb main.ipynb
 """
 import json, os, sys
@@ -226,8 +229,16 @@ EARLY_REPL = [
      "    threading.Thread(target=precache, args=(str(FLASH_MODEL_DIR), str(FLASH_DRAFT_DIR or FLASH_MODEL_DIR)),\n"
      "                     kwargs={\"threads\": 3}, daemon=True).start()\n",
      "    # [ours] --early: the weights stream in from the start (they set the server's ready time), then the wheels\n"
+     "    def _ours_pc_threads():   # [ours] more read streams only when the page cache can hold all 185 GB of weights\n"
+     "        try:\n"
+     "            _mt = [int(l.split()[1]) for l in open('/proc/meminfo') if l.startswith('MemTotal:')][0] / 1e6\n"
+     "        except Exception:\n"
+     "            _mt = 0.0\n"
+     "        _n = 8 if _mt >= 240 else 3\n"
+     "        print(f'[startup] MemTotal {_mt:.0f} GB -> weight precache threads {_n}', flush=True)\n"
+     "        return _n\n"
      "    threading.Thread(target=precache, args=(str(FLASH_MODEL_DIR), str(FLASH_DRAFT_DIR or FLASH_MODEL_DIR)),\n"
-     "                     kwargs={\"threads\": 3}, daemon=True).start()\n"
+     "                     kwargs={\"threads\": _ours_pc_threads()}, daemon=True).start()\n"
      "    def _startup_monitor():   # [ours] memory and bytes read every 30 s until the server is healthy (15 min at most)\n"
      "        def _io(pid):\n"
      "            try:\n"
