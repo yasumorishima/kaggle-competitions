@@ -14,7 +14,7 @@ the edits only (1) swap the test for held-out molecules and (2) let the run go o
     test.parquet / sample_submission.csv paths, as returned by glob / pathlib glob and as opened through open(),
     pandas or pyarrow, point at the fake files. KAGGLE_IS_COMPETITION_RERUN=1 (full run, no 12-molecule smoke).
   * no GPU (acc=tpu|cpu): the frozen pipeline's T4 preflight (nvidia-smi) tolerates its absence and its path assert
-    is dropped; ICEBERG / GLACIER take the CPU where CUDA is absent; the outer neural scorer gets device 'cpu'.
+    is dropped; its final pass accepts ICEBERG / GLACIER ending on their time budget ('budget', as build.py cpu); ICEBERG / GLACIER take the CPU where CUDA is absent; the outer neural scorer gets device 'cpu'.
     On a GPU (acc=gpu) every device stays 'cuda'.
   * pairing: fc (dennis6886's formula_consensus shortlist reranker) and fw (kozykappa's ICE+GL isomer fusion) are
     the last two ranking cells, fc first. submission.csv is saved before fc (S0) and after fc (S1); fw runs once on
@@ -94,6 +94,13 @@ fswap(lambda s: "ICE_SCORES = ice_fuse.run_ice(" in s, "device='cuda'",
 fswap(lambda s: "N1_WORK, N1_SITE, N1_DEVICE, N1_DRIVER_EXTRA = " in s,
       "N1_WORK, N1_SITE, N1_DEVICE, N1_DRIVER_EXTRA = '/kaggle/working/n1_work', '/kaggle/working/ice_site', 'cuda', []",
       "N1_WORK, N1_SITE, N1_DEVICE, N1_DRIVER_EXTRA = '/kaggle/working/n1_work', '/kaggle/working/ice_site', ('cuda' if torch.cuda.is_available() else 'cpu'), []")
+# final pass: without a GPU, ICEBERG / GLACIER may end on their time budget (as build.py cpu allows)
+fswap(lambda s: "assert _stage_meta['ice'].get('status') == 'ok'" in s,
+      "assert _stage_meta['ice'].get('status') == 'ok', _stage_meta['ice']",
+      "assert _stage_meta['ice'].get('status') in ('ok', 'budget'), _stage_meta['ice']   # ours (e180v): budget allowed off the GPU")
+fswap(lambda s: "assert _stage_meta['glacier'].get('status') == 'ok'" in s,
+      "assert _stage_meta['glacier'].get('status') == 'ok', _stage_meta['glacier']",
+      "assert _stage_meta['glacier'].get('status') in ('ok', 'budget'), _stage_meta['glacier']   # ours (e180v)")
 # the frozen process also redirects pandas / pyarrow reads (its stdlib calls are redirected by sitecustomize)
 fswap(lambda s: "COMP = os.path.dirname(find('test.parquet'))" in s,
       "COMP = os.path.dirname(find('test.parquet'))",
