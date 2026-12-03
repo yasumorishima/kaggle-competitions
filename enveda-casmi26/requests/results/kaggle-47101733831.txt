@@ -1,0 +1,9 @@
+request: e3v-cpu12-1-run
+run: 47101733831  status: success  action: kernel  dir: enveda-casmi26/kernels/e3v/cpu12  submit: no
+kernel: yasunorim/casmi26-e3v-cpu12  version: 1
+memo: VALIDATION only, no submission (12-02 audit: paired local check of fc). Plumbing smoke on a CPU kernel: the i512fwfc notebook (build.py i512fwfc-1 base=p477 outer=i512 ownco=1 lfrag=1 onp=1 fw=1 fc=1) with the test swapped for 12 held-out molecules of aryanawasthiteykik/casmi26-e180-not-in-train (kernels/e3v/build_e180v.py: path redirect, CPU fallbacks, both arms fw / fwfc from one run, scoring). The 400-molecule run goes to the TPU machine (e3v-tpu400).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3v-cpu12
+
+output files:
