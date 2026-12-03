@@ -128,6 +128,7 @@ GitHub の無料枠（個人アカウント）：Actions は**非公開リポジ
     - GPU が埋まっている・待ち行列にいる・週枠が切れた、のどれでも、TPU で代わりに回せるものは TPU に回す。GPU が空くのを待たない。
     - 点検のたびに「TPU が空いているか」と「TPU に回せる作業」を見て、空いていれば何か 1 本入れる（batch TPU は同時 1 本）。
     - 今の TPU の使い道：Gemma の手元の対比較（`gemma4-agent/kernels/tpueval`）、enveda の学習・前計算（TPU 機の CPU 224 コア）、検証の行づくり。
+  - **🔴 GPU がだめなときは TPU（2026-12-03 user 再指示・原文「GPUだめなときは、TPU」）。** 12-03 に週 30 時間を使い切ったとき、TPU の作業をすぐ入れずに GPU の戻りを待つ計画にしかけた。GPU が止まったら、その場で TPU に入れられる作業（検証・学習・前計算）を選んで入れる。
   - **🔴 GPU の週枠が切れたら TPU を使う（2026-10-22 user 再指示・原文「GPUなくなったときはTPUでもいいんだよ？メモ」）。**「GPU が戻るまで提出できない」「CPU だけで出す」で止めない。GPU が要る処理（ARC の LLM agent・enveda の GPU 版など）は、まず TPU の kernel（`accelerator: tpu` 系）で動かせるか確かめ、動くならその日のうちに TPU で出す。
     - **ただし Notebook 提出のコンペで「CPU/GPU の Notebook」と規定されているもの（enveda・ARC）は、TPU の kernel を提出すると Kaggle が 400 で拒否する**（enveda の e2tpu-2s で 10-09 に実測。枠は減らない）。そのため GPU 切れの日は、(1) 提出は CPU の kernel で出し、GPU の部品を CPU で回せるよう速くする（例：enveda の ICEBERG を CPU で並列にする）、(2) TPU は手元の検証・学習に回す（TPU 機は CPU 224 コア＝ICEBERG などの CPU 処理を大量に回せる）。
   - **Kaggle の TPU も無料枠。必要なときは遠慮なく使う**（2026-10-05 user 指示）。GPU 枠が足りないとき（seed や epoch を変えた複数学習・大きいモデルの学習など）は TPU に回す。PyTorch なら torch_xla、または JAX に移植する。
