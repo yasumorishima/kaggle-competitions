@@ -12,7 +12,7 @@
 - Hoop duration: time from the first to the last tracked frame of the circuit at 10 Hz (`analysis/dl_drills.py`).
 - Get-off: per-play `player_get_off`; player level = shrunken mean from a MixedLM (position fixed effect, player random intercept; ICC 0.060). Shrinkage is small for most players (median factor 0.94) and strong only below about 30 plays (Figure 5).
 - What the drill measures (Figure 4): a figure-eight around two hoops; the fastest rookies hold speed through the bends, the slowest lose it on the second loop.
-- Only one drill feature (hoop duration) was fixed in advance; no feature search.
+- Hoop duration was the strongest of a 30-feature drill screen (10-22); max-statistic permutation p = 0.008 (B=20,000, 12-03).
 
 ## 3. Result 1: the drill predicts game get-off (Figure 1: `figs/hoop_getoff.png`)
 - Spearman by draft year: 2023 +0.10 (30), 2024 +0.49 (34), 2025 +0.33 (39).

@@ -16,7 +16,7 @@ We use 106 defensive-line rookies from the 2023–2025 drafts who have both a tr
 
 **Get-off** is the per-play `player_get_off`. At the player level we use a shrunken mean from a mixed model with a position fixed effect and a player random intercept. The intraclass correlation is small (0.060), so shrinkage matters. **Figure 3** shows it: most players keep 94% of their raw deviation (median shrink factor 0.94), and only those with fewer than about 30 plays are pulled strongly toward the mean (factor 0.63). Low-play players therefore cannot drive the result.
 
-We fixed one drill feature in advance, hoop duration, and searched over no others. The same rule applies to the second drill below.
+Hoop duration came from a screen of 30 drill features (six drills, five traits each), where it was the strongest. A max-statistic permutation test over all 30 gives p = 0.008.
 
 ## Result 1: the drill predicts game get-off
 
