@@ -75,3 +75,13 @@ E006 lineage + natural-product / LOTUS / synonym priors, fold-safe FPNet, extern
 challenger) plus sanpier's fix: the rank-1 PubChem promotion uses the post-simulator leader's own evidence (public 0.465).
 Datasets: dmitriigluzdov/casmi26-{fold-safe-fpnet, natural-product-knowledge-table, natural-product-panel-benchmark,
 pubchem-popularity-prior, attributed-v4g-reproduction-assets}.
+
+outer_k520.ipynb (12-03): https://www.kaggle.com/code/kozykappa/casmi26-lb-0-520-v66ag-nlc-overlay-ice-gl, version 1, pulled
+2026-12-03 via the Kaggle API (kernels/pull). sha256 of the pulled blob.source: 424c86042a4ba202bf5055809e3ca9678019bb0fb25497677838457bec1cfb60.
+= José Pedro Solano's V66AG V1 (LB 0.517, as reproduced by dennis6886, upstream cells packed with lzma + base85) + adityaraj0612's
+NLC + dennis6886's bounded shortlist reranker in formula_consensus mode + kozykappa's guarded ICE+GL cell (title LB 0.520).
+Changed by us: its packed upstream cells 5 (pinned sources, FROZEN_B64; frozen sha256 d1e757c2, the same pipeline as every
+outer since r511), 6 (stage machinery) and 12 (final layer) are unpacked byte for byte (each body checked against the sha256 in
+its own wrapper; the wrapper exec'd the body into globals(), so the unpacked cell runs the same code). Everything else unchanged.
+Its kernel metadata lists neither ahmedberatozer/casmi26-iceberg nor ahmedberatozer/casmi26-glacier, so its ICE+GL cell finds
+no fuse.py / gl_runner.py and skips; build.py attaches both for outer=k520 (ours).
