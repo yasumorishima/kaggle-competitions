@@ -1,6 +1,6 @@
 {
-  "id": "yasunorim/casmi26-e3v-i512fc-cpu12",
-  "title": "casmi26 e3v i512fc-cpu12",
+  "id": "yasunorim/casmi26-e3v-cpu12",
+  "title": "casmi26 e3v cpu12",
   "code_file": "main.ipynb",
   "language": "python",
   "kernel_type": "notebook",

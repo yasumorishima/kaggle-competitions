@@ -1,9 +1,9 @@
 """Validation kernel (no submission): the whole e3 pipeline on held-out molecules, two arms paired in one run.
 
-    python build_e180v.py SRC.ipynb NAME [n=400] [seed=0] [acc=tpu|cpu|gpu] [fwb=S]
+    python build_e180v.py SRC.ipynb NAME [n=400] [seed=0] [acc=tpu|cpu|gpu] [fwb=S] [meta=SRC_META.json]
 
 SRC is a notebook written by ../e3/build.py with fc=1 fw=1 (e.g. i512fwfc). This script writes main.ipynb and
-kernel-metadata.json next to itself (kernel yasunorim/casmi26-e3v-NAME). Nothing of SRC's ranking code changes;
+kernel-metadata.json into ./NAME/ (kernel yasunorim/casmi26-e3v-NAME). Nothing of SRC's ranking code changes;
 the edits only (1) swap the test for held-out molecules and (2) let the run go on without a GPU:
 
   * fake test = n molecules of aryanawasthiteykik/casmi26-e180-not-in-train (Enveda-180 timsTOF spectra whose
@@ -144,9 +144,56 @@ def _wrap1(f):
     return g
 
 
+def _patch_pd(pd):
+    if not getattr(pd, '_e180v', False):
+        pd.read_parquet, pd.read_csv, pd._e180v = _wrap1(pd.read_parquet), _wrap1(pd.read_csv), True
+
+
+def _patch_pq(pq):
+    if not getattr(pq, '_e180v', False):
+        pq.read_table, pq.read_schema, pq.read_metadata = _wrap1(pq.read_table), _wrap1(pq.read_schema), _wrap1(pq.read_metadata)
+        _pfi = pq.ParquetFile.__init__
+        def _pf(self, source, *a, **k):
+            return _pfi(self, _map(source), *a, **k)
+        pq.ParquetFile.__init__ = _pf
+        pq._e180v = True
+
+
+class _Hook:
+    """patch pandas / pyarrow.parquet right after a child process imports them"""
+    T = {'pandas': _patch_pd, 'pyarrow.parquet': _patch_pq}
+    def find_spec(self, name, path, target=None):
+        if name not in self.T:
+            return None
+        import sys, importlib.util
+        try:
+            sys.meta_path.remove(self)
+        except ValueError:
+            return None
+        try:
+            spec = importlib.util.find_spec(name)
+        finally:
+            sys.meta_path.insert(0, self)
+        if spec is None or spec.loader is None or not hasattr(spec.loader, 'exec_module'):
+            return spec
+        _o, _f = spec.loader.exec_module, self.T[name]
+        class _L:
+            def __init__(s, o): s.o = o
+            def create_module(s, sp): return s.o.create_module(sp) if hasattr(s.o, 'create_module') else None
+            def exec_module(s, m):
+                _o(m)
+                try:
+                    _f(m)
+                except Exception:
+                    pass
+        spec.loader = _L(spec.loader)
+        return spec
+
+
 def install(heavy=False):
     if not _FAKE:
         return
+    import sys
     if 'light' not in _DONE:
         _DONE.add('light')
         import builtins, io, glob, pathlib
@@ -157,15 +204,15 @@ def install(heavy=False):
         _pg, _pr = pathlib.Path.glob, pathlib.Path.rglob
         pathlib.Path.glob = lambda self, *a, **k: (_map(x) for x in _pg(self, *a, **k))
         pathlib.Path.rglob = lambda self, *a, **k: (_map(x) for x in _pr(self, *a, **k))
-    if heavy and 'heavy' not in _DONE:
-        _DONE.add('heavy')
+        if 'pandas' in sys.modules:
+            _patch_pd(sys.modules['pandas'])
+        if 'pyarrow.parquet' in sys.modules:
+            _patch_pq(sys.modules['pyarrow.parquet'])
+        sys.meta_path.insert(0, _Hook())
+    if heavy:
         import pandas as pd, pyarrow.parquet as pq
-        pd.read_parquet, pd.read_csv = _wrap1(pd.read_parquet), _wrap1(pd.read_csv)
-        pq.read_table, pq.read_schema, pq.read_metadata = _wrap1(pq.read_table), _wrap1(pq.read_schema), _wrap1(pq.read_metadata)
-        _pfi = pq.ParquetFile.__init__
-        def _pf(self, source, *a, **k):
-            return _pfi(self, _map(source), *a, **k)
-        pq.ParquetFile.__init__ = _pf
+        _patch_pd(pd)
+        _patch_pq(pq)
 '''
 
 SITE = r'''# e180v validation (ours): redirect in every child Python process, then chain any other sitecustomize
@@ -284,6 +331,9 @@ cells.insert(i_sess, code_cell(SETUP))
 i_sess += 1
 ss = S(cells[i_sess])
 assert ss.count("IS_RERUN = bool(os.getenv('KAGGLE_IS_COMPETITION_RERUN')) or TEST_SIGNATURE != ") == 1
+_ca = "assert COMP is not None, 'Attach the competition data (enveda-CASMI26-molecule-id-mass-spectra)'"
+assert ss.count(_ca) == 1
+cells[i_sess]["source"] = ss.replace(_ca, _ca + "\nCOMP = Path('/tmp/e180v')   # ours (e180v): the fake test (train.parquet is a symlink to the competition's)")
 
 # outer neural scorer calls: device argument
 nn = 0
@@ -431,7 +481,9 @@ cells[0]["source"] = (f"# casmi26 e3v {name} (yasunorim) -- VALIDATION RUN, not 
 for c in cells:
     if c["cell_type"] == "code":
         c["outputs"], c["execution_count"] = [], None
-json.dump(nb, open(os.path.join(HERE, "main.ipynb"), "w", encoding="utf-8"), indent=None, separators=(",", ":"))
+OUT = os.path.join(HERE, name)
+os.makedirs(OUT, exist_ok=True)
+json.dump(nb, open(os.path.join(OUT, "main.ipynb"), "w", encoding="utf-8"), indent=None, separators=(",", ":"))
 
 meta = json.load(open(_arg("meta", os.path.join(os.path.dirname(src), "meta_fwfc.json"), str)))
 meta.update(id=f"yasunorim/casmi26-e3v-{name}", title=f"casmi26 e3v {name}")
@@ -443,6 +495,6 @@ elif ACC == "tpu":
 else:
     meta.update(enable_gpu="false", enable_tpu="false")
     meta.pop("machine_shape", None)
-json.dump(meta, open(os.path.join(HERE, "kernel-metadata.json"), "w"), indent=2)
+json.dump(meta, open(os.path.join(OUT, "kernel-metadata.json"), "w"), indent=2)
 print("wrote", meta["id"], ACC, "n", N, "seed", SEED, "fwb", FWB, "snapshots", k, "cells", len(cells), "bytes",
-      os.path.getsize(os.path.join(HERE, "main.ipynb")))
+      os.path.getsize(os.path.join(OUT, "main.ipynb")))
