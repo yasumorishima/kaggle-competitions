@@ -1,0 +1,9 @@
+request: e3k520fcoff-1-run
+run: 47063609138  status: success  action: kernel  dir: enveda-casmi26/kernels/e3  submit: no
+kernel: yasunorim/casmi26-e3k520fcoff-1  version: 1
+memo: Commit run only (12-04 slot). new public base kozykappa 'CASMI26 LB 0.520 | v66ag + NLC + Overlay + ICE+GL' v1 (José Pedro Solano V66AG 0.517 lineage via dennis6886, + adityaraj0612 NLC + dennis6886 formula_consensus overlay + kozykappa ICE+GL cell; credited in the notebook) + our bundle inside its frozen pipeline (np/onp, ownco, lfrag) + our fix: ICEBERG/GLACIER packages attached so its ICE+GL cell runs (the public version lacks them and skips it). Pair control for e3k520-1: the same notebook minus dennis6886's formula_consensus overlay cell (native in the base). Hypothesis tested: fc effect = LB(k520) - LB(k520fcoff), the 4th fc pair after i512 (+0.003), c511 (+0.002) and k514 (pending); rule: reproduced only if the mean of >=3 pairs is >= +0.004 and no pair <= -0.004. Effect estimate vs e3k520-1: -0.3 molecules (interval -2..+1).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3k520fcoff-1
+
+output files:
