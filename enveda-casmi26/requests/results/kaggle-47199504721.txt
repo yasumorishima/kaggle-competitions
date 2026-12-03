@@ -1,0 +1,9 @@
+request: e3v-cpu400-2-run
+run: 47199504721  status: success  action: kernel  dir: enveda-casmi26/kernels/e3v/cpu400  submit: no
+kernel: yasunorim/casmi26-e3v-cpu400  version: 2
+memo: VALIDATION only, no submission. e3v-cpu400 version 2 (v1 stopped after 5.5 h at the frozen pipeline's assert that ICEBERG ended 'ok'; 'budget' is now allowed off the GPU). 400 held-out molecules of e180-not-in-train, paired fw / fwfc, 4-core CPU (lower fidelity: ICEBERG covers few molecules; later stages may hit the notebook's session guards). The TPU slot is held by the queued e3v-tpu400 v1 (a second TPU push is refused), so the judged run is e3v-gpu400 once the GPU week resets on 12-05.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3v-cpu400
+
+output files:
