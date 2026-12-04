@@ -2,8 +2,11 @@
 # holding batch k-1 (zero for k=0), reverse pass holding batch k; `rep` random HMR draws each), and replace every CCX
 # whose effect on its target equals an affine GF(2) combination of other qubits' (deterministic) values by CX/X gates.
 # usage: ang_lin.py in.kmx base.npz k rep out.kmx [fresh]
-# (12-04) 'fresh': the verifier's current contract — every ANGLE_k starts from zero word registers and loads batch k
-# (forward), and the reverse pass clears batch k; without it, the 12-01 form (batch k-1 -> batch k).
+# (12-04 later) base.npz MUST come from loader_words.py (the words the circuits load). The submission.npz
+# 'angle_words' table differs on 1,246 don't-care entries, which caused the 76/4,876-lane disagreement for k>=1.
+# The verifier's contract is the default form (forward: batch k-1 -> batch k; reverse: batch k -> batch k-1):
+# recover_words_from_circuits writes the batch it just read back into the registers before the next circuit.
+# 'fresh' (zero start) is NOT the contract; kept only to reproduce the 12-04 morning log.
 import sys, re, numpy as np
 sys.path.insert(0, '/home/user/kaggle-competitions/qcc/tools')
 from trace import parse, Tracer
@@ -93,3 +96,4 @@ exp = np.concatenate([batch(k)] * rep + [batch(-1 if FRESH else k - 1)] * rep)
 U = lambda v: np.unpackbits(v.view(np.uint8), bitorder='little')[:L].astype(np.int64)
 got = np.stack([sum(U(tr.q[qq]) << i for i, qq in enumerate(wregs[j])) for j in range(J)], 1)
 print('sim words ok', bool((got == exp).all()))
+if not (got == exp).all(): sys.exit('sim words mismatch: rebuild base.npz with loader_words.py (the result above is not valid)')
