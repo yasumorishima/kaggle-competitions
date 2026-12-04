@@ -100,3 +100,7 @@ is ishankarnick v3's parent-spectrum VT cell byte for byte (sha256 f9adc25c...),
 Public parts ported unchanged (12-04): pub_an2.py + pub_an2_analog.py (koushikrudra/lb-0-521-casmi-overlay-gli v1, cells 36 / 32),
 pub_acr.py + pub_acr_analog.py + pub_acr_verify.py (torrreeesss/casmi26-0-521-baseline-analog-candidate-rescue v1, cells 36 / 32 / 38),
 pub_sdr.py (coder057/casmi26-exp420-0521-an2-dualfp-sdr v1 cell 39; the same SDR cell runs through adityaraj0612's exp394+ series).
+pub_fclc.py (coder057/casmi26-exp420-0521-an2-dualfp-sdr v1 cell 38, "Forward consensus leader correction", unchanged) and
+pub_dualfp.py (the same notebook's cell 37: the _nn_dualfp_unlocked block inside its fw cell, unchanged, dedented 12 spaces),
+pulled 2026-12-04 via kernels/pull, sha256 of blob.source a6060df3cd1146ebcc2d0028f7932c5a61a109f0525c4a61afe7bd3a221170db.
+Used only in the validation kernel kernels/e3v/build_e180p.py (paired arms on 400 held-out molecules), not in a submission.
