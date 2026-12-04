@@ -85,3 +85,18 @@ outer since r511), 6 (stage machinery) and 12 (final layer) are unpacked byte fo
 its own wrapper; the wrapper exec'd the body into globals(), so the unpacked cell runs the same code). Everything else unchanged.
 Its kernel metadata lists neither ahmedberatozer/casmi26-iceberg nor ahmedberatozer/casmi26-glacier, so its ICE+GL cell finds
 no fuse.py / gl_runner.py and skips; build.py attaches both for outer=k520 (ours).
+
+outer_k521.ipynb (12-04): https://www.kaggle.com/code/kozykappa/casmi26-lb-0-521-isomer-fusion-as355, version 2 (title LB[0.521]),
+pulled 2026-12-04 via the Kaggle API (kernels/pull). sha256 of the pulled blob.source: 397e402ae8804fb922a283316fdc79776159beff5cacce6cba24b6007e4f3536.
+The source of the public 0.521 lineage: lucifer19 IONWRAITH v27 and alexchilton "78 Arms" v16 contain its code cells byte for byte;
+adityaraj0612 / coder057 / hanzalatafzeel23 / shalukumari456 exp406-420 "0521-*" and torrreeesss ACR add cells to it.
+= kozykappa "CASMI26 LB 0.520 | v66ag + Overlay + ICE+GL" v6 (the renamed k520 slug; v6 has no NLC cell) with ICEGL_GL_POLICY
+'AS355' (exp355 GLACIER input incl. [M+Na]+) in place of 'H1N1'. Against outer_k520 (v1): NLC cell absent, fw cell policy AS355.
+Changed by us exactly as for k520: packed upstream cells 5, 6 and 12 unpacked (bodies checked against their sha256; identical to
+outer_k520's unpacked cells). Its public commit log shows ICE+GL running (ice=12, gl=12) from
+dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets/casmi26-iceberg: the 12-03 note that the public 0.520 skips ICE+GL was
+wrong, so outer=k521 keeps the public dataset list (no ahmedberatozer/casmi26-iceberg|glacier). The V66AG VT cell (packed cell 31)
+is ishankarnick v3's parent-spectrum VT cell byte for byte (sha256 f9adc25c...), so ps=1 adds nothing to k520 / k521.
+Public parts ported unchanged (12-04): pub_an2.py + pub_an2_analog.py (koushikrudra/lb-0-521-casmi-overlay-gli v1, cells 36 / 32),
+pub_acr.py + pub_acr_analog.py + pub_acr_verify.py (torrreeesss/casmi26-0-521-baseline-analog-candidate-rescue v1, cells 36 / 32 / 38),
+pub_sdr.py (coder057/casmi26-exp420-0521-an2-dualfp-sdr v1 cell 39; the same SDR cell runs through adityaraj0612's exp394+ series).
