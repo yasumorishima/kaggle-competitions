@@ -1211,3 +1211,8 @@ Kaggle `enveda-CASMI26-molecule-id-mass-spectra`（Featured・$50k・**締切 20
     4. **e3k521acr-1**（`acr=1`・torrreeesss「0.521 baseline + Analog Candidate Rescue」v1、失敗時は元のまま）：直接の一致が無い分子で、類縁体の上位 3 の中から、リストに無く質量が 8 ppm 以内の構造を 4 位に入れます。an2 と同じチャネルで、位置と門が違います。見込み −0.001（−0.004〜+0.003）。
     - 5 本目は作りません。dualfp（ICE+GL の後に 1 位も動かす注意の重みの並べ替え・検証なし）と FCLC（ICE と GL が一致したときに 2・3 位を 1 位へ）は、どちらも 1 位を変える規則で、種類の平均が負（📊 決めたこと 3）のためです。
   - 正直な見立て：4 本とも、銅の線（0.520）を越える +0.004 を単独で出す見込みはありません。e3k521-1 は公開の最良の系統に乗り換える版で、an2・sdr・acr は 0.521 の系統の部品を 1 つずつ対で測る版です。
+- 12-04 09:2x **公開 0.521 系統の 1 位を動かす部品（dualfp・FCLC）と SDR の、400 分子の手元の対を作りました**（`kernels/e3v/build_e180p.py`・e3v-tpu400p・提出なし・#1）。
+  - 部品の出どころ：coder057「casmi26 exp420 0521 an2 dualfp sdr」v1 のセル 37（dualfp は fw のセルの中の関数）・38（FCLC）・39（SDR）。コードはそのまま `kernels/e3/pub_dualfp.py`・`pub_fclc.py` に写しました（SDR は既存の `pub_sdr.py` とバイト単位で同じ）。
+  - e3v-tpu400 の出力では足りません：dualfp・FCLC は分子ごとの ICE／GL の点（`_ice_out`・`_gl_out`）を使いますが、出力に残っていません。SDR の材料（neural_public／ours.parquet）と FCLC の evidence は出力にあります。そこで e3v-tpu400 と同じ notebook（同じ 400 分子・fwb 3000）に、腕のセルの後へ 1 セルを足して走らせ直します（TPU 機の CPU・約 3.5 時間＋待ち）。
+  - 腕：fc の後のリスト（S1）に fw の rerank_multi を当てた土台に、dualfp／FCLC／SDR／3 つ全部（exp420 の順）を 1 つずつ足します。GL の入力は i512 の H1N1 と k521 の AS355 の 2 通り（GLACIER をもう 1 回）。ICE／GL の点は val_ice.json などに残します。
+  - 判定：土台との対で top-1 の正味 +2 分子以上（95% 区間つき・`eval/e180v/fetch.sh casmi26-e3v-tpu400p <空のフォルダ>`）なら、12-05 の 5 本目の候補にします。SDR は 1 位を固定する作りなので、top-1 は動かず MRR だけを見ます。an2・acr は k521 の類縁体のセル（analog_cands.json）が要り、i512 の系統の検証台には無いので、今回は測りません。
