@@ -107,8 +107,8 @@ jobs:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           kaggle competitions submissions "$COMP" -v 2>&1 | head -15 | tee /tmp/out.txt
-          for k in ntl-sub-gpu; do echo "$k: $(kaggle kernels status yasunorim/$k 2>&1 | tail -1)" | tee -a /tmp/out.txt; done
-          mkdir -p /tmp/pout && kaggle kernels output yasunorim/ntl-sub-gpu -p /tmp/pout >/dev/null 2>&1 || true
+          for k in ntl-sub-gpu ntl1-rel ntl0-rel; do echo "$k: $(kaggle kernels status yasunorim/$k 2>&1 | tail -1)" | tee -a /tmp/out.txt; done
+          mkdir -p /tmp/pout && kaggle kernels output yasunorim/${STATUS_KERNEL:-ntl1-rel} -p /tmp/pout >/dev/null 2>&1 || true
           ls /tmp/pout | tee -a /tmp/out.txt
           python - <<'PY' | tee -a /tmp/out.txt
           import glob, json
