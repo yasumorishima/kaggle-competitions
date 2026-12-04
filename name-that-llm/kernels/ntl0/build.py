@@ -3,9 +3,13 @@
 #   python3 build.py argmax  -> yasunorim/ntl0-argmax  (label = argmax of the stack)
 #   python3 build.py assign  -> yasunorim/ntl0-assign  (Hungarian inside capped TF-IDF prompt groups, beta 0;
 #                               OOF: +0.125 [0.106, 0.145] with full groups, +0.062 with 70% of a group present)
+#                               LB 12-04: argmax 0.424, assign 0.366 -> the hidden test repeats models inside a group.
+#   python3 build.py pair    -> yasunorim/ntl0-pair    (pair pull, ../ntl1/ours_pair.py: mutual char-NN test passages
+#                               above the train 99.9 % same-prompt cosine pool their log-probs, A 0.6;
+#                               OOF cost when no model repeats on a prompt: +0.0004 [0.000, 0.001], 13 pairs in 2,699)
 # The LB difference of the pair is the effect of the assignment on the hidden test (public LB noise SD ~0.002-0.005).
 import json, sys, pathlib
-mode = sys.argv[1]; assert mode in ("argmax", "assign")
+mode = sys.argv[1]; assert mode in ("argmax", "assign", "pair")
 here = pathlib.Path(__file__).parent
 src = (here.parent / "tpu_oof" / "oof.py").read_text()
 for a, b in (('IN = sys.argv[1] if len(sys.argv) > 1 else "/kaggle/input"', 'IN = "/kaggle/input"'),
@@ -14,7 +18,7 @@ for a, b in (('IN = sys.argv[1] if len(sys.argv) > 1 else "/kaggle/input"', 'IN 
              ('os.environ.get("NTL_JOBS", "6")', 'os.environ.get("NTL_JOBS", "2")')):
     assert a in src, a; src = src.replace(a, b)
 assert "sys.argv" not in src
-assign = (here.parent / "ntl1" / "ours_assign.py").read_text()
+assign = (here.parent / "ntl1" / ("ours_pair.py" if mode == "pair" else "ours_assign.py")).read_text()
 final = f'''# ==== ours: submission ({mode}) ====
 MODE = "{mode}"
 from sklearn.feature_extraction.text import TfidfVectorizer as _TV
@@ -40,12 +44,19 @@ if MODE == "assign":
         log("assignment: groups used", used, "rows changed", chg)
     except Exception as e:
         log("assignment failed, argmax kept:", repr(e)); lab = cur
+if MODE == "pair":
+    try:
+        part, t, npair = ours_pairs(tr.text.values, tr.prompt_id.values, te.text.values, q=0.999)
+        lab, chg = ours_pull(tst, cur, part, a=0.6)
+        log("pair pull: threshold", round(t, 4), "pairs", npair, "rows changed", chg)
+    except Exception as e:
+        log("pair pull failed, argmax kept:", repr(e)); lab = cur
 sub = pd.DataFrame({{"id": te.id.values, "model": cls[lab]}})
 assert len(sub) == len(te) and sub.model.isin(cls).all()
 sub.to_parquet("/kaggle/working/submission.parquet", index=False)
 log("wrote submission.parquet", len(sub), sub.model.value_counts().to_dict())
 '''
-md = (f"# ntl0-{mode} — own TF-IDF stack{' + one model per recovered prompt group' if mode == 'assign' else ''}\n\n"
+md = (f"# ntl0-{mode} — own TF-IDF stack{dict(assign=' + one model per recovered prompt group', pair=' + pair pull (repeated passages of one model on one prompt share evidence)').get(mode, '')}\n\n"
       "Own code (yasunorim). Extra training rows: the public dataset `dhruvtibarewal/nlm-matched-clean` (fit side only, "
       "per-fold leak guard). Source: `name-that-llm/kernels/tpu_oof/oof.py` + `kernels/ntl0/build.py`.")
 cell = lambda s: {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s}
