@@ -718,6 +718,10 @@ rep("R3g", "OR by class 2023 / 2024 / 2025 (position only)", "1.31 / 1.17 / 1.08
     " / ".join(f"{yr_or[v]:.2f}" for v in (2023, 2024, 2025)))
 _chain = rate_shift(-m_w.params["z_b"] * m_base.fe_params["z_hoop"] / SD_B)
 rep("R3g", "via get-off alone: pressure per SD faster hoop", "0.105 → 0.109", f"{base_rate:.3f} → {_chain:.3f}")
+_direct = rate_shift(m_hp.params["z_fast"])
+rep("R3g", "1 SD faster hoop: pressure rate (OR applied to the base rate)", "0.105 → 0.117",
+    f"{base_rate:.3f} → {_direct:.3f}")
+rep("R3g", "extra pressures per 400 rushes", "about 5", f"about {round(400 * (_direct - base_rate)):.0f}")
 
 
 # Figure 5: left, the same rusher on quicker and slower snaps; right, pressure vs position peers by hoop third
@@ -1531,7 +1535,7 @@ headline(fig, 9, f"The drill predicts the next class (ρ {rF:+.2f}), but not yet
          f"without it. Bars: 90% player bootstrap intervals. Pooled over {len(PP)} rookies: ρ {rF:+.2f} "
          f"[{ci[0]:+.2f}, {ci[1]:+.2f}]; gain over the stopwatch {GAIN_TXT}. Widest single gaps, both crossing zero: "
          f"cornerbacks {cb.dFS:+.2f} [{cb.loFS:+.2f}, {cb.hiFS:+.2f}] on {cb.n} players, and edge rushers on the "
-         f"secondary pair v10 → game top speed {ed.dFS:+.2f} [{ed.loFS:+.2f}, {ed.hiFS:+.2f}] on {ed.n}."
+         f"secondary pair 40-yd first second → game top speed {ed.dFS:+.2f} [{ed.loFS:+.2f}, {ed.hiFS:+.2f}] on {ed.n}."
          .replace("-0", "−0"))
 save(fig, "fig9_forward_check.png")
 lap("Result 4")

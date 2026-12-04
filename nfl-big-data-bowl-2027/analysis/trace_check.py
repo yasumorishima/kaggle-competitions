@@ -36,7 +36,8 @@ def toks(s, drop_paren=False):
     return [norm(t) for t in NUM.findall(s)]
 
 
-# Numbers drawn inside a panel (bar labels, row labels, annotations), not in the subtitle; checked by eye on the PNGs.
+# Numbers drawn inside a panel (bar labels, row labels, annotations), not in the subtitle, checked by eye on the PNGs;
+# and numbers the text prints in another format.
 PANEL = {
     "uplift interval (write-up says 95%; script used 5-95 pct)": "Fig 1 (panel annotation)",
     "2023 95% CI": "Fig 4 (row label)",
@@ -45,6 +46,8 @@ PANEL = {
     "pressure rate, low v10 tercile": "text + Fig 7 (bar label with interval)",
     "pressure rate, mid v10 tercile": "text + Fig 7 (bar label with interval)",
     "pressure rate, high v10 tercile": "text + Fig 7 (bar label with interval)",
+    # printed in the text in another format
+    "1 SD faster hoop: pressure rate (OR applied to the base rate)": "text (as 10.5% → 11.7%)",
 }
 
 
