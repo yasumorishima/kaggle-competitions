@@ -136,6 +136,7 @@ ps = _arg("ps", 0, int)   # 12-03, ours (Opus audit 12-01 (3)): outer k514 / x35
 an2 = _arg("an2", 0, int)   # 12-04: koushikrudra's ANALOG RANK-2 INSERT ([LB 0.521++] CASMI+ Overlay + GLI v1, pub_an2.py + his analog cell pub_an2_analog.py that also dumps the top-5 SMILES, unchanged) right before the fw cell; outer k520 / k521
 acr = _arg("acr", 0, int)   # 12-04: torrreeesss's Analog Candidate Rescue (CASMI26 - 0.521 baseline + Analog Candidate Rescue v1, pub_acr.py + his analog cell pub_acr_analog.py + pub_acr_verify.py, unchanged; our fail-closed wrapper) right before the fw cell; outer k520 / k521
 sdr = _arg("sdr", 0, int)   # 12-04: SDR scorer-disagreement reranking (adityaraj0612's exp4xx 0521 series, e.g. casmi26-exp420-0521-an2-dualfp-sdr v1, pub_sdr.py, unchanged: ranks 2-25 only, max shift 3) after the fw cell; outer k520 / k521
+dualfp = _arg("dualfp", 0, int)   # 12-04: dualfp attention rescoring inside the ICE+GL cell (coder057 casmi26-exp420-0521-an2-dualfp-sdr v1 cell 37, pub_dualfp.py, unchanged); outer k520 / k521. Local 400-molecule pair (e3v-cpu400l): ranks 2-25 in practice, MRR +0.0062 [+0.0032, +0.0096]
 nbr = _arg("nbr", 0, int)   # 12-01: mathleteutd's linked-neighbour analogue cell (CASMI26 | Dual-neural stack + linked-neighbour analogues v4, pub_neighbour.py, unchanged) before our cleanup cell; rank 3 only
 cg = _arg("cg", 0, int)   # 11-30: kozykappa's CONGENER cell (via jtheyogi "Apex Sovereign Congener 0522" v1, pub_congener.py, unchanged) before our cleanup cell; ranks 2-3 only
 outer = _arg("outer", "p477", str)   # ours (11-01), base p477 only: the outer notebook around the frozen pipeline
@@ -1842,6 +1843,19 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
                                               + "except Exception as _acrv_e:\n    print('ACR verify skipped', repr(_acrv_e), flush=True)\n"))
         if sdr:   # after the fw cell (and the ACR report), before our scratch cleanup
             _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "pub_sdr.py"), encoding="utf-8").read()))
+    if dualfp:   # 12-04: exp420's dualfp block in the fw cell, public code unchanged; the result equals exp420 v1 cell 37 byte for byte
+        assert outer in ("k520", "k521"), outer
+        _ifw = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== Forward MS/MS Isomer Fusion v2 (guarded)")]
+        assert len(_ifw) == 1, _ifw
+        _fws = "".join(_oc[_ifw[0]]["source"])
+        _dfp = open(os.path.join(HERE, "pub_dualfp.py"), encoding="utf-8").read().split("\n", 1)[1]   # drop our credit line
+        _dfp = "".join(("            " + l if l.strip() else l) for l in _dfp.splitlines(True))
+        _a1, _a2 = "            _new_preds, _n_reranked, _n_r1_moved = [], 0, 0\n", "                _reordered = [_top25[i] for i in _order]\n"
+        assert _fws.count(_a1) == 1 and _fws.count(_a2) == 1
+        _fws = _fws.replace(_a1, "\n" + _dfp + "\n" + _a1).replace(_a2, "                _reordered = _nn_dualfp_unlocked([_top25[i] for i in _order], _ice_m, _gl_m)\n")
+        if outer == "k521":
+            assert __import__("hashlib").sha256(_fws.encode("utf-8")).hexdigest() == "0570b35bb404e004fd3518abc40efa8d406e80d1180fddaa1a3707b6164069c8", "not exp420 cell 37"
+        _oc[_ifw[0]]["source"] = _fws
     _oc.insert(0, {"cell_type": "markdown", "metadata": {}, "source":
                    f"# casmi26 {name} (yasunorim)\n\nBase: " + (
                    "[LB 0.477 - Two 0.472 Fixes, Merged the Right Way]"
@@ -1985,6 +1999,9 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
                    + ("Public cell after the ICE+GL cell: SDR, scorer-disagreement reranking of ranks 2-25 (public and own neural scorer "
                       "agreement, max shift 3), as published in [casmi26 exp420 0521 an2 dualfp sdr](https://www.kaggle.com/code/coder057/casmi26-exp420-0521-an2-dualfp-sdr) "
                       "(adityaraj0612's exp series), version 1, unchanged. " if sdr else "")
+                   + ("Public part inside the ICE+GL cell: dualfp, attention rescoring of the fused top 25 by ICEBERG / GLACIER agreement over "
+                      "Morgan + MACCS similarity (the cell then equals cell 37 of [casmi26 exp420 0521 an2 dualfp sdr](https://www.kaggle.com/code/coder057/casmi26-exp420-0521-an2-dualfp-sdr) "
+                      "by coder057, version 1, unchanged). " if dualfp else "")
                    + ("Public cell added before the virtual tier: NLC, neutral-loss consistency of labile bonds (glycosides, esters, "
                       "sulfates, phosphates) re-ordering ranks 2-25 only, as published in [casmi26 exp356 0511 npx038 nlc icegl]"
                       "(https://www.kaggle.com/code/adityaraj0612/casmi26-exp356-0511-npx038-nlc-icegl) by adityaraj0612, unchanged. " if nlc else "") + "\n"})
@@ -2073,4 +2090,4 @@ if icew:
     meta["dataset_sources"].append(icew)
 json.dump(meta, open(os.path.join(HERE, "kernel-metadata.json"), "w"), indent=2)
 print("wrote main.ipynb", meta["id"], "denovo", denovo, "dns", dns, "dnmin", dnmin, "dnforms", dnforms, "dnlib", dnlib,
-      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "nlc", nlc, "fw", fw, "cc", cc, "fc", fc, "agree", agree, "agw", agw, "ps", ps, "an2", an2, "acr", acr, "sdr", sdr, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
+      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "nlc", nlc, "fw", fw, "cc", cc, "fc", fc, "agree", agree, "agw", agw, "ps", ps, "an2", an2, "acr", acr, "sdr", sdr, "dualfp", dualfp, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)

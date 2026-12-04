@@ -104,3 +104,5 @@ pub_fclc.py (coder057/casmi26-exp420-0521-an2-dualfp-sdr v1 cell 38, "Forward co
 pub_dualfp.py (the same notebook's cell 37: the _nn_dualfp_unlocked block inside its fw cell, unchanged, dedented 12 spaces),
 pulled 2026-12-04 via kernels/pull, sha256 of blob.source a6060df3cd1146ebcc2d0028f7932c5a61a109f0525c4a61afe7bd3a221170db.
 Used only in the validation kernel kernels/e3v/build_e180p.py (paired arms on 400 held-out molecules), not in a submission.
+12-04 12:4x: build.py dualfp=1 (outer k520 / k521) inserts pub_dualfp.py into the ICE+GL cell; for k521 the cell then equals exp420 v1 cell 37
+byte for byte (sha256 0570b35b..., asserted in build.py). Credited in the notebook's first cell (coder057, version 1, unchanged).
