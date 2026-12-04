@@ -1,0 +1,9 @@
+request: e3v-cpu400l-1-run
+run: 47309238796  status: success  action: kernel  dir: enveda-casmi26/kernels/e3v/cpu400l  submit: no
+kernel: yasunorim/casmi26-e3v-cpu400l  version: 1
+memo: VALIDATION only, no submission. Light CPU twin of e3v-tpu400p (which is queued for the TPU): the 400-molecule pipeline is not re-run; its saved S0/S1 lists, evidence and neural tables come from the finished e3v-tpu400 (kernel source, same fake test, val_truth checked identical). Only ICEBERG/GLACIER on S1 (budgets 14000 s / 6000 s for 4 cores, H1N1 and AS355 GL) and the public parts dualfp / FCLC / SDR (coder057 exp420 v1 cells 37-39, unchanged) run here, as paired arms against the fw base.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3v-cpu400l
+
+output files:
