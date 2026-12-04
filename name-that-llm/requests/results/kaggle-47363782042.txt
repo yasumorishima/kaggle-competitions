@@ -1,0 +1,60 @@
+request: ntl0-rel
+run: 47363782042  status: success  action: kernel  dir: name-that-llm/kernels/ntl0/rel  submit: yes
+kernel: yasunorim/ntl0-rel  version: 1
+memo: ntl0-rel: same own TF-IDF stack as ntl0-argmax (LB 0.424) + prompt-relative stylometric head (tools/rel_feats.py, w 0.25): 64 style features minus the recovered test prompt-group mean, LR fit on train centred by true prompt. Hypothesis: style relative to the other passages on the same prompt identifies the model even when the hidden test repeats a model inside a group. OOF (prompt 5-fold, nested): +0.056 [0.042, 0.070]; with 3 prompts merged (repeats) +0.013 [0.003, 0.027]. Expected LB +0.01 to +0.04 vs ntl0-argmax. Not in the public 0.730 stack. CPU kernel. #26
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/ntl0-rel
+[{"stream_name":"stderr","time":8.836529848,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.836582581,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.83659013,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.836595351,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":9.631863651,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":9.631901104,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":9.631905718,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":9.631909185,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":14.517548317,"data":"[      1s] train 2699 test 3 extra 24443 cpus 4\n"}
+,{"stream_name":"stdout","time":23.336591728,"data":"[      9s] extra kept per fold [24129, 24137, 24215, 24206, 24178]\n"}
+,{"stream_name":"stdout","time":3756.794744448,"data":"[   3743s] level 1 done\n"}
+,{"stream_name":"stdout","time":3756.801809033,"data":"[   3743s] L1 svc OOF balanced acc 0.4179\n"}
+,{"stream_name":"stdout","time":3756.804599041,"data":"[   3743s] L1 lr OOF balanced acc 0.4264\n"}
+,{"stream_name":"stdout","time":3756.807895535,"data":"[   3743s] L1 nb OOF balanced acc 0.2508\n"}
+,{"stream_name":"stdout","time":3768.397592065,"data":"[   3755s] L2 stack OOF balanced acc 0.4508  top-1 0.4509\n"}
+,{"stream_name":"stdout","time":3768.462021862,"data":"[   3755s] saved ['oof_ids.csv', 'oof_l1_lr.npy', 'oof_l1_nb.npy', 'oof_l1_svc.npy', 'oof_logp.npy', 'oof_meta.json', 'test_ids.csv', 'test_logp.npy']\n"}
+,{"stream_name":"stdout","time":3770.034560763,"data":"[   3756s] rel head failed, argmax kept: ValueError('max_df corresponds to \u003c documents than min_df')\n"}
+,{"stream_name":"stdout","time":3770.054520543,"data":"[   3756s] wrote submission.parquet 3 {'gemini-3.6-flash': 2, 'qwen3.8-max': 1}\n"}
+,{"stream_name":"stderr","time":3775.847399146,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":3775.847440744,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":3776.043509252,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":3776.043558724,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":3777.059091991,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":3777.16035829,"data":"[NbConvertApp] Writing 16919 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":3780.623571542,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":3781.387605531,"data":"[NbConvertApp] Writing 352817 bytes to __results__.html\n"}
+]Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-12-04 16:24:28.313000,"ntl0-rel: own TF-IDF stack + prompt-relative stylometric head (pair of ntl0-argmax 0.424, #26) [run 47363782042]",SubmissionStatus.PENDING,,
+submission.parquet,2026-12-04 13:39:48.017000,ntl0-pair: own TF-IDF stack + pair pull (repeated model on one prompt shares evidence); pair of ntl0-argmax 0.424 [run 47334470511],SubmissionStatus.COMPLETE,0.423,
+submission.parquet,2026-12-04 08:36:48.737000,"ntl0-assign: own TF-IDF stack + per-prompt Hungarian (pair of ntl0-argmax, #25; OOF +0.125) [run 47288885416]",SubmissionStatus.COMPLETE,0.366,
+
+output files:
+total 20
+drwxr-xr-x  3 runner runner 4096 Dec  4 16:24 .
+drwxrwxrwt 12 root   root   4096 Dec  4 16:24 ..
+drwxr-xr-x  2 runner runner 4096 Dec  4 16:24 ntl0
+-rw-r--r--  1 runner runner 3361 Dec  4 16:24 ntl0-rel.log
+-rw-r--r--  1 runner runner 1732 Dec  4 16:24 submission.parquet
+[{"stream_name":"stderr","time":8.836529848,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.836582581,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.83659013,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.836595351,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":9.631863651,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":9.631901104,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":9.631905718,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":9.631909185,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":14.517548317,"data":"[      1s] train 2699 test 3 extra 24443 cpus 4\n"}
+,{"stream_name":"stdout","time":23.336591728,"data":"[      9s] extra kept per fold [24129, 24137, 24215, 24206, 24178]\n"}
+,{"stream_name":"stdout","time":3756.794744448,"data":"[   3743s] level 1 done\n"}
+,{"stream_name":"stdout","time":3756.801809033,"data":"[   3743s] L1 svc OOF balanced acc 0.4179\n"}
+,{"stream_name":"stdout","ti
