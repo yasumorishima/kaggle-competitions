@@ -1,0 +1,35 @@
+request: c6
+memo: c6: hypothesis = the 12-04 public frontier step 33.62335 -> 33.62344 is only the chemistry factorization 27ee56ef (W/H2_I one-norm refit, lambda_eff 46.86188 -> 46.86153; same 15 loaders and words; invsqrt 19ac00a3 and DQI 3fb3bafb unchanged), a deterministic cost change that carries over to our own DQI file. Our own part: the DQI guard file 653d96f6 from c5 (reference CCZ q103 q54 q163 restored on 3fb3bafb), so the final pair keeps two different DQI files (independent private draws) and both carry the newest chemistry. Own check of the chemistry lever before this run (qcc/tools/chem_slp.py, a sequential LP with the one-norm and the zero eigenvalue of h1' put in exactly): 27ee56ef is first-order stationary (best LP step predicts lambda_eff -4e-7 at trust radius 2e-6, i.e. < 1e-7 points), so no further own refit gain exists at fixed words. Credits: goodpjw2008 'Past the One-Norm Kink' (refit), mizeroluckygall, ozertuu, areebbb (same files), Aaron Flouro (loaders, invsqrt 19ac00a3), Elias T.-H. Shieh, maoxin123 (36-qubit invsqrt), The Loose Goose / konradbhopenottaken (DQI 3fb3bafb), Tony Li (decoder 4b572141). Effect estimate vs c5 33.62327: +0.00009 deterministic (chemistry only); the DQI file is the same as c5, so the public DQI draw is the same (0 failed shots) -> expected public about 33.62336; private expectation +0.00009 over c5. Verified locally before the request: ALL PASS at salt '' (33.62345, DQI 0 failed shots, chemistry lambda_eff 46.861528).
+recipe: qcc/recipes/c6.json  salts: |g1  submit: yes  verified: yes
+---
+invsqrt.kmb                  19ac00a3      300,783 bytes
+dqi.kmb                      653d96f6  1,014,609,964 bytes
+dfthcsos/angle_k_0.kmb       f5edd890      408,314 bytes
+dfthcsos/angle_k_1.kmb       0022d6b1      406,293 bytes
+dfthcsos/angle_k_2.kmb       e6b62ad9      337,876 bytes
+dfthcsos/angle_k_3.kmb       6621eac2      330,913 bytes
+dfthcsos/angle_k_4.kmb       15a2330b      334,041 bytes
+dfthcsos/angle_k_5.kmb       7807ab57      414,805 bytes
+dfthcsos/angle_k_6.kmb       29bf1b51      341,278 bytes
+dfthcsos/angle_k_7.kmb       b7724a54      416,588 bytes
+dfthcsos/angle_k_8.kmb       7d534d59      338,912 bytes
+dfthcsos/angle_k_9.kmb       9d40a82c      330,782 bytes
+dfthcsos/angle_k_10.kmb      4ad6d886      327,237 bytes
+dfthcsos/angle_k_11.kmb      3ace884b      422,904 bytes
+dfthcsos/angle_k_12.kmb      21c479b4      341,666 bytes
+dfthcsos/angle_k_13.kmb      88502ccd      326,757 bytes
+dfthcsos/angle_k_14.kmb      0c795ad2      326,605 bytes
+dfthcsos/submission.npz      27ee56ef    1,855,560 bytes
+wrote /tmp/sub/submission.zip 151341063
+salt ''           invsqrt  PASS score 60127.768064735115 num_qubits=36 toffoli_count=1433.2504844497378 worst_error_over_tolerance=0.9988234118645649 (102 s)
+salt ''           dqi      PASS score 305022487581.94995 num_qubits=900 toffoli_count=316111.36560546875 value_errors=0 phase_errors=0 repetition_factor=1.1912604648115832 (130 s)
+salt ''           chem     PASS score 244296642.6406359 lambda_eff=46.861527871892655 toffoli_count=12872.0 num_qubits=405 (13 s)
+salt ''           geometric mean 33.62345
+salt 'g1'         invsqrt  PASS score 60127.71927700836 num_qubits=36 toffoli_count=1433.2486098398826 worst_error_over_tolerance=0.9988234118645649 (100 s)
+salt 'g1'         dqi      PASS score 307615959097.7519 num_qubits=900 toffoli_count=316111.6724609375 value_errors=2 phase_errors=0 repetition_factor=1.2013880602795501 (129 s)
+salt 'g1'         chem     PASS score 244296642.6406359 lambda_eff=46.861527871892655 toffoli_count=12872.0 num_qubits=405 (12 s)
+salt 'g1'         geometric mean 33.52870
+ALL PASS
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+  0%|          | 0.00/144M [00:00<?, ?B/s]  5%|▍         | 7.08M/144M [00:00<00:01, 72.9MB/s] 10%|█         | 14.5M/144M [00:00<00:01, 72.0MB/s] 23%|██▎       | 32.5M/144M [00:00<00:00, 121MB/s]  31%|███       | 44.0M/144M [00:00<00:00, 113MB/s] 39%|███▊      | 55.8M/144M [00:00<00:00, 109MB/s] 47%|████▋     | 68.0M/144M [00:00<00:00, 112MB/s] 56%|█████▌    | 80.1M/144M [00:00<00:00, 113MB/s] 63%|██████▎   | 91.1M/144M [00:00<00:00, 112MB/s] 71%|███████▏  | 103M/144M [00:00<00:00, 115MB/s]  81%|████████  | 116M/144M [00:01<00:00, 110MB/s] 90%|█████████ | 130M/144M [00:01<00:00, 114MB/s]100%|██████████| 144M/144M [00:01<00:00, 77.9MB/s]
+Successfully submitted to Google Quantum AI - Verifiable Quantum Circuit Compilation
