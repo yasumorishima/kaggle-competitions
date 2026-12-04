@@ -64,7 +64,7 @@ def run_fold(k):
     out["nb"] = jl - jl.max(1, keepdims=True)
     return k, out
 
-res = dict(Parallel(n_jobs=6, backend="loky")(delayed(run_fold)(k) for k in [0, 1, 2, 3, 4, -1]))
+res = dict(Parallel(n_jobs=int(os.environ.get("NTL_JOBS", "6")), backend="loky")(delayed(run_fold)(k) for k in [0, 1, 2, 3, 4, -1]))
 log("level 1 done")
 names = ["svc", "lr", "nb"]
 L1 = {n: np.zeros((len(tr), 18)) for n in names}
