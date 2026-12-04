@@ -4,12 +4,16 @@
 #   python3 build.py assign  -> yasunorim/ntl0-assign  (Hungarian inside capped TF-IDF prompt groups, beta 0;
 #                               OOF: +0.125 [0.106, 0.145] with full groups, +0.062 with 70% of a group present)
 #                               LB 12-04: argmax 0.424, assign 0.366 -> the hidden test repeats models inside a group.
+#   python3 build.py rel     -> yasunorim/ntl0-rel     (#26: + prompt-relative stylometric head, w 0.25: 64 dense style
+#                               features minus the mean of the recovered (capped TF-IDF) test prompt group, LR fit on train
+#                               with true prompts; tools/part_sim.py + tools/rel_sim.py, OOF +0.056 [0.042, 0.070] true groups,
+#                               +0.020 [0.006, 0.032] when a model repeats inside a group (3 prompts merged))
 #   python3 build.py pair    -> yasunorim/ntl0-pair    (pair pull, ../ntl1/ours_pair.py: mutual char-NN test passages
 #                               above the train 99.9 % same-prompt cosine pool their log-probs, A 0.6;
 #                               OOF cost when no model repeats on a prompt: +0.0004 [0.000, 0.001], 13 pairs in 2,699)
 # The LB difference of the pair is the effect of the assignment on the hidden test (public LB noise SD ~0.002-0.005).
 import json, sys, pathlib
-mode = sys.argv[1]; assert mode in ("argmax", "assign", "pair")
+mode = sys.argv[1]; assert mode in ("argmax", "assign", "pair", "rel")
 here = pathlib.Path(__file__).parent
 src = (here.parent / "tpu_oof" / "oof.py").read_text()
 for a, b in (('IN = sys.argv[1] if len(sys.argv) > 1 else "/kaggle/input"', 'IN = "/kaggle/input"'),
@@ -19,6 +23,7 @@ for a, b in (('IN = sys.argv[1] if len(sys.argv) > 1 else "/kaggle/input"', 'IN 
     assert a in src, a; src = src.replace(a, b)
 assert "sys.argv" not in src
 assign = (here.parent / "ntl1" / ("ours_pair.py" if mode == "pair" else "ours_assign.py")).read_text()
+if mode == "rel": assign = (here.parent.parent / "tools" / "rel_feats.py").read_text()
 final = f'''# ==== ours: submission ({mode}) ====
 MODE = "{mode}"
 from sklearn.feature_extraction.text import TfidfVectorizer as _TV
@@ -44,6 +49,21 @@ if MODE == "assign":
         log("assignment: groups used", used, "rows changed", chg)
     except Exception as e:
         log("assignment failed, argmax kept:", repr(e)); lab = cur
+if MODE == "rel":
+    try:
+        REL_W = 0.25
+        Dtr = dense(tr.text.values); Dte = dense(te.text.values)
+        Xc = _TV(sublinear_tf=True, stop_words="english", min_df=2, max_df=0.05).fit_transform(te.text.values)
+        G = capped_agglo((Xc @ Xc.T).toarray(), 18, 0.02)
+        sz = np.bincount(np.unique(G, return_inverse=True)[1]); log("test groups", len(sz), "size hist", np.bincount(sz).tolist())
+        _sc = StandardScaler().fit(centre(Dtr, tr.prompt_id.values))
+        _m = LogisticRegression(C=0.1, max_iter=3000, class_weight="balanced").fit(_sc.transform(centre(Dtr, tr.prompt_id.values)), y)
+        H = _m.predict_log_proba(_sc.transform(centre(Dte, G)))
+        assert H.shape == tst.shape and np.isfinite(H).all() and (_m.classes_ == np.arange(18)).all()
+        lab = (tst + REL_W * H).argmax(1)
+        log("rel head: rows changed", int((lab != cur).sum()))
+    except Exception as e:
+        log("rel head failed, argmax kept:", repr(e)); lab = cur
 if MODE == "pair":
     try:
         part, t, npair = ours_pairs(tr.text.values, tr.prompt_id.values, te.text.values, q=0.999)
@@ -56,7 +76,9 @@ assert len(sub) == len(te) and sub.model.isin(cls).all()
 sub.to_parquet("/kaggle/working/submission.parquet", index=False)
 log("wrote submission.parquet", len(sub), sub.model.value_counts().to_dict())
 '''
-md = (f"# ntl0-{mode} — own TF-IDF stack{dict(assign=' + one model per recovered prompt group', pair=' + pair pull (repeated passages of one model on one prompt share evidence)').get(mode, '')}\n\n"
+SUFFIX = dict(assign=' + one model per recovered prompt group', pair=' + pair pull (repeated passages of one model on one prompt share evidence)',
+              rel=' + prompt-relative stylometric head (style features minus the recovered prompt-group mean)').get(mode, '')
+md = (f"# ntl0-{mode} — own TF-IDF stack{SUFFIX}\n\n"
       "Own code (yasunorim). Extra training rows: the public dataset `dhruvtibarewal/nlm-matched-clean` (fit side only, "
       "per-fold leak guard). Source: `name-that-llm/kernels/tpu_oof/oof.py` + `kernels/ntl0/build.py`.")
 cell = lambda s: {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s}
