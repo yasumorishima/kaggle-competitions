@@ -1216,3 +1216,4 @@ Kaggle `enveda-CASMI26-molecule-id-mass-spectra`（Featured・$50k・**締切 20
   - e3v-tpu400 の出力では足りません：dualfp・FCLC は分子ごとの ICE／GL の点（`_ice_out`・`_gl_out`）を使いますが、出力に残っていません。SDR の材料（neural_public／ours.parquet）と FCLC の evidence は出力にあります。そこで e3v-tpu400 と同じ notebook（同じ 400 分子・fwb 3000）に、腕のセルの後へ 1 セルを足して走らせ直します（TPU 機の CPU・約 3.5 時間＋待ち）。
   - 腕：fc の後のリスト（S1）に fw の rerank_multi を当てた土台に、dualfp／FCLC／SDR／3 つ全部（exp420 の順）を 1 つずつ足します。GL の入力は i512 の H1N1 と k521 の AS355 の 2 通り（GLACIER をもう 1 回）。ICE／GL の点は val_ice.json などに残します。
   - 判定：土台との対で top-1 の正味 +2 分子以上（95% 区間つき・`eval/e180v/fetch.sh casmi26-e3v-tpu400p <空のフォルダ>`）なら、12-05 の 5 本目の候補にします。SDR は 1 位を固定する作りなので、top-1 は動かず MRR だけを見ます。an2・acr は k521 の類縁体のセル（analog_cands.json）が要り、i512 の系統の検証台には無いので、今回は測りません。
+- 12-04 11:1x：**e3k520-1 = 0.520（自己最高・銅の線 0.520 に並ぶ）**、e3k520fcoff-1 = 0.517。fc の LB の対は 4 対で平均 約 +0.0017、手元の 400 分子では 0 なので、雑音の中という判定は変えません。k521 の土台は fc のセルを持っています。12-05 は k521 系の 4 本で線の上を狙います（#1）。
