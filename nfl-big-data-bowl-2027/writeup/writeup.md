@@ -1,6 +1,6 @@
 # Run the Hoop, Win the Snap: a Combine drill that carries into NFL get-off and pressure
 
-**In short.** (1) A rookie defensive lineman's tracked hoop time predicts his game get-off beyond the stopwatch drills and draft slot, also on a draft class the model never saw. (2) Quicker get-off wins snaps, and fast-hoop rookies pressure more (odds 1.13 times per SD). (3) For other positions, only the tracked 40-yard dash carries into games.
+**In short.** (1) A rookie defensive lineman's tracked hoop time predicts his game get-off beyond the stopwatch drills and draft slot, also on a draft class the model never saw. (2) Quicker get-off wins snaps, and fast-hoop rookies pressure the quarterback more. (3) Elsewhere, what carries from the Combine into games is tracked 40-yard speed, but its edge over the stopwatch is not yet confirmed on a new class.
 
 ## The question
 
@@ -20,57 +20,57 @@ We use 106 defensive-line rookies from the 2023–2025 drafts who have both a tr
 
 Hoop duration came from a screen of 30 drill features (six drills, five traits each), where it was the strongest. A max-statistic permutation test over all 30 gives p = 0.008.
 
+**Reading the numbers.** The text gives point estimates. Every interval is in the figure subtitles: player bootstrap or model-based, 95% unless marked 90% (cross-validated gains and forward checks). The public notebook recomputes each number next to the value printed here.
+
 ## Result 1: the drill predicts game get-off
 
-**Figure 1** plots hoop time against shrunken get-off by draft year, with cross-validated R² beside it. The rank correlation is positive in all three years: +0.07 in 2023 (n=31), +0.52 in 2024 (34) and +0.37 in 2025 (41) on the shrunken target, and +0.10, +0.49 and +0.33 on the raw mean of players with 30 or more plays (n=30, 34, 39).
+**Figure 1** plots hoop time against shrunken get-off. The rank correlation is +0.37 and positive in every draft class: +0.07 in 2023, +0.52 in 2024 and +0.37 in 2025 (+0.10, +0.49 and +0.33 on the raw mean of the 103 players with 30 or more plays).
 
-Against what teams already have, in nested cross-validation: a base model with the stopwatch drills and draft slot explains almost nothing out of sample (R² −0.006 on the raw target, +0.015 on the shrunken one), while hoop time alone reaches +0.082 and +0.096. Added to the base, it gains +0.036 R² [+0.007, +0.062] (90% bootstrap; 95%: [+0.001, +0.066]).
+Against what teams already have, in nested cross-validation, the stopwatch drills and draft slot explain almost nothing out of sample (R² +0.015), while hoop time alone reaches +0.096. Added to that base, it gains +0.036 R², with the interval above zero. The raw target tells the same story (base −0.006, hoop alone +0.082).
 
-The same test on a new class: fitted on the 2023–24 classes only (65 players), hoop time ranks the 41 rookies of 2025 at ρ +0.38 [+0.13, +0.59] (90%), above the bar of 0.2 we fixed before running it. Added to the base, it gains +0.069 R² [+0.016, +0.139] on that class.
+The same test on a new class: fitted on the 2023–24 classes only (65 players), hoop time ranks the 41 rookies of 2025 at ρ +0.38, above the bar of 0.2 we fixed before running it, and adds +0.069 R² to the base on that class. Both intervals sit above zero.
 
-At the play level, a mixed model with the nine base covariates gives +0.021 s of faster get-off per standard deviation of hoop time (0.446 s), with an interval of [+0.005, +0.037] and p=0.01.
+At the play level, a mixed model with the nine base covariates gives 0.021 s quicker get-off per standard deviation of hoop time (0.446 s), p = 0.01.
 
 ## Result 2: it is not just usage
 
-An obvious objection is that fast-hoop players are simply used differently. They are. Faster rookies line up more often as edge rushers (correlation −0.37 between hoop time and edge share), on third and fourth down (−0.32) and against shotgun (−0.25). These are all situations in which get-off is quicker anyway.
+An obvious objection is that fast-hoop players are simply used differently. They are. Faster rookies line up more often as edge rushers (correlation −0.37 between hoop time and edge share), on third and fourth down (−0.32) and against shotgun (−0.25): all situations in which get-off is quicker anyway.
 
-Adjusting for situation does absorb part of the effect. The play-level estimate falls to +0.013 s [−0.002, +0.027] (p=0.09), and 96% of player-cluster bootstraps stay positive.
+Adjusting for situation does absorb part of the effect. The play-level estimate falls to 0.013 s (p = 0.09), and 96% of player-cluster bootstraps stay positive.
 
-The cleaner test is to look inside each situation. **Figure 4** shows the within-situation rank correlations with their intervals. Overall the correlation is +0.37 [+0.20, +0.51]. It is +0.34 on pass plays, +0.25 on runs, +0.27 on shotgun passes, +0.32 on first and second down and +0.36 on third and fourth down. All five 95% intervals sit above zero. Usage explains some of the link but not the link itself.
+The cleaner test is to look inside each situation (**Figure 4**). The correlation is +0.34 on pass plays, +0.25 on runs, +0.27 on shotgun passes, +0.32 on first and second down and +0.36 on third and fourth down, and all five intervals sit above zero. Usage explains some of the link but not the link itself.
 
 ## Result 3: quicker get-off wins snaps, and the hoop predicts pressure
 
-Get-off matters only if it changes what happens next. On 32,821 pass-rush snaps of 113 DL rookies, a snap on which a player gets off quicker than his own average ends in pressure more often: the odds rise 1.30 times [1.24, 1.35] per 0.25 s quicker, with position and situation held fixed. **Figure 5** (left) shows it plainly: 13.1% pressure on snaps 0.15 s or more quicker than his average, 7.3% on snaps that much slower. Because this compares each player with himself, talent cannot explain it.
+Get-off matters only if it changes what happens next. On 32,821 pass-rush snaps of 113 DL rookies, a snap on which a player gets off quicker than his own average ends in pressure more often: the odds rise 1.30 times per 0.25 s quicker, with position and situation held fixed. **Figure 5** (left) shows it plainly: 13.1% pressure on snaps 0.15 s or more quicker than his average, 7.3% on snaps that much slower. Because this compares each player with himself, talent cannot explain it.
 
-The hoop reaches the same outcome directly. For the 104 rookies with a hoop rep, each standard deviation of faster hoop raises the odds of pressure 1.13 times [1.05, 1.21] (p=0.0008) beyond position, the stopwatch drills and draft slot; 1.11 with situation controls. It holds when whole players are resampled (98% positive) and is positive in each class (1.31, 1.17, 1.08). The hoop was chosen on get-off, so pressure is a fresh outcome. In Figure 5 (right), the fastest third of each position pressures 15% more than position and situation predict.
+The hoop reaches the same outcome directly. For the 104 rookies with a hoop rep, each standard deviation of faster hoop raises the odds of pressure 1.13 times (p = 0.0008) beyond position, the stopwatch drills and draft slot, and 1.11 times with situation controls. It holds when whole players are resampled (98% positive) and in each class (1.31, 1.17, 1.08). The hoop was chosen on get-off, so pressure is a fresh outcome. In Figure 5 (right), the fastest third of each position pressures 15% more than position and situation predict.
 
-Get-off carries only a small part of it (1.13 to 1.11 with the player's get-off added). The bend the drill rewards seems to win snaps after the first step too.
+Get-off carries only a small part of it: adding the player's own get-off moves the odds ratio from 1.13 to 1.11. The bend the drill rewards seems to win snaps after the first step too.
 
-## Result 4: a second drill, a second outcome
+## Result 4: what else carries over, and does it hold for the next class?
 
-If drills carry into games, the pattern should repeat elsewhere. We fixed a second feature in advance: the tracked speed 1.0 s after the start of the 40-yard dash (v10). This is not the stopwatch 10-yard split. **Figure 6** shows why the difference matters. Players with the same split can differ widely in the first second. Across positions, v10 tracks game burst (cornerbacks ρ +0.41, defensive tackles +0.44) and adds to the split (+0.37 and +0.32 beyond it).
+If drills carry into games, the pattern should show up beyond the hoop. We measured drills and games with the same code and fixed one drill-to-game pair per position before looking.
 
-For interior rushers we link v10 to pressure: 41 DT/NT rookies on 10,600 pass-rush snaps. In the pre-registered logistic GEE (clustered by player; position, the stopwatch and draft-slot base, z(v10)), the coefficient is +0.146 per SD, an odds ratio of 1.16 [1.03, 1.30], p=0.017. It holds with the full base (+0.154), with situation controls (+0.157) and as a mixed model with a player intercept (+0.145).
+**The first second of the 40.** The tracked speed 1.0 s after the start of the 40-yard dash (v10) is not the stopwatch 10-yard split. **Figure 6** shows why that matters: players with the same split can differ widely in the first second. v10 tracks game burst for cornerbacks (ρ +0.41) and defensive tackles (+0.44), and still does after the split and weight (+0.37 and +0.32).
 
-**Figure 7** gives the plain view: by third of v10, pressure rates rise from 0.060 [0.045, 0.069] to 0.067 [0.041, 0.083] to 0.081 [0.065, 0.091], 1.35 times from low to high.
+**Interior pressure.** For 41 DT/NT rookies on 10,600 pass-rush snaps, the pre-registered logistic GEE (clustered by player; position, the stopwatch and draft-slot base, z(v10)) gives an odds ratio of 1.16 per SD (coefficient +0.146, p = 0.017). It holds with the full base (+0.154), with situation controls (+0.157) and as a mixed model (+0.145). **Figure 7** gives the plain view: pressure rates rise across thirds of v10 from 0.060 to 0.067 to 0.081, 1.35 times from bottom to top.
 
-The weaker side: resampling whole players gives 92% positive [−0.04, +0.30], and for all defensive linemen the effect is +0.075 (p=0.13), so this is a defensive-tackle result. The 2025 class runs the other way (−0.21 [−0.51, +0.10], 14 players), mostly through one player (Warren Brinson; without him +0.00); the years do not differ significantly (Wald p=0.14), so we report the pooled estimate.
+The weaker side: 92% of whole-player resamples stay positive, and for all defensive linemen the effect is +0.075 (p = 0.13), so this is a defensive-tackle result. The 2025 class runs the other way (−0.21, 14 players), mostly through one player (Warren Brinson; without him +0.00). The classes do not differ significantly (Wald p = 0.14), so we report the pooled estimate.
 
-## Result 5: what carries over, and does it hold for the next class?
+**The whole map.** **Figure 8** maps every tracked drill trait against every game trait in seven position groups: 112 pairs. Ten survive a Benjamini–Hochberg false discovery rate of 10%. One (WR acceleration, −0.31) falls to −0.01 with ranks inside each draft class, a shift between classes; the other nine are positive and all start in the 40-yard dash. The fixed pairs fail for safeties (+0.03), edge rushers (+0.02) and the offensive line (−0.05), though edge rushers' first second predicts their game top speed (+0.47).
 
-Which drills carry over at all? **Figure 8** maps every tracked drill trait against every game trait in seven position groups: 112 pairs, one per position fixed in advance. Ten survive a Benjamini–Hochberg false discovery rate of 10%. One (WR acceleration, −0.31) falls to −0.01 with ranks inside each draft class; the other nine are positive and all start in the 40-yard dash. The fixed pairs fail for safeties (+0.03), edge rushers (+0.02) and the offensive line (−0.05), though edge rushers' first second predicts their game top speed (+0.47).
+**The next class.** All of this was found on the same three classes. As a team would use it, we fitted the seven fixed pairs on the 2023–24 classes and predicted the 2025 class, with the pass rule (pooled rank correlation of at least 0.2, interval above zero) written into the script before it ran. It passes: over 103 rookies the model with the drill, the stopwatch and weight ranks game ability at ρ +0.44, while fits on shuffled targets give +0.00.
 
-All of the above was found on the same three classes. As a team would use it, we fitted only on the 2023–24 classes and predicted the 2025 class, with the seven fixed pairs and the pass rule (pooled rank correlation of at least 0.2, interval above zero) written into the script before it ran.
-
-It passes. Pooled over the 103 rookies of 2025, the model with the drill, the stopwatch and weight ranks game ability at ρ +0.44 [+0.28, +0.58]; fits on shuffled targets give +0.00. **Figure 9** shows the honest limit. A model with only the stopwatch and weight does as well (+0.43), so the gain over the stopwatch is +0.00 [−0.09, +0.09] in the new class. Two positions remain candidates, both with wide intervals: cornerbacks on their fixed pair (v10, +0.24 [−0.38, +0.88], 13 players) and edge rushers on a secondary pair from the map (v10 to game top speed, +0.29 [−0.02, +0.67], 14 players; on their fixed pair the gain is +0.06).
+**Figure 9** shows the honest limit. A model with only the stopwatch and weight does as well (+0.43), so the gain over the stopwatch is +0.00 in the new class. Two positions remain candidates, each on about a dozen 2025 players with intervals that cross zero: cornerbacks on their fixed pair (+0.24) and edge rushers on the secondary pair from the map, v10 to game top speed (+0.29; +0.06 on their fixed pair).
 
 So the tracked 40 predicts the same ability in the next class, but its edge over the stopwatch is not yet confirmed there; the hoop's is (Result 1).
 
 ## Robustness and limits
 
-The 2023 class is the weak year for get-off: +0.07 [−0.27, +0.42] with 31 players. Nine outside linebackers correlate at −0.43, and removing three with fast hoops and slow get-off gives +0.23; play counts, the drill setup and usage do not explain it. Heterogeneity across years is not significant (Cochran's Q p=0.16; pooled +0.34).
+The 2023 class is the weak year for get-off: +0.07 with 31 players, an interval that crosses zero (Figure 4). Nine outside linebackers correlate at −0.43, and removing three with fast hoops and slow get-off gives +0.23; play counts, the drill setup and usage do not explain it. Heterogeneity across years is not significant (Cochran's Q p=0.16; pooled +0.34).
 
-The sample size is capped by design: only DL rookies with a tracked hoop qualify. We show an interval for every estimate.
+The sample size is capped by design: only DL rookies with a tracked hoop qualify, so every estimate carries an interval.
 
 Opponents are not tracked, so get-off measures the player's own first movement; pressure (Results 3 and 4) is the outcome that includes the blocker.
 
