@@ -1,0 +1,40 @@
+{
+ "comment": "c6: public frontier of 12-04 (goodpjw2008 'QCC | Past the One-Norm Kink | LB 33.62343' output = mizeroluckygall '33.62344 One-Norm Kink Refit' = ozertuu 'SOTA Apex 33.62344' = areebbb 'Trim the Loader, Tune the Circuit 33.62344': the only change since c5 is the chemistry factorization 27ee56ef (W/H2_I refit, lambda_eff 46.86188 -> 46.86153, same 15 loaders, same words); invsqrt 19ac00a3 unchanged) with our own DQI guard file 653d96f6 kept from c5 (the reference CCZ q103 q54 q163 restored on 3fb3bafb): the second member of the final pair, a DQI file different from the 3fb3bafb that the ~600 frontier teams share.",
+ "sources": [
+  "goodpjw2008/qcc-past-the-one-norm-kink-lb-33-62343",
+  "mizeroluckygall/quantum-circuits-33-62344-one-norm-kink-refit",
+  "ozertuu/google-quantum-ai-vqcc-33-62344-sota-apex"
+ ],
+ "members": {
+  "invsqrt.kmb": "19ac00a3612d1d20489b842bd9b4796d2a7f8e174d67fe924612db7b58aca7e1",
+  "dqi.kmb": "653d96f626f93762d036edc889cc5e4d485921021210abc49bf1555c21157d57",
+  "dfthcsos/angle_k_0.kmb": "f5edd89038c4a6a7871c1fe86ff33242e147ad1b2a840758e503f27c6c7de7ea",
+  "dfthcsos/angle_k_1.kmb": "0022d6b17fa7d8d0189194926e2d602ae2a14f4ce13fe41086969822d878b0b5",
+  "dfthcsos/angle_k_2.kmb": "e6b62ad9444b7f0a16e2e76d1f79961ed1b8a78ab8c4ff5fc85902bffa5e3107",
+  "dfthcsos/angle_k_3.kmb": "6621eac21cddfff6b4e86e788a9e8feef1c59b2760df5e3a7b14a4f5aa3f10c1",
+  "dfthcsos/angle_k_4.kmb": "15a2330bf1c0cc04a708c3f01c909ff63eb5841fed7e73b83d59163052b155a2",
+  "dfthcsos/angle_k_5.kmb": "7807ab5702bc1f41444e355cebcd41abf7a28ac7f5ae3d1213775f5b2ccb2373",
+  "dfthcsos/angle_k_6.kmb": "29bf1b51036385e7d99ed81113912c29630f2aff7c8afeefec4fdf1a93f5ed9a",
+  "dfthcsos/angle_k_7.kmb": "b7724a543b5c462f8287d6fa9e1ec2e77ddd0806ef341aaeb15bb1b556e3a4cf",
+  "dfthcsos/angle_k_8.kmb": "7d534d5933291ba6d32cc2972b9f50f45d8b6b590f6ee0498781b9879812a03b",
+  "dfthcsos/angle_k_9.kmb": "9d40a82c915fffaefa8ea27ec80958451f560897d5f9a389d5da268add4ce176",
+  "dfthcsos/angle_k_10.kmb": "4ad6d88632e14af9146c3e895b52f54646a4b89c02567b4a5e1e26dd4ca0e4a2",
+  "dfthcsos/angle_k_11.kmb": "3ace884bffd5159058789b58301950bccda4235952a6b88499995d44c7272c7f",
+  "dfthcsos/angle_k_12.kmb": "21c479b4f8dbd4cd1fac4c8bc67b1b600207e06eefe6947eef06b76bd1b7445e",
+  "dfthcsos/angle_k_13.kmb": "88502ccdbb2195003a6440a5f906e8293270a0875954212d7469362086060e15",
+  "dfthcsos/angle_k_14.kmb": "0c795ad2435783b5279f2bbc912b6a6b58358a8067d9738f11fed8b6ad8866c4",
+  "dfthcsos/submission.npz": "27ee56ef73830f650df811f3a1883270337d6b8cb9c0c2c0617dbb3b7bf2fb40"
+ },
+ "edits": {
+  "dqi.kmb": {
+   "base": "3fb3bafb43fe78f55c2d3f8b8ca996dd20738f177992cef3fca227b481ffcc0f",
+   "sha256": "653d96f626f93762d036edc889cc5e4d485921021210abc49bf1555c21157d57",
+   "replace": [
+    [
+     "X q163\nCZ q103 q54\nX q54",
+     "X q163\nCCZ q103 q54 q163\nX q54"
+    ]
+   ]
+  }
+ }
+}
