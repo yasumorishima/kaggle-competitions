@@ -18,8 +18,9 @@
 # 8. Result 5: the in-sample map (Figure 8) and the forward check on the 2025 class (Figure 9)
 # 9. Every number in one table
 #
-# Every number goes into a results table with the value printed in the write-up next to it, so a reader can check them
-# one by one. Random parts (bootstraps, permutations) use fixed seeds, so a rerun gives the same digits.
+# Every number goes into a results table with the value printed in the write-up (its text or a figure subtitle) next
+# to it, so a reader can check them one by one. The write-up keeps intervals in the figure subtitles, so they are
+# computed here and drawn into the figures, never typed by hand. Random parts (bootstraps, permutations) use fixed seeds, so a rerun gives the same digits.
 
 # %%
 import os
@@ -76,6 +77,7 @@ HZ = 10
 print("data:", DATA, " figures to:", OUT, " worker processes:", N_JOBS)
 
 RESULTS = []
+CAPTIONS = []   # figure titles + subtitles, written to captions.txt so the numbers in them can be checked too
 
 
 def rep(section, name, writeup, ours):
@@ -121,6 +123,7 @@ def headline(fig, num, claim, sub):
              color=INK)
     fig.text(0.012, 1 - 0.44 / h_in, "\n".join(lines), ha="left", va="top", fontsize=9.5, color="#555555",
              linespacing=1.35)
+    CAPTIONS.append(f"Figure {num}. {claim}\n{sub}\n")
 
 
 def save(fig, name):
@@ -405,6 +408,7 @@ dfb = df.join(P, on="nfl_id")
 BTERMS = " + ".join("b_" + c for c in BASE9)
 m_base = mixed(f"player_get_off ~ C(pos) + {BTERMS} + z_hoop", dfb)
 ci = m_base.conf_int().loc["z_hoop"]
+CI_BASE, P_BASE = ci.copy(), m_base.pvalues["z_hoop"]
 rep("R1", "hoop sd (s)", "0.446", f"{x_hoop.std():.3f}")
 rep("R1", "play-level beta per sd, base-adjusted (s)", "+0.021", f"{m_base.fe_params['z_hoop']:+.3f}")
 rep("R1", "its 95% CI", "[+0.005, +0.037]", f"[{ci[0]:+.3f}, {ci[1]:+.3f}]")
@@ -471,6 +475,7 @@ for c, w in (("edge", "−0.37"), ("third", "−0.32"), ("shotgun", "−0.25")):
 F_CTX = f"player_get_off ~ C(pos) + {BTERMS} + {CTX} + z_hoop"
 m_ctx = mixed(F_CTX, dfb)
 ci = m_ctx.conf_int().loc["z_hoop"]
+CI_CTX = ci.copy()
 rep("R2", "beta with situation controls (s)", "+0.013", f"{m_ctx.fe_params['z_hoop']:+.3f}")
 rep("R2", "its 95% CI", "[−0.002, +0.027]", f"[{ci[0]:+.3f}, {ci[1]:+.3f}]".replace("-", "−"))
 rep("R2", "its p", "0.09", f"{m_ctx.pvalues['z_hoop']:.2f}")
@@ -490,6 +495,7 @@ rng = np.random.default_rng(0)
 picks = [rng.choice(np.array(ids), len(ids)) for _ in range(200)]
 bs = np.array([b for b in pmap(boot_ctx, picks) if b == b])
 rep("R2", "cluster bootstrap share > 0", "96%", f"{100 * np.mean(bs > 0):.0f}%")
+BOOT_POS_CTX = 100 * np.mean(bs > 0)
 print(f"  ({len(bs)} bootstrap fits, 95% [{np.percentile(bs, 2.5):+.4f}, {np.percentile(bs, 97.5):+.4f}])")
 lap("situation model + bootstrap")
 
@@ -557,11 +563,14 @@ headline(fig, 4, "Faster through the hoop, quicker off the ball, inside every si
          f"{len(ids)} DL / edge rookies, 2023–25 drafts. Blue rows compare players on the same kind of play only "
          "(get-off averaged within the situation, players with 10+ such plays, position-adjusted); grey rows split by "
          "draft class. All five situations stay above zero, so usage does not explain the link. "
-         "Bars: player bootstrap 95% intervals; dotted line: pooled ρ.")
+         "Bars: player bootstrap 95% intervals; dotted line: pooled ρ. Play-level mixed model with the situation of "
+         f"each play added: {m_ctx.fe_params['z_hoop']:+.3f} s quicker get-off per SD of hoop time "
+         f"[{CI_CTX[0]:+.3f}, {CI_CTX[1]:+.3f}], p {m_ctx.pvalues['z_hoop']:.2f}; {BOOT_POS_CTX:.0f}% of "
+         "whole-player resamples stay positive.".replace("-0", "−0"))
 save(fig, "fig4_within_forest.png")
 
 # Figure 1: the claim in one picture (shrunken target, n=106, the same set as the R² on its right)
-fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 4.9), gridspec_kw={"width_ratios": [3, 2]})
+fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 5.4), gridspec_kw={"width_ratios": [3, 2]})
 for v in (2023, 2024, 2025):
     k = yr == v
     ax[0].scatter(x_hoop[k], blup[k], s=26, color=YEAR_COL[v], alpha=0.85, edgecolor="white", lw=0.5,
@@ -588,15 +597,20 @@ ax[1].set_xlabel("out-of-sample R² for game get-off")
 ax[1].annotate("", xy=(shr["both"], yb[2] - 0.45), xytext=(shr["base"], yb[2] - 0.45),
                arrowprops=dict(arrowstyle="->", color=INK, lw=1.2))
 ax[1].text((shr["both"] + shr["base"]) / 2, yb[2] - 0.55, f"hoop adds {shr['up']:+.3f}\n"
-           f"90% [{shr['ci90'][0]:+.3f}, {shr['ci90'][1]:+.3f}]", ha="center", va="top", fontsize=9)
-ax[1].set_ylim(yb[2] - 1.3, yb[0] + 0.5)
+           f"90% [{shr['ci90'][0]:+.3f}, {shr['ci90'][1]:+.3f}]\n95% [{shr['ci95'][0]:+.3f}, {shr['ci95'][1]:+.3f}]",
+           ha="center", va="top", fontsize=9)
+ax[1].set_ylim(yb[2] - 1.55, yb[0] + 0.5)
 ax[1].tick_params(axis="y", length=0)
 r_ = FR.loc["All plays (pooled)"]
 headline(fig, 1, "Rookies who run the hoop faster get off the ball faster, and the stopwatch drills miss it",
          f"Left: {len(ids)} DL / edge rookies of the 2023–25 drafts; Combine hoop time against shrunken game get-off; "
          f"Spearman ρ {r_.rho:+.2f} [{r_.lo:+.2f}, {r_.hi:+.2f}], positive in all three classes. Right: ridge "
          "regression, 20 × 5-fold cross-validation over players; the eight stopwatch measurements and draft slot "
-         "predict almost nothing, the one tracked hoop number does. Interval: player bootstrap.")
+         "predict almost nothing, the one tracked hoop number does. Intervals: player bootstrap. Play level (mixed "
+         f"model, same base): {m_base.fe_params['z_hoop']:+.3f} s quicker per SD of hoop time "
+         f"[{CI_BASE[0]:+.3f}, {CI_BASE[1]:+.3f}], p {P_BASE:.2f}. New class (fit on {len(tr_fw)} rookies of "
+         f"2023–24, scored on {len(te_fw)} of 2025): ρ {r_fw:+.2f}, 90% [{ci_fw[0]:+.2f}, {ci_fw[1]:+.2f}]; R² gain "
+         f"over the base {g_fw:+.3f}, 90% [{ci_g[0]:+.3f}, {ci_g[1]:+.3f}].".replace("-0", "−0"))
 save(fig, "fig1_hoop_getoff.png")
 print(f"  Figure 1 reading: shrunken base {shr['base']:+.3f}, hoop alone {shr['alone']:+.3f}, base + hoop "
       f"{shr['both']:+.3f}")
@@ -735,7 +749,7 @@ rep("R3g", "Fig 5: pressure, 0.15 s+ quicker vs 0.15 s+ slower", "0.131 vs 0.073
 rep("R3g", "Fig 5: hoop thirds vs expected, slowest / fastest", "1.00 / 1.15",
     f"{right[0][1]:.2f} / {right[-1][1]:.2f}")
 
-fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 4.6), gridspec_kw={"width_ratios": [1.25, 1]})
+fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 5.0), gridspec_kw={"width_ratios": [1.25, 1]})
 xs_ = np.arange(len(left))
 ax[0].bar(xs_, [v[1] for v in left], color=[BLUE, BLUE, GREY, RED, RED], alpha=0.85, width=0.65)
 ax[0].errorbar(xs_, [v[1] for v in left], yerr=[[v[1] - v[2] for v in left], [v[3] - v[1] for v in left]],
@@ -763,10 +777,13 @@ ax[1].set_title("rookies by hoop time", fontsize=10, loc="left")
 headline(fig, 5, "Quicker get-off wins snaps, and fast-hoop rookies pressure more",
          f"Left: {len(rr):,} pass-rush snaps of {rr.nfl_id.nunique()} DL / edge rookies, grouped by how far the snap's "
          f"get-off sits from the player's own average; logistic GEE odds ratio "
-         f"{np.exp(-m_w.params['z_w']):.2f} per {SD_W:.2f} s quicker. Right: {dhp.nfl_id.nunique()} rookies with a hoop rep, "
+         f"{np.exp(-m_w.params['z_w']):.2f} [{np.exp(-ci_w[1]):.2f}, {np.exp(-ci_w[0]):.2f}] per {SD_W:.2f} s quicker. "
+         f"Right: {dhp.nfl_id.nunique()} rookies with a hoop rep, "
          f"pressures divided by the number expected from position and situation; odds ratio "
-         f"{np.exp(m_hp.params['z_fast']):.2f} per SD faster hoop after the stopwatch drills and draft slot. "
-         "Bars: player bootstrap 95% intervals.")
+         f"{np.exp(m_hp.params['z_fast']):.2f} [{np.exp(ci_hp[0]):.2f}, {np.exp(ci_hp[1]):.2f}] per SD faster hoop "
+         f"after the stopwatch drills and draft slot (p {m_hp.pvalues['z_fast']:.4f}; "
+         f"{100 * np.mean(bs_hp > 0):.0f}% of whole-player resamples positive). "
+         "Bars and brackets: 95% intervals (player bootstrap; GEE robust for the odds ratios).")
 save(fig, "fig5_getoff_pressure.png")
 lap("Result 3: pressure")
 
@@ -1148,6 +1165,7 @@ arr = np.array(list(GROUPS_P))
 bs = np.array([b for b in pmap(boot_gee, [rng.choice(arr, len(arr)) for _ in range(300)]) if b == b])
 rep("R3", "player bootstrap share > 0", "92%", f"{100 * np.mean(bs > 0):.0f}%")
 BOOT_POS_DT = 100 * np.mean(bs > 0)
+BOOT_CI_DT = np.percentile(bs, [2.5, 97.5])
 rep("R3", "player bootstrap 95% interval", "[−0.04, +0.30]",
     f"[{np.percentile(bs, 2.5):+.2f}, {np.percentile(bs, 97.5):+.2f}]".replace("-", "−"))
 ids_dl, _, dpr_dl = rush_set(DL_POS)
@@ -1231,13 +1249,14 @@ def eb_rate(k, n):
 
 c_dt = cnt.reindex(ids_dt)
 eb = pd.Series(eb_rate(c_dt["sum"].values.astype(float), c_dt["size"].values.astype(float)), index=ids_dt)
-fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 4.6))
+fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 5.0))
 xb = np.arange(3)
 ax[0].bar(xb, [r_[2] for r_ in trows], color=["#c9c8c3", "#9ec3ee", BLUE], width=0.6)
 ax[0].errorbar(xb, [r_[2] for r_ in trows], yerr=[[r_[2] - r_[3] for r_ in trows], [r_[4] - r_[2] for r_ in trows]],
                fmt="none", ecolor=INK, capsize=5)
 for x_, r_ in zip(xb, trows):
-    ax[0].text(x_, 0.004, f"{r_[2]:.3f}", ha="center", va="bottom", fontsize=10, color=INK, weight="bold")
+    ax[0].text(x_, 0.004, f"{r_[2]:.3f}\n[{r_[3]:.3f}, {r_[4]:.3f}]", ha="center", va="bottom", fontsize=9.5,
+               color=INK, weight="bold")
 ax[0].set_xticks(xb, [f"bottom third\n{trows[0][5]:.1f}–{trows[0][6]:.1f} yd/s\n({trows[0][1]} players)",
                       f"middle third\n{trows[1][5]:.1f}–{trows[1][6]:.1f} yd/s\n({trows[1][1]} players)",
                       f"top third\n{trows[2][5]:.1f}–{trows[2][6]:.1f} yd/s\n({trows[2][1]} players)"])
@@ -1259,8 +1278,10 @@ headline(fig, 7, "Interior rushers with a faster first second in the 40 pressure
          f"{len(ids_dt)} DT / NT rookies, {len(dpr):,} pass-rush snaps. Left: pooled pressure rate by third of the "
          f"tracked first second ({trows[2][2] / trows[0][2]:.2f}× from bottom to top), with player bootstrap 95% intervals. Adjusted for position, the stopwatch 40 and "
          f"split, weight and draft slot, each SD adds odds ratio {np.exp(b_p):.2f} [{np.exp(ci_p[0]):.2f}, "
-         f"{np.exp(ci_p[1]):.2f}] (GEE, clustered by player); {BOOT_POS_DT:.0f}% of whole-player resamples stay "
-         "positive. Right: one dot per rookie, by draft class.")
+         f"{np.exp(ci_p[1]):.2f}] (GEE, clustered by player; coefficient {b_p:+.3f} [{ci_p[0]:+.3f}, {ci_p[1]:+.3f}]); "
+         f"{BOOT_POS_DT:.0f}% of whole-player resamples stay positive, 95% [{BOOT_CI_DT[0]:+.2f}, {BOOT_CI_DT[1]:+.2f}]. "
+         f"The {len(k25)}-player 2025 class alone: {b25:+.2f} [{ci25[0]:+.2f}, {ci25[1]:+.2f}]; the classes do not "
+         f"differ (Wald p {float(wt.pvalue):.2f}). Right: one dot per rookie, by draft class.".replace("-0", "−0"))
 save(fig, "fig7_dt_pressure_tercile.png")
 lap("Result 3")
 
@@ -1483,7 +1504,7 @@ POS_WORDS = {"WR": "WR", "TE": "TE", "CB": "CB", "S": "Safety", "EDGE": "Edge", 
 labels = [f"{POS_WORDS[r_.grp]}: {PAIR_WORDS.get(r_.pair, r_.pair)}  (n={r_.n})" for r_ in prim_rows.itertuples()]
 labels += [f"All seven pooled  (n={len(PP)})"]
 vals = [(r_.rS, r_.rF, r_.loF, r_.hiF) for r_ in prim_rows.itertuples()] + [(rS, rF, ci[0], ci[1])]
-fig, ax = plt.subplots(figsize=(FIG_W, 5.8))
+fig, ax = plt.subplots(figsize=(FIG_W, 6.2))
 ys = np.arange(len(vals))[::-1].astype(float)
 ys[-1] -= 0.4
 for yy, (s_, f_, lo, hi) in zip(ys, vals):
@@ -1507,8 +1528,11 @@ GAIN_TXT = (f"{abs(dd):+.2f}" if abs(dd) < 0.005 else f"{dd:+.2f}") + f" [{ciD[0
 headline(fig, 9, f"The drill predicts the next class (ρ {rF:+.2f}), but not yet beyond the stopwatch ({rS:+.2f})",
          "Fitted on the 2023–24 draft classes only, then scored on the 2025 class the fit never saw. One drill-to-game "
          "pair per position, fixed before the run. Blue: the model with the tracked drill; orange: the same model "
-         f"without it. Pooled gain over the stopwatch {GAIN_TXT}; cornerbacks are the widest single gap, on {cb.n} "
-         "players.")
+         f"without it. Bars: 90% player bootstrap intervals. Pooled over {len(PP)} rookies: ρ {rF:+.2f} "
+         f"[{ci[0]:+.2f}, {ci[1]:+.2f}]; gain over the stopwatch {GAIN_TXT}. Widest single gaps, both crossing zero: "
+         f"cornerbacks {cb.dFS:+.2f} [{cb.loFS:+.2f}, {cb.hiFS:+.2f}] on {cb.n} players, and edge rushers on the "
+         f"secondary pair v10 → game top speed {ed.dFS:+.2f} [{ed.loFS:+.2f}, {ed.hiFS:+.2f}] on {ed.n}."
+         .replace("-0", "−0"))
 save(fig, "fig9_forward_check.png")
 lap("Result 4")
 
@@ -1523,4 +1547,6 @@ pd.set_option("display.width", 200)
 pd.set_option("display.max_colwidth", 60)
 print(RT.to_string(index=False))
 RT.to_csv(os.path.join(OUT, "numbers.csv"), index=False)
+with open(os.path.join(OUT, "captions.txt"), "w") as f_:
+    f_.write("\n".join(sorted(CAPTIONS, key=lambda c: int(c.split(".")[0].split()[1]))))
 print(f"\n{int(RT.match.sum())} of {len(RT)} numbers match the write-up.  Total run time {time.time() - T0:.0f} s.")

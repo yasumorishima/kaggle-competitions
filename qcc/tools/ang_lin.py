@@ -1,11 +1,14 @@
 # own code. For ANGLE_k circuit k: simulate the verifier's lanes (addresses 0..A-1; forward pass with word registers
 # holding batch k-1 (zero for k=0), reverse pass holding batch k; `rep` random HMR draws each), and replace every CCX
 # whose effect on its target equals an affine GF(2) combination of other qubits' (deterministic) values by CX/X gates.
-# usage: ang_lin.py in.kmx base.npz k rep out.kmx
+# usage: ang_lin.py in.kmx base.npz k rep out.kmx [fresh]
+# (12-04) 'fresh': the verifier's current contract — every ANGLE_k starts from zero word registers and loads batch k
+# (forward), and the reverse pass clears batch k; without it, the 12-01 form (batch k-1 -> batch k).
 import sys, re, numpy as np
 sys.path.insert(0, '/home/user/kaggle-competitions/qcc/tools')
 from trace import parse, Tracer
 path, base, k, rep, outp = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
+FRESH = len(sys.argv) > 6 and sys.argv[6] == 'fresh'
 d = np.load(base); words = d['words'].astype(np.int64); brot = int(d['brot'])
 A = words.shape[0]; J = 5
 lines = open(path).read().split('\n')
@@ -16,7 +19,7 @@ for ln in lines:
     elif t and t[0] == 'REGISTER': names[t[2].strip('"')] = t[1]
 sel = regs[names['selection']]; wregs = [regs[names[f'word_{j}']] for j in range(J)]
 def batch(kk): return np.zeros((A, J), np.int64) if kk < 0 else words[:, J * kk:J * kk + J]
-init = np.concatenate([batch(k - 1)] * rep + [batch(k)] * rep)      # lanes: (pass, rep, address)
+init = np.concatenate([batch(-1 if FRESH else k - 1)] * rep + [batch(k)] * rep)      # lanes: (pass, rep, address)
 addr = np.tile(np.arange(A), 2 * rep)
 L = len(addr)
 ops = parse(path)
@@ -86,7 +89,7 @@ open(outp, 'w').write('\n'.join(new))
 print('uncompute', len(UNC), UNC[:5], 'compute', len(COMP), 'other', len(OTH))
 print(path, 'k', k, 'CCX replaced', len(repl), [len(v) for v in repl.values()])
 # sanity: final word registers = batch k (forward lanes) / batch k-1 (reverse lanes)
-exp = np.concatenate([batch(k)] * rep + [batch(k - 1)] * rep)
+exp = np.concatenate([batch(k)] * rep + [batch(-1 if FRESH else k - 1)] * rep)
 U = lambda v: np.unpackbits(v.view(np.uint8), bitorder='little')[:L].astype(np.int64)
 got = np.stack([sum(U(tr.q[qq]) << i for i, qq in enumerate(wregs[j])) for j in range(J)], 1)
 print('sim words ok', bool((got == exp).all()))
