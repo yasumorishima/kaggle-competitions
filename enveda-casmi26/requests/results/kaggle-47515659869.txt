@@ -1,0 +1,9 @@
+request: e3k521an2st-1-run
+run: 47515659869  status: success  action: kernel  dir: enveda-casmi26/kernels/e3  submit: no
+kernel: yasunorim/casmi26-e3k521an2st-1  version: 1
+memo: Commit run only (12-06 slot). public 0.524 code (omerfarukmerey v2 = kozykappa 0.521 AS355 + koushikrudra AN2 + STRAT, overlay with session guard) + our bundle inside its frozen pipeline. Hypothesis: STRAT's public +0.003 holds with our bundle on its own base (no rank-1 lock). Pair with e3k521an2-1 (0.521): difference = STRAT cells only. Effect estimate: top-1 +1 molecule (0..+2), MRR +0.003 (0..+0.006).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3k521an2st-1
+
+output files:
