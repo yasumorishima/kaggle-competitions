@@ -1,0 +1,15 @@
+{
+ "id": "yasunorim/ntl-aiq0-probe",
+ "title": "ntl-aiq0-probe",
+ "code_file": "main.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_tpu": false,
+ "enable_internet": true,
+ "dataset_sources": [],
+ "competition_sources": ["name-that-llm"],
+ "kernel_sources": [],
+ "model_sources": []
+}
