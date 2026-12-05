@@ -6,10 +6,13 @@
  "kernel_type": "script",
  "is_private": true,
  "enable_gpu": false,
- "enable_tpu": false,
+ "enable_tpu": true,
  "enable_internet": true,
  "dataset_sources": [],
- "competition_sources": ["name-that-llm"],
+ "competition_sources": [
+  "name-that-llm"
+ ],
  "kernel_sources": [],
- "model_sources": []
+ "model_sources": [],
+ "machine_shape": "TpuV5E8"
 }
