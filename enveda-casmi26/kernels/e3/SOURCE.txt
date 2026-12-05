@@ -106,3 +106,18 @@ pulled 2026-12-04 via kernels/pull, sha256 of blob.source a6060df3cd1146ebcc2d00
 Used only in the validation kernel kernels/e3v/build_e180p.py (paired arms on 400 held-out molecules), not in a submission.
 12-04 12:4x: build.py dualfp=1 (outer k520 / k521) inserts pub_dualfp.py into the ICE+GL cell; for k521 the cell then equals exp420 v1 cell 37
 byte for byte (sha256 0570b35b..., asserted in build.py). Credited in the notebook's first cell (coder057, version 1, unchanged).
+
+outer_k522.ipynb (12-05): https://www.kaggle.com/code/kozykappa/casmi26-0-522-isomer-fusion-as355-0-65, version 21 (title "CASMI26 0.522
+Isomer Fusion AS355 λ0.65"; the same kernel id 149217843 was titled "CASMI26 0.521 Isomer Fusion AS355 λ0.65" on 12-04), pulled 2026-12-05
+via the Kaggle API (kernels/pull). sha256 of the pulled blob.source: c65ca683c741a94a54881a721c9034cb0ccd396d67de1f242afe10b190558a8b.
+Against the public k521 (kozykappa LB[0.521] AS355 v2) exactly three cells differ: the markdown header, the VT x analog agreement cell
+(AGREE_TOWER False -> True, "F2") and the ICE+GL cell (FUSE_KEEP1 True = jiyuhao1213's casmi26-v214 rank-1 lock: the fusion re-orders
+ranks 2-25 only; FUSE_W_ICE = FUSE_W_GL = 0.65, "C1"). Changed by us exactly as for k521: packed upstream cells 5, 6 and 12 unpacked
+(bodies checked against their sha256; identical to outer_k521's unpacked cells). Inputs and image are the public k521's.
+outer_t522.ipynb (12-05): https://www.kaggle.com/code/torrreeesss/casmi26-0522-multice-fusion, version 5, pulled 2026-12-05 (kernels/pull);
+sha256 of blob.source 3dce14856172cad0deeb27de68d47673c2e7b82b5d44e8f5e3a2231be4931d65. mgoto51004's "Enveda CASMI26 E014 Frontier 0.522
+(fork)" v1 has the same 38 code cells byte for byte. Frozen pipeline sha256 d1e757c2 (same as every outer since r511); not packed.
+Public parts ported unchanged (12-05): pub_strat_snap.py / pub_strat_overlay.py / pub_strat_weak.py / pub_strat.py = cells 37 / 38 / 42 / 44
+of omerfarukmerey/casmi26-lb-0-524-rerank-only-where-it-helps v2 (blob sha256 bc7284ff...; its code = k521 + koushikrudra's AN2 cells,
+which equal our pub_an2.py / pub_an2_analog.py byte for byte, + these four cells); pub_mce_expand.py / pub_mce_bsuite.py = cells 34 / 36
+of outer_t522 (torrreeesss v5). ours_trim25.py is ours.
