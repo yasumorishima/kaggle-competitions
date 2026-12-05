@@ -1,0 +1,269 @@
+request: e3k521-1-sub
+run: 47457390920  status: success  action: kernel  dir: enveda-casmi26/kernels/e3  submit: yes
+kernel: yasunorim/casmi26-e3k521-1  version: 1
+memo: Submit the run e3k521-1 v1. new public base kozykappa 'CASMI26 LB[0.521] Isomer Fusion AS355' v2 (the source of the 0.521 lineage: ionwraith v27 and alexchilton 78 Arms run it byte for byte; = kozykappa 0.520 v6 with the exp355 GLACIER input AS355; no NLC) + our bundle inside its frozen pipeline (np/onp, ownco, lfrag); datasets exactly the public list + our COCONUT (its ICE+GL runs from dmitriigluzdov's attributed-v4g assets). Hypothesis: the 0.521 base plus our bundle keeps >= 0.521. Pair with e3k520-1 (differences: NLC cell absent, GLACIER input AS355). Effect estimate vs e3k520-1: 0 molecules top-1 (interval -1..+1; public 0.520 -> 0.521 for the AS355 switch = +0.1 public molecule).
+
+no push: using the already pushed version 1
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.csv,2026-12-05 00:53:01.740000,e3k521-1: k521 + bundle [run 47457390920],SubmissionStatus.PENDING,,
+submission.csv,2026-12-04 00:06:06.170000,e3k520fcoff-1: k520 + bundle;fwlive (fc-off pair) [run 47233077544],SubmissionStatus.COMPLETE,0.517,
+submission.csv,2026-12-04 00:02:37.697000,e3k520-1: k520 + bundle;fwlive;fc [run 47232575704],SubmissionStatus.COMPLETE,0.520,
+
+output files:
+total 33472
+drwxr-xr-x  6 runner runner     4096 Dec  5 00:53 .
+drwxrwxrwt 12 root   root       4096 Dec  5 00:52 ..
+drwxr-xr-x  2 runner runner     4096 Dec  5 00:52 _v66ag_public_analog_input
+-rw-r--r--  1 runner runner    28873 Dec  5 00:52 analog_audit.csv
+-rw-r--r--  1 runner runner   507912 Dec  5 00:52 analog_cands.json
+-rw-r--r--  1 runner runner 16375134 Dec  5 00:52 analog_logits.npz
+-rw-r--r--  1 runner runner  4971936 Dec  5 00:52 analog_np.parquet
+-rw-r--r--  1 runner runner 10240734 Dec  5 00:52 analog_np_logits.npz
+drwxr-xr-x  3 runner runner     4096 Dec  5 00:52 analog_src
+-rw-r--r--  1 runner runner      134 Dec  5 00:52 apex_extlib_audit.json
+-rw-r--r--  1 runner runner      356 Dec  5 00:52 aprior_audit.json
+-rw-r--r--  1 runner runner    17309 Dec  5 00:52 baseline_submission.csv
+-rw-r--r--  1 runner runner       33 Dec  5 00:52 bootstrap.log
+-rw-r--r--  1 runner runner      547 Dec  5 00:52 candidate_audit.csv
+-rw-r--r--  1 runner runner     2577 Dec  5 00:52 candidate_audit.json
+-rw-r--r--  1 runner runner    31737 Dec  5 00:53 casmi26-e3k521-1.log
+-rw-r--r--  1 runner runner   193491 Dec  5 00:52 e004_candidate_inputs.json
+-rw-r--r--  1 runner runner     9848 Dec  5 00:52 e004_verification.json
+-rw-r--r--  1 runner runner      428 Dec  5 00:52 e180x_audit.json
+-rw-r--r--  1 runner runner   138382 Dec  5 00:52 effective_query_spectra.parquet
+-rw-r--r--  1 runner runner    29968 Dec  5 00:52 eng_lists.json
+-rw-r--r--  1 runner runner      181 Dec  5 00:52 evidence-diagnostics.json
+-rw-r--r--  1 runner runner      229 Dec  5 00:52 execution_receipt.json
+-rw-r--r--  1 runner runner     9256 Dec  5 00:52 experiment_audit.csv
+-rw-r--r--  1 runner runner      298 Dec  5 00:52 experiment_audit.json
+-rw-r--r--  1 runner runner    28563 Dec  5 00:52 experiment_audit_factorial.csv
+-rw-r--r--  1 runner runner   164030 Dec  5 00:52 experiment_audit_factorial.json
+-rw-r--r--  1 runner runner     1640 Dec  5 00:52 experiment_verification.json
+-rw-r--r--  1 runner runner     1105 Dec  5 00:52 fr3to25_audit.json
+-rw-r--r--  1 runner runner    12857 Dec  5 00:52 frag_rescore.py
+-rw-r--r--  1 runner runner    29230 Dec  5 00:52 frozen_candidate_evidence.parquet
+-rw-r--r--  1 runner runner      211 Dec  5 00:52 frozen_run_info.json
+-rw-r--r--  1 runner runner      990 Dec  5 00:52 merge_report.json
+-rw-r--r--  1 runner runner      221 Dec  5 00:52 n1c_dl1_audit.json
+-rw-r--r--  1 runner runner    42626 Dec  5 00:52 neural_candidate_features.parquet
+-rw-r--r--  1 runner runner        2 Dec  5 00:52 neural_candidate_features.parquet.errors.json
+-rw-r--r--  1 runner runner    42031 Dec  5 00:52 neural_ours.parquet
+-rw-r--r--  1 runner runner    42002 Dec  5 00:52 neural_public.parquet
+-rw-r--r--  1 runner runner    13654 Dec  5 00:52 neural_rerank_audit.csv
+-rw-r--r--  1 runner runner      530 Dec  5 00:52 neural_submission_report.json
+-rw-r--r--  1 runner runner      908 Dec  5 00:52 npf_audit.json
+-rw-r--r--  1 runner runner      419 Dec  5 00:52 npx_audit.json
+-rw-r--r--  1 runner runner     3557 Dec  5 00:52 ours_lfrag.py
+-rw-r--r--  1 runner runner    14674 Dec  5 00:52 outsider_evidence.parquet
+-rw-r--r--  1 runner runner    24313 Dec  5 00:52 outsider_neural_features.parquet
+-rw-r--r--  1 runner runner        2 Dec  5 00:52 outsider_neural_features.parquet.errors.json
+-rw-r--r--  1 runner runner    23321 Dec  5 00:52 outsider_ours.parquet
+-rw-r--r--  1 runner runner    23321 Dec  5 00:52 outsider_public.parquet
+-rw-r--r--  1 runner runner        2 Dec  5 00:52 outsider_public.parquet.errors.json
+-rw-r--r--  1 runner runner      116 Dec  5 00:52 outsiders.log
+-rw-r--r--  1 runner runner      623 Dec  5 00:52 outsiders_neural.log
+-rw-r--r--  1 runner runner      623 Dec  5 00:52 outsiders_neural_pub.log
+-rw-r--r--  1 runner runner     1329 Dec  5 00:52 p5tail_audit.json
+-rw-r--r--  1 runner runner    72284 Dec  5 00:52 p5tail_e1.json
+-rw-r--r--  1 runner runner     5956 Dec  5 00:52 p5tail_runner.log
+-rw-r--r--  1 runner runner     7739 Dec  5 00:52 p5tail_runner.py
+-rw-r--r--  1 runner runner    10952 Dec  5 00:52 parallax_public_provenance.py
+-rw-r--r--  1 runner runner    72533 Dec  5 00:52 pc_lists.json
+-rw-r--r--  1 runner runner     4856 Dec  5 00:52 pc_runner.py
+-rw-r--r--  1 runner runner    16124 Dec  5 00:52 probe_core2.py
+-rw-r--r--  1 runner runner        1 Dec  5 00:52 pubchem_promotion_audit.csv
+-rw-r--r--  1 runner runner      231 Dec  5 00:52 rank2_overlay.json
+-rw-r--r--  1 runner runner      345 Dec  5 00:52 run_manifest.json
+-rw-r--r--  1 runner runner    17086 Dec  5 00:52 spectral_parallax_audit.csv
+-rw-r--r--  1 runner runner      423 Dec  5 00:52 spectral_parallax_report.json
+-rw-r--r--  1 runner runner    17229 Dec  5 00:52 submission.csv
+-rw-r--r--  1 runner runner    17309 Dec  5 00:52 submission_baseline0465.csv
+-rw-r--r--  1 runner runner    17229 Dec  5 00:52 submission_before_agree.csv
+-rw-r--r--  1 runner runner    17309 Dec  5 00:52 submission_before_mass_lead.csv
+-rw-r--r--  1 runner runner    17285 Dec  5 00:52 submission_before_vt.csv
+-rw-r--r--  1 runner runner    17309 Dec  5 00:52 submission_control_V2.csv
+-rw-r--r--  1 runner runner    17309 Dec  5 00:52 submission_e004_control.csv
+-rw-r--r--  1 runner runner    17309 Dec  5 00:52 submission_e006_control.csv
+-rw-r--r--  1 runner runner     1286 Dec  5 00:52 submission_neural.log
+-rw-r--r--  1 runner runner    75517 Dec  5 00:52 submission_pipeline.log
+-rw-r--r--  1 runner runner    17309 Dec  5 00:52 submission_pre_apex_extlib.csv
+-rw-r--r--  1 runner runner    17285 Dec  5 00:52 submission_pre_aprior.csv
+-rw-r--r--  1 runner runner    17309 Dec  5 00:52 submission_pre_dualsync.csv
+-rw-r--r--  1 runner runner    17285 Dec  5 00:52 submission_pre_e180x.csv
+-rw-r--r--  1 runner runner    17285 Dec  5 00:52 submission_pre_fr325.csv
+-rw-r--r--  1 runner runner    17229 Dec  5 00:52 submission_pre_icegl2.csv
+-rw-r--r--  1 runner runner    17309 Dec  5 00:52 submission_pre_n1c.csv
+-rw-r--r--  1 runner runner    17309 Dec  5 00:52 submission_pre_n1c_dl1.csv
+-rw-r--r--  1 runner runner    17285 Dec  5 00:52 submission_pre_npf.csv
+-rw-r--r--  1 runner runner    17285 Dec  5 00:52 submission_pre_npx.csv
+-rw-r--r--  1 runner runner    17309 Dec  5 00:52 submission_pre_p5tail.csv
+-rw-r--r--  1 runner runner    17309 Dec  5 00:52 submission_public0466.csv
+-rw-r--r--  1 runner runner    17309 Dec  5 00:52 submission_reference.csv
+-rw-r--r--  1 runner runner      803 Dec  5 00:52 uniq_audit.json
+-rw-r--r--  1 runner runner     8148 Dec  5 00:52 uniq_fp_lists.json
+-rw-r--r--  1 runner runner    16315 Dec  5 00:52 uniq_fp_out.json
+-rw-r--r--  1 runner runner     8148 Dec  5 00:52 uniq_fp_request.json
+-rw-r--r--  1 runner runner     5981 Dec  5 00:52 uniq_fp_runner.py
+-rw-r--r--  1 runner runner     7334 Dec  5 00:52 v43_execution_receipt.json
+-rw-r--r--  1 runner runner   152037 Dec  5 00:52 v43_mounted_input_hashes.json
+-rw-r--r--  1 runner runner      220 Dec  5 00:52 v8_report.json
+drwxr-xr-x  2 runner runner     4096 Dec  5 00:53 variants
+drwxr-xr-x  2 runner runner     4096 Dec  5 00:53 variants_check
+-rw-r--r--  1 runner runner   113654 Dec  5 00:53 vt_lists.json
+==> /tmp/kout/bootstrap.log <==
+Official-metric RDKit: 2026.03.3
+
+==> /tmp/kout/casmi26-e3k521-1.log <==
+[{"stream_name":"stderr","time":6.480336252,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":6.48037841,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":6.480384328,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":6.480388489,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":7.027596698,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.027641106,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.027649371,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.027652125,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":13.023010024,"data":"8 modules and the pinned pipeline source ready (0.11 MB)\n"}
+,{"stream_name":"stdout","time":13.170308001,"data":"Fragment source: eeacdcf0afb1\n"}
+,{"stream_name":"stdout","time":18.242396952,"data":"BUNDLE FALLBACK candidates 1\n"}
+,{"stream_name":"stdout","time":18.24705097,"data":"▶ Official RDKit wheel\n"}
+,{"stream_name":"stdout","time":20.769227721,"data":"Official-metric RDKi
+==> /tmp/kout/outsiders.log <==
+OUTSIDERS 240 candidates for 12 molecules {"pubchem": 122, "fusion_overflow": 113, "engine2": 4, "main_tail": 1} 2s
+
+==> /tmp/kout/outsiders_neural.log <==
+[00:27:16] Tautomer enumeration stopped at 381 tautomers: max transforms reached
+[00:27:16] Tautomer enumeration stopped at 387 tautomers: max transforms reached
+[00:27:17] Can't kekulize mol.  Unkekulized atoms: 14 17 18 19
+[00:27:17] Can't kekulize mol.  Unkekulized atoms: 14 17 18 19
+[00:27:17] Can't kekulize mol.  Unkekulized atoms: 14 17 18 19
+[00:27:17] Can't kekulize mol.  Unkekulized atoms: 14 17 19 20
+[00:27:17] Can't kekulize mol.  Unkekulized atoms: 14 17 19 20
+[00:27:17] Can't kekulize mol.  Unkekulized atoms: 14 17 19 20
+NEURAL input failures kept at baseline: 0
+NEURAL FEATURES (240, 14) final_model.pt
+
+==> /tmp/kout/outsiders_neural_pub.log <==
+[00:27:23] Tautomer enumeration stopped at 381 tautomers: max transforms reached
+[00:27:23] Tautomer enumeration stopped at 387 tautomers: max transforms reached
+[00:27:24] Can't kekulize mol.  Unkekulized atoms: 14 17 18 19
+[00:27:24] Can't kekulize mol.  Unkekulized atoms: 14 17 18 19
+[00:27:24] Can't kekulize mol.  Unkekulized atoms: 14 17 18 19
+[00:27:24] Can't kekulize mol.  Unkekulized atoms: 14 17 19 20
+[00:27:24] Can't kekulize mol.  Unkekulized atoms: 14 17 19 20
+[00:27:24] Can't kekulize mol.  Unkekulized atoms: 14 17 19 20
+NEURAL input failures kept at baseline: 0
+NEURAL FEATURES (240, 14) final_model.pt
+
+==> /tmp/kout/p5tail_runner.log <==
+P5TAIL CELL 2 START
+Official-metric RDKit: 2026.03.3
+P5TAIL CELL 2 DONE 0.0
+P5TAIL CELL 3 START
+P5TAIL CELL 3 DONE 1.8
+P5TAIL CELL 4 START
+P5TAIL CELL 4 DONE 0.0
+P5TAIL CELL 5 START
+P5TAIL CELL 5 DONE 0.2
+P5TAIL CELL 6 START
+<pandas.io.formats.style.Styler at 0x7b5d599c5010>
+training structures (distinct inchikey14): 275,810; test molecules: 400
+P5TAIL CELL 6 DONE 0.5
+P5TAIL CELL 9 START
+<pandas.io.formats.style.Styler at 0x7b5d5a685a90>
+P5TAIL CELL 9 DONE 0.1
+P5TAIL CELL 12 START
+<pandas.io.formats.style.Styler at 0x7b5d5a685a90>
+P5TAIL CELL 12 DONE 2.2
+P5TAIL CELL 14 START
+documentation prior alone: MRR@25 = 0.8034 (250 molecules)
+<pandas.io.formats.style.Styler at 0x7b5d59a3bed0>
+P5TAIL CELL 14 DONE 0.0
+P5TAIL CELL 16 START
+<pandas.io.formats.style.Styler at 0x7b5d59a3bd90>
+<pandas.io.formats.style.Styler at 0x7b5d59a3bd90>
+Prior-only ranking of the PubChem candidates with the answer formula; 250 molecules, ties averaged
+<pandas.io.formats.style.Styler at 0x7b5d59a3bd90>
+<pandas.io.formats.style.Styler at 0x7b5d59a3bd90>
+PubChem-channel shortlist with the documentation prior; 250 molecules
+<pandas.io.formats.style.Styler at 0x7b5d59a3bd90>
+P5TAIL CELL 16 DONE 0.1
+P5TAIL CELL 18 START
+<pandas.io.formats.style.Styler at 0x7b5d59a3bd90>
+<pandas.io.formats.style.Styler at 0x7b5d59a3bd90>
+P5TAIL CELL 18 DONE 0.2
+P5TAIL CELL 20 START
+P5TAIL CELL 20 DONE 0.1
+P5TAIL CELL 21 START
+P5TAIL CELL 21 DONE 0.0
+P5TAIL CELL 22 START
+P5TAIL CELL 22 DONE 0.0
+P5TAIL CELL 23 START
+P5TAIL CELL 
+==> /tmp/kout/submission_neural.log <==
+[00:27:03] Tautomer enumeration stopped at 605 tautomers: max transforms reached
+[00:27:04] Tautomer enumeration stopped at 241 tautomers: max transforms reached
+[00:27:05] Can't kekulize mol.  Unkekulized atoms: 2 3 4
+[00:27:05] Can't kekulize mol.  Unkekulized atoms: 2 3 4
+[00:27:06] Can't kekulize mol.  Unkekulized atoms: 3 5 6 22
+[00:27:06] Can't kekulize mol.  Unkekulized atoms: 3 5 6 22
+[00:27:06] Can't kekulize mol.  Unkekulized atoms: 3 4 5 22
+[00:27:06] Can't kekulize mol.  Unkekulized atoms: 3 4 5 22
+[00:27:06] Can't kekulize mol.  Unkekulized atoms: 3 5 6 22
+[00:27:06] Can't kekulize mol.  Unkekulized atoms: 3 4 5 22
+[00:27:07] Tautomer enumeration stopped at 219 tautomers: max transforms reached
+[00:27:07] Tautomer enumeration stopped at 174 tautomers: max transforms reached
+[00:27:07] Tautomer enumeration stopped at 226 tautomers: max transforms reached
+[00:27:07] Tautomer enumeration stopped at 225 tautomers: max transforms reached
+[00:27:08] Tautomer enumeration stopped at 157 tautomers: max transforms reached
+[00:27:08] Tautomer enumeration stopped at 210 tautomers: max transforms reached
+[00:27:08] Tautomer enumeration stopped at 199 tautomers: max transforms reached
+NEURAL input failures kept at baseline: 0
+NEURAL FEATURES (688, 20) final_model.pt
+
+==> /tmp/kout/submission_pipeline.log <==
+PIPELINE CELL 2 START
+Official-metric RDKit: 2026.03.3
+PIPELINE CELL 2 DONE
+PIPELINE CELL 3 START
+PIPELINE CELL 3 DONE
+PIPELINE CELL 4 START
+PIPELINE CELL 4 DONE
+PIPELINE CELL 5 START
+PIPELINE CELL 5 DONE
+PIPELINE CELL 6 START
+<pandas.io.formats.style.Styler at 0x7d0b23851be0>
+training structures (distinct inchikey14): 275,810; test molecules: 400
+PIPELINE CELL 6 DONE
+PIPELINE CELL 9 START
+<pandas.io.formats.style.Styler at 0x7d0b24334e10>
+PIPELINE CELL 9 DONE
+PIPELINE CELL 12 START
+<pandas.io.formats.style.Styler at 0x7d0b24334e10>
+PIPELINE CELL 12 DONE
+PIPELINE CELL 14 START
+documentation prior alone: MRR@25 = 0.8034 (250 molecules)
+<pandas.io.formats.style.Styler at 0x7d0b2373bed0>
+PIPELINE CELL 14 DONE
+PIPELINE CELL 16 START
+<pandas.io.formats.style.Styler at 0x7d0b2373bd90>
+<pandas.io.formats.style.Styler at 0x7d0b2373bd90>
+Prior-only ranking of the PubChem candidates with the answer formula; 250 molecules, ties averaged
+<pandas.io.formats.style.Styler at 0x7d0b2373bd90>
+<pandas.io.formats.style.Styler at 0x7d0b2373bd90>
+PubChem-channel shortlist with the documentation prior; 250 molecules
+<pandas.io.formats.style.Styler at 0x7d0b2373bd90>
+PIPELINE CELL 16 DONE
+PIPELINE CELL 18 START
+<pandas.io.formats.style.Styler at 0x7d0b2373bd90>
+<pandas.io.formats.style.Styler at 0x7d0b2373bd90>
+PIPELINE CELL 18 DONE
+PIPELINE CELL 20 START
+PIPELINE CELL 20 DONE
+PIPELINE CELL 21 START
+PIPELINE CELL 21 DONE
+PIPELINE CELL 22 START
+PIPELINE CELL 22 DONE
+PIPELINE CELL 23 START
+PIPELINE C
