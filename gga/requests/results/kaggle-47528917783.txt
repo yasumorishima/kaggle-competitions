@@ -1,0 +1,9 @@
+request: v12gpu
+run: 47528917783  status: failure  action: kernel  dir: gga/kernels/gpu12  submit: yes
+kernel: yasunorim/gga-sub-gpu12  version: 
+memo: 土台：kindasomethin（Pratham Jain）の公開 notebook「GGA 0.388 | Stateful Thinking Coach + Fast Actor」版 2（Apache-2.0・出典は notebook の先頭と kernels/gpu12/SOURCE.txt）。ozertuu v10 との差は、coach が 1 呼び出し 2,000 token 考える・ゲームごとに会話を持ち続ける（64k 文脈・prefix cache）・変化の画像と場面転換の前の画面を見せる・ジャンル別の戦術・探りの手を最初の 15 秒とメニューに絞る・速いゲームで coach が書く小さな Python の制御器。公開の作者の 2 本は 0.374・0.388。自前の部品は 1 つ（起動だけ・agent は土台のまま）：v11gpu の起動の直しをそのまま移植（土台の起動は v10 と同じ遅い道＝wheel の先読みと SGLang の展開のあとに重みの先読み 3 本）。(1) 重みの先読みを最初に始める（約 45 秒早い）、(2) MemTotal 240 GB 以上なら 8 本（v11gpu-c の機械は 185 GB で 3 本のまま・起動 457 秒）、(3) 30 秒ごとの起動の記録。土台は commit の実行でサーバを立てないので、起動の秒数を見るため FULL_COMMIT を True にした（agent は変わらない・commit の GPU が約 8 分増える）。仮説：(a) 公開の最上位の系統（0.374〜0.388）に土台を移すと、v10 系の平均 0.340 より上がる、(b) 起動の直しは土台を変えても起動を 500 秒以下に保つ。見込み：土台の差 +0.02〜+0.04（作者の 2 本の平均 0.381 と当方 v10 系 0.340、ただし公開の 2 本は選ばれた値の恐れ）、起動の部品の LB への効果は 0〜+0.01。1 本の SD 0.0164 なので、1 本では部品を判定しない（1 対の判定線 0.046）。起動の判定は commit の記録の秒数（合格は 500 秒以下）。確認：全 code cell の構文解析、patch の当たり 2 か所（各 1 回）、組み直すと同じバイト列。
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel push error: Maximum batch GPU session count of 2 reached.
+
+output files:
