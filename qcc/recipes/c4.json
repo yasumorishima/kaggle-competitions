@@ -1,0 +1,27 @@
+{
+ "comment": "c4: public frontier of 12-01 18:01 as is (user decision 12-01 21:1x: submit the frontier unchanged as an exception to the no-plain-fork rule, to keep the 3-day cadence and sit on the bronze line while our own part, kaggle-notes #22 chemistry shape rebuild, is built). goodpjw2008 'QCC | Shorter Chemistry Loaders | LB 33.4054' output: invsqrt 4c903fac (36 qubits, cost 60,145.8), chemistry (lambda_eff 46.91, 13,108 Toffoli, 405 qubits), DQI 3fb3bafb; the same files as mizeroluckygall's 33.405 version. Credits: goodpjw2008 and the authors it credits (maoxin123, wenbodai, konradbhopenottaken, areebbb).",
+ "sources": [
+  "goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-4054",
+  "mizeroluckygall/quantum-circuits-33-405-chem-loaders-t-repair"
+ ],
+ "members": {
+  "invsqrt.kmb": "4c903fac94428b7f3c6754b6867766ea5c3452c20a5a649815bc8b0494ea4e09",
+  "dqi.kmb": "3fb3bafb43fe78f55c2d3f8b8ca996dd20738f177992cef3fca227b481ffcc0f",
+  "dfthcsos/angle_k_0.kmb": "f2004c1f1d12f4a0028252aa3febd713856d246ff21134ca91a92348c4bf2994",
+  "dfthcsos/angle_k_1.kmb": "58a6872daeae102b530d617fbbebfcec01ab9de7ec75247eb9e301e707c940c3",
+  "dfthcsos/angle_k_2.kmb": "29904affa1722a771ef2e8aa79c1942549c4457dbf8856d94c7103a518f66619",
+  "dfthcsos/angle_k_3.kmb": "2bb6f847a117ee67f8c5b279a8d2200283848d1aaf3a90710c4f53546303caca",
+  "dfthcsos/angle_k_4.kmb": "f1f4d4fed75c6f693b4b35fd7b61215342adfacccc701a9aa50bf3ce610c5034",
+  "dfthcsos/angle_k_5.kmb": "2792c29547b3e7930a43b11bb0e51fc13b7ed1e4dcfddbf8e387a8de788f6873",
+  "dfthcsos/angle_k_6.kmb": "f6b73d41c2e9b5138d53534861d26dbb83d9f3cb6d1781f112f7bc419b0f5109",
+  "dfthcsos/angle_k_7.kmb": "fccbd626570dbce081d62032b98d0b3bef2a860e803fa4ce9e7530f1c3cacd71",
+  "dfthcsos/angle_k_8.kmb": "d9b184e454b7e80dde499de5f526a6505819cc819bc1cc2fdc3c6f2813287595",
+  "dfthcsos/angle_k_9.kmb": "c19dcdeb1284cb00fa7b3f38efd8ff87d1f1f4ecbc03f688c98740221d8ff7fe",
+  "dfthcsos/angle_k_10.kmb": "e779ca18acaf2c7e00853d2957f3d8284d6f89ecf4a38b8f0e0740a1d1a5d56a",
+  "dfthcsos/angle_k_11.kmb": "a3e64e5547c79c48e11b26757a2361cff4a05c23a491bcbd6a5aa8bc2582f2ae",
+  "dfthcsos/angle_k_12.kmb": "edf8ba4028da728179528ddac5c84823d223f7304069fdad6c07a8eef9138061",
+  "dfthcsos/angle_k_13.kmb": "7d66ccb79fae746629c432ba4de9bd54161ac68019f26717c2223cde97525aa9",
+  "dfthcsos/angle_k_14.kmb": "a3310559e88ed16e7a88fc7241b35342276b9603731d7ed2694034f58729b301",
+  "dfthcsos/submission.npz": "4f814bfec859ef805b6b543cd2f40984c5fc9b2cca5a5552e638cece1bfa79f2"
+ }
+}

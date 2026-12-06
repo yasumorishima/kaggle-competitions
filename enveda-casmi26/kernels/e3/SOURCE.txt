@@ -75,3 +75,55 @@ E006 lineage + natural-product / LOTUS / synonym priors, fold-safe FPNet, extern
 challenger) plus sanpier's fix: the rank-1 PubChem promotion uses the post-simulator leader's own evidence (public 0.465).
 Datasets: dmitriigluzdov/casmi26-{fold-safe-fpnet, natural-product-knowledge-table, natural-product-panel-benchmark,
 pubchem-popularity-prior, attributed-v4g-reproduction-assets}.
+
+outer_k520.ipynb (12-03): https://www.kaggle.com/code/kozykappa/casmi26-lb-0-520-v66ag-nlc-overlay-ice-gl, version 1, pulled
+2026-12-03 via the Kaggle API (kernels/pull). sha256 of the pulled blob.source: 424c86042a4ba202bf5055809e3ca9678019bb0fb25497677838457bec1cfb60.
+= José Pedro Solano's V66AG V1 (LB 0.517, as reproduced by dennis6886, upstream cells packed with lzma + base85) + adityaraj0612's
+NLC + dennis6886's bounded shortlist reranker in formula_consensus mode + kozykappa's guarded ICE+GL cell (title LB 0.520).
+Changed by us: its packed upstream cells 5 (pinned sources, FROZEN_B64; frozen sha256 d1e757c2, the same pipeline as every
+outer since r511), 6 (stage machinery) and 12 (final layer) are unpacked byte for byte (each body checked against the sha256 in
+its own wrapper; the wrapper exec'd the body into globals(), so the unpacked cell runs the same code). Everything else unchanged.
+Its kernel metadata lists neither ahmedberatozer/casmi26-iceberg nor ahmedberatozer/casmi26-glacier, so its ICE+GL cell finds
+no fuse.py / gl_runner.py and skips; build.py attaches both for outer=k520 (ours).
+
+outer_k521.ipynb (12-04): https://www.kaggle.com/code/kozykappa/casmi26-lb-0-521-isomer-fusion-as355, version 2 (title LB[0.521]),
+pulled 2026-12-04 via the Kaggle API (kernels/pull). sha256 of the pulled blob.source: 397e402ae8804fb922a283316fdc79776159beff5cacce6cba24b6007e4f3536.
+The source of the public 0.521 lineage: lucifer19 IONWRAITH v27 and alexchilton "78 Arms" v16 contain its code cells byte for byte;
+adityaraj0612 / coder057 / hanzalatafzeel23 / shalukumari456 exp406-420 "0521-*" and torrreeesss ACR add cells to it.
+= kozykappa "CASMI26 LB 0.520 | v66ag + Overlay + ICE+GL" v6 (the renamed k520 slug; v6 has no NLC cell) with ICEGL_GL_POLICY
+'AS355' (exp355 GLACIER input incl. [M+Na]+) in place of 'H1N1'. Against outer_k520 (v1): NLC cell absent, fw cell policy AS355.
+Changed by us exactly as for k520: packed upstream cells 5, 6 and 12 unpacked (bodies checked against their sha256; identical to
+outer_k520's unpacked cells). Its public commit log shows ICE+GL running (ice=12, gl=12) from
+dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets/casmi26-iceberg: the 12-03 note that the public 0.520 skips ICE+GL was
+wrong, so outer=k521 keeps the public dataset list (no ahmedberatozer/casmi26-iceberg|glacier). The V66AG VT cell (packed cell 31)
+is ishankarnick v3's parent-spectrum VT cell byte for byte (sha256 f9adc25c...), so ps=1 adds nothing to k520 / k521.
+Public parts ported unchanged (12-04): pub_an2.py + pub_an2_analog.py (koushikrudra/lb-0-521-casmi-overlay-gli v1, cells 36 / 32),
+pub_acr.py + pub_acr_analog.py + pub_acr_verify.py (torrreeesss/casmi26-0-521-baseline-analog-candidate-rescue v1, cells 36 / 32 / 38),
+pub_sdr.py (coder057/casmi26-exp420-0521-an2-dualfp-sdr v1 cell 39; the same SDR cell runs through adityaraj0612's exp394+ series).
+pub_fclc.py (coder057/casmi26-exp420-0521-an2-dualfp-sdr v1 cell 38, "Forward consensus leader correction", unchanged) and
+pub_dualfp.py (the same notebook's cell 37: the _nn_dualfp_unlocked block inside its fw cell, unchanged, dedented 12 spaces),
+pulled 2026-12-04 via kernels/pull, sha256 of blob.source a6060df3cd1146ebcc2d0028f7932c5a61a109f0525c4a61afe7bd3a221170db.
+Used only in the validation kernel kernels/e3v/build_e180p.py (paired arms on 400 held-out molecules), not in a submission.
+12-04 12:4x: build.py dualfp=1 (outer k520 / k521) inserts pub_dualfp.py into the ICE+GL cell; for k521 the cell then equals exp420 v1 cell 37
+byte for byte (sha256 0570b35b..., asserted in build.py). Credited in the notebook's first cell (coder057, version 1, unchanged).
+
+outer_k522.ipynb (12-05): https://www.kaggle.com/code/kozykappa/casmi26-0-522-isomer-fusion-as355-0-65, version 21 (title "CASMI26 0.522
+Isomer Fusion AS355 λ0.65"; the same kernel id 149217843 was titled "CASMI26 0.521 Isomer Fusion AS355 λ0.65" on 12-04), pulled 2026-12-05
+via the Kaggle API (kernels/pull). sha256 of the pulled blob.source: c65ca683c741a94a54881a721c9034cb0ccd396d67de1f242afe10b190558a8b.
+Against the public k521 (kozykappa LB[0.521] AS355 v2) exactly three cells differ: the markdown header, the VT x analog agreement cell
+(AGREE_TOWER False -> True, "F2") and the ICE+GL cell (FUSE_KEEP1 True = jiyuhao1213's casmi26-v214 rank-1 lock: the fusion re-orders
+ranks 2-25 only; FUSE_W_ICE = FUSE_W_GL = 0.65, "C1"). Changed by us exactly as for k521: packed upstream cells 5, 6 and 12 unpacked
+(bodies checked against their sha256; identical to outer_k521's unpacked cells). Inputs and image are the public k521's.
+outer_t522.ipynb (12-05): https://www.kaggle.com/code/torrreeesss/casmi26-0522-multice-fusion, version 5, pulled 2026-12-05 (kernels/pull);
+sha256 of blob.source 3dce14856172cad0deeb27de68d47673c2e7b82b5d44e8f5e3a2231be4931d65. mgoto51004's "Enveda CASMI26 E014 Frontier 0.522
+(fork)" v1 has the same 38 code cells byte for byte. Frozen pipeline sha256 d1e757c2 (same as every outer since r511); not packed.
+Public parts ported unchanged (12-05): pub_strat_snap.py / pub_strat_overlay.py / pub_strat_weak.py / pub_strat.py = cells 37 / 38 / 42 / 44
+of omerfarukmerey/casmi26-lb-0-524-rerank-only-where-it-helps v2 (blob sha256 bc7284ff...; its code = k521 + koushikrudra's AN2 cells,
+which equal our pub_an2.py / pub_an2_analog.py byte for byte, + these four cells); pub_mce_expand.py / pub_mce_bsuite.py = cells 34 / 36
+of outer_t522 (torrreeesss v5). ours_trim25.py is ours.
+
+pub_sp524.py (12-06): cell 41 of https://www.kaggle.com/code/romantamrazov/casmi-2026-spectral-parallax version 31 (pulled
+2026-12-06 with kernels/pull; byte-identical to cell 41 of ozertuu/0-524-casmi26-dual-neural-physical-isomer version 226),
+unchanged (sha256 7e87701f99561fb1e9479b682d3a7b9a027a5c8472fcfbff24d045b62cc5b6a1); build.py wraps only its last call line.
+ours_dn.py (12-06) is ours, built on the last cell of https://www.kaggle.com/code/aideesis/casmi26-522-dn-insert version 2 and on
+the files of the dataset aideesis/casmi26-dn-model-v1 (model_defs.py, merge_lib.py, bpe.json, dnv1_best.pt; read, not copied).

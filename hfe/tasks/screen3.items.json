@@ -1,0 +1,50 @@
+{
+ "torch1": {
+  "prompt": "A torch lies in the middle of a round rug. Its yellow end is the end the light comes out of. Which lettered toy is the torch pointing at? Answer with the letter only.",
+  "gold": "F"
+ },
+ "torch2": {
+  "prompt": "A torch lies in the middle of a round rug. Its yellow end is the end the light comes out of. Which lettered toy is the torch pointing at? Answer with the letter only.",
+  "gold": "C"
+ },
+ "torch0": {
+  "prompt": "A torch lies in the middle of a round rug. Its yellow end is the end the light comes out of. Which lettered toy is the torch pointing at? Answer with the letter only.",
+  "gold": "E"
+ },
+ "red1": {
+  "prompt": "In each word exactly one letter is red. Write the red letters in order from the top word to the bottom word. Answer with the letters only.",
+  "gold": "AEDAE"
+ },
+ "red2": {
+  "prompt": "In each word exactly one letter is red. Write the red letters in order from the top word to the bottom word. Answer with the letters only.",
+  "gold": "DUICSK"
+ },
+ "tiles1": {
+  "prompt": "These are letter magnets on a fridge. Write the letters on the green magnets in reading order (left to right, top row first). Answer with the letters only.",
+  "gold": "RDLON"
+ },
+ "tiles2": {
+  "prompt": "These are letter magnets on a fridge. Write the letters on the green magnets in reading order (left to right, top row first). Answer with the letters only.",
+  "gold": "HRPKUR"
+ },
+ "left1": {
+  "prompt": "This is a room seen from above. The person in the middle is looking the way the red peak of their cap points. Which thing is directly on the person's own left-hand side? Answer with the thing only.",
+  "gold": "plant"
+ },
+ "left2": {
+  "prompt": "This is a room seen from above. The person in the middle is looking the way the red peak of their cap points. Which thing is directly on the person's own right-hand side? Answer with the thing only.",
+  "gold": "door"
+ },
+ "left0": {
+  "prompt": "This is a room seen from above. The person in the middle is looking the way the red peak of their cap points. Which thing is directly on the person's own left-hand side? Answer with the thing only.",
+  "gold": "plant"
+ },
+ "table1": {
+  "prompt": "Seven friends sit round a table, seen from above. Everyone faces the middle of the table. Who is sitting next to Ana on Ana's own left-hand side? Answer with the name only.",
+  "gold": "Cleo"
+ },
+ "table2": {
+  "prompt": "Seven friends sit round a table, seen from above. Everyone faces the middle of the table. Who is sitting next to Cleo on Cleo's own right-hand side? Answer with the name only.",
+  "gold": "Fay"
+ }
+}

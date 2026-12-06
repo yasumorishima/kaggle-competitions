@@ -1,0 +1,57 @@
+request: ntl0-argmax-1
+run: 47288866665  status: success  action: kernel  dir: name-that-llm/kernels/ntl0/argmax  submit: yes
+kernel: yasunorim/ntl0-argmax  version: 1
+memo: ntl0-argmax: own TF-IDF stack (SVC/LR/NB, OOF BA 0.455; extra fit rows dhruvtibarewal/nlm-matched-clean), label = argmax. Pair with ntl0-assign: tests whether the hidden test keeps one passage per model per prompt (#25). CPU kernel.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/ntl0-argmax
+[{"stream_name":"stderr","time":9.847416308,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":9.84747502,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":9.847481763,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":9.847485691,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":10.668606283,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":10.66865973,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":10.668669866,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":10.668672751999999,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":16.709510181,"data":"[      1s] train 2699 test 3 extra 24443 cpus 4\n"}
+,{"stream_name":"stdout","time":24.831778897,"data":"[      9s] extra kept per fold [24129, 24137, 24215, 24206, 24178]\n"}
+,{"stream_name":"stdout","time":4100.545194982,"data":"[   4085s] level 1 done\n"}
+,{"stream_name":"stdout","time":4100.55436242,"data":"[   4085s] L1 svc OOF balanced acc 0.4179\n"}
+,{"stream_name":"stdout","time":4100.556402111,"data":"[   4085s] L1 lr OOF balanced acc 0.4264\n"}
+,{"stream_name":"stdout","time":4100.560437063,"data":"[   4085s] L1 nb OOF balanced acc 0.2508\n"}
+,{"stream_name":"stdout","time":4110.107524544,"data":"[   4094s] L2 stack OOF balanced acc 0.4504  top-1 0.4505\n"}
+,{"stream_name":"stdout","time":4110.195392849,"data":"[   4094s] saved ['oof_ids.csv', 'oof_l1_lr.npy', 'oof_l1_nb.npy', 'oof_l1_svc.npy', 'oof_logp.npy', 'oof_meta.json', 'test_ids.csv', 'test_logp.npy']\n"}
+,{"stream_name":"stdout","time":4110.298267293,"data":"[   4094s] wrote submission.parquet 3 {'gemini-3.6-flash': 2, 'qwen3.8-max': 1}\n"}
+,{"stream_name":"stderr","time":4116.170990252,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":4116.171029935,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":4116.384281407,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":4116.384315291,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":4117.374175661,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":4117.490286481,"data":"[NbConvertApp] Writing 14878 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":4120.747203297,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":4121.509313364,"data":"[NbConvertApp] Writing 335591 bytes to __results__.html\n"}
+]Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-12-04 08:33:34.280000,"ntl0-argmax: own TF-IDF stack, argmax (pair of ntl0-assign, #25) [run 47288866665]",SubmissionStatus.PENDING,,
+
+output files:
+total 20
+drwxr-xr-x  3 runner runner 4096 Dec  4 08:33 .
+drwxrwxrwt 12 root   root   4096 Dec  4 08:33 ..
+drwxr-xr-x  2 runner runner 4096 Dec  4 08:33 ntl0
+-rw-r--r--  1 runner runner 3205 Dec  4 08:33 ntl0-argmax.log
+-rw-r--r--  1 runner runner 1732 Dec  4 08:33 submission.parquet
+[{"stream_name":"stderr","time":9.847416308,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":9.84747502,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":9.847481763,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":9.847485691,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":10.668606283,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":10.66865973,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":10.668669866,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":10.668672751999999,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":16.709510181,"data":"[      1s] train 2699 test 3 extra 24443 cpus 4\n"}
+,{"stream_name":"stdout","time":24.831778897,"data":"[      9s] extra kept per fold [24129, 24137, 24215, 24206, 24178]\n"}
+,{"stream_name":"stdout","time":4100.545194982,"data":"[   4085s] level 1 done\n"}
+,{"stream_name":"stdout","time":4100.55436242,"data":"[   4085s] L1 svc OOF balanced acc 0.4179\n"}
+,{"stream_name":"std

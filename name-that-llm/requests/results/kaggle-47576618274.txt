@@ -1,0 +1,103 @@
+request: ntl2-cover-w1
+run: 47576618274  status: success  action: kernel  dir: name-that-llm/kernels/ntl2  submit: yes
+kernel: yasunorim/ntl2-cover  version: 1
+memo: ntl2-cover: public 0.730 stack (lightningv08 '0.730 | Qwen3.8-27B + PB115 + 54-Feature GLM Vote' v34, credited, unchanged; same base and sources as ntl1-rel; external passages = crtproduction/name-that-llm-open-pool, already attached and credited) + ours (#33, kernels/ntl2/ours_cover.py, background CPU, fail-closed): (1) svc4 refit on train + 80k of the 245k open pool (prefit saw a 24k draw; 80k not 245k because RSS ~8.6 GB at 80k next to the GPU stack), change added as 12/9 x d log-softmax; (2) kimi-k3/gemini-3.7/glm-5.3/glm-flash: half train-only SVC (ext labels near chance); (3) topic-matched retrieval head, w 0.25 rescaled to the stack's score gap. Rule/GLM rows untouched, >25% change -> stack kept. Hypothesis: pool is filtered vs train prompts but not vs hidden test prompts, so more pool + on-topic retrieval helps on test (same-topic rows +0.024 [+0.013,+0.034] on own grouped CV); parts 2/3 +0.006 each on own base, CIs cross 0. Estimate vs the 0.730 stack: +0.000 to +0.011, judge line +0.004 (below = no effect). Expected rows changed vs the stack 5-10% (log prints it). GPU T4x2, ~9 h.
+
+not pushing: waiting for the existing version 1
+[{"stream_name":"stderr","time":7.171908903,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.171953408,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.171957519,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.171960199,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":7.751716631,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.75177178,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.751779498,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.751783281,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":9.81873096,"data":"inputs checked: 36 absent: [] | models missing: []\n"}
+,{"stream_name":"stdout","time":10.248837558,"data":"Writing pngy_residual.py\n"}
+,{"stream_name":"stdout","time":10.274408802,"data":"Writing pipe.py\n"}
+,{"stream_name":"stdout","time":10.30146361,"data":"Writing gauss.py\n"}
+,{"stream_name":"stdout","time":10.332545776,"data":"Writing atlas_infer.py\n"}
+,{"stream_name":"stdout","time":10.362788793,"data":"Writing native_q8.py\n"}
+,{"stream_name":"stdout","time":10.39057414,"data":"Writing ntl660_readout.py\n"}
+,{"stream_name":"stdout","time":10.422625691,"data":"Writing gsq_infer_model.py\n"}
+,{"stream_name":"stdout","time":10.449395356,"data":"Writing gsq_infer_layers.py\n"}
+,{"stream_name":"stdout","time":10.476093282,"data":"Writing delta_turing.py\n"}
+,{"stream_name":"stdout","time":10.502365742,"data":"Writing adapter.py\n"}
+,{"stream_name":"stdout","time":10.530958626,"data":"Writing gsq_infer.py\n"}
+,{"stream_name":"stdout","time":10.557607683,"data":"Writing gsq_stage.py\n"}
+,{"stream_name":"stdout","time":10.587812539,"data":"Writing qwen_groups.py\n"}
+,{"stream_name":"stdout","time":10.630865578,"data":"Writing infer.py\n"}
+,{"stream_name":"stdout","time":10.679087074,"data":"Writing comp_stack.py\n"}
+,{"stream_name":"stdout","time":78.409642116,"data":"[cover      14s] train 2699 test 3 pool 3000\n"}
+,{"stream_name":"stdout","time":78.409675749,"data":"[cover      22s] view char: 189417 features\n"}
+,{"stream_name":"stdout","time":78.409682366,"data":"[cover      28s] view word: 160733 features\n"}
+,{"stream_name":"stdout","time":78.409687522,"data":"[cover      30s] view shape: 8970 features\n"}
+,{"stream_name":"stdout","time":78.409692694,"data":"[cover      32s] view function: 16773 features\n"}
+,{"stream_name":"stdout","time":78.409697898,"data":"[cover      45s] pool svc done\n"}
+,{"stream_name":"stdout","time":78.409702945,"data":"[cover      52s] train-only svc done\n"}
+,{"stream_name":"stdout","time":78.409709192,"data":"[cover      53s] retrieval: rows with \u003e=1 on-topic label 0.000, \u003e=9 labels 0.000\n"}
+,{"stream_name":"stdout","time":78.409715025,"data":"[cover      53s] wrote /kaggle/temp/ours_cover/cover.npz; argmax agreement new vs old svc4 0.000\n"}
+,{"stream_name":"stdout","time":78.40972064,"data":" /usr/local/lib/python3.13/dist-packages/numpy/lib/_nanfunctions_impl.py:2053: RuntimeWarning: Degrees of freedom \u003c= 0 for slice.\n"}
+,{"stream_name":"stdout","time":78.409726297,"data":"  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,\n"}
+,{"stream_name":"stdout","time":78.40974234,"data":"\n"}
+,{"stream_name":"stdout","time":78.41091377,"data":"ours cover: background part smoke ok\n"}
+,{"stream_name":"stdout","time":78.561077376,"data":"Writing /kaggle/working/prefix_variant_stage.py\n"}
+,{"stream_name":"stdout","time":78.675216857,"data":"Writing prefix_decisions.py\n"}
+,{"stream_name":"stdout","time":78.704763791,"data":"Writing family_update.py\n"}
+,{"stream_name":"stdout","time":78.836836743,"data":"ours cover: combination toy check ok, changed 82 of 200 w_ret 0.267\n"}
+,{"stream_name":"stderr","time":90.556696616,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":90.55673204,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":90.726738338,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":90.72677416,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":91.627873373,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":91.752468673,"data":"[NbConvertApp] Writing 418117 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":94.438672827,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":96.031642602,"data":"[NbConvertApp] Support files will be in __results___files/\n"}
+,{"stream_name":"stderr","time":96.031672227,"data":"[NbConvertApp] Making directory __results___files\n"}
+,{"stream_name":"stderr","time":96.032127425,"data":"[NbConvertApp] Writing 1921143 bytes to __results__.html\n"}
+]Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-12-05 22:24:40.253000,"ntl2-cover: public 0.730 stack (credited) + own pool-cover SVC refit, label clean-up, topic retrieval (#33) [run 47576618274]",SubmissionStatus.PENDING,,
+submission.parquet,2026-12-05 03:01:04.870000,ntl1-rel: public 0.730 stack (credited) + own prompt-relative style head (#29) [run 47470674599],SubmissionStatus.COMPLETE,0.724,
+submission.parquet,2026-12-04 16:24:28.313000,"ntl0-rel: own TF-IDF stack + prompt-relative stylometric head (pair of ntl0-argmax 0.424, #26) [run 47363782042]",SubmissionStatus.COMPLETE,0.451,
+
+output files:
+total 248
+drwxr-xr-x  2 runner runner  4096 Dec  5 22:24 .
+drwxrwxrwt 12 root   root    4096 Dec  5 22:24 ..
+-rw-r--r--  1 runner runner  2243 Dec  5 22:24 adapter.py
+-rw-r--r--  1 runner runner 13452 Dec  5 22:24 atlas_infer.py
+-rw-r--r--  1 runner runner 49908 Dec  5 22:24 comp_stack.py
+-rw-r--r--  1 runner runner  3572 Dec  5 22:24 delta_turing.py
+-rw-r--r--  1 runner runner  4230 Dec  5 22:24 family_update.py
+-rw-r--r--  1 runner runner  6249 Dec  5 22:24 gauss.py
+-rw-r--r--  1 runner runner  7036 Dec  5 22:24 gsq_infer.py
+-rw-r--r--  1 runner runner  3019 Dec  5 22:24 gsq_infer_layers.py
+-rw-r--r--  1 runner runner 10609 Dec  5 22:24 gsq_infer_model.py
+-rw-r--r--  1 runner runner  4433 Dec  5 22:24 gsq_stage.py
+-rw-r--r--  1 runner runner 33767 Dec  5 22:24 infer.py
+-rw-r--r--  1 runner runner 13821 Dec  5 22:24 native_q8.py
+-rw-r--r--  1 runner runner  5463 Dec  5 22:24 ntl2-cover.log
+-rw-r--r--  1 runner runner  6088 Dec  5 22:24 ntl660_readout.py
+-rw-r--r--  1 runner runner  3207 Dec  5 22:24 pipe.py
+-rw-r--r--  1 runner runner  3559 Dec  5 22:24 pngy_residual.py
+-rw-r--r--  1 runner runner   920 Dec  5 22:24 prefix_decisions.py
+-rw-r--r--  1 runner runner 19070 Dec  5 22:24 prefix_variant_stage.py
+-rw-r--r--  1 runner runner  4194 Dec  5 22:24 qwen_groups.py
+-rw-r--r--  1 runner runner  1743 Dec  5 22:24 submission.parquet
+-rw-r--r--  1 runner runner   142 Dec  5 22:24 variant-proof.json
+[{"stream_name":"stderr","time":7.171908903,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.171953408,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.171957519,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.171960199,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":7.751716631,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.75177178,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.751779498,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.751783281,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":9.81873096,"data":"inputs checked: 36 absent: [] | models missing: []\n"}
+,{"stream_name":"stdout","time":10.248837558,"data":"Writing pngy_residual.py\n"}
+,{"stream_name":"stdout","time":10.274408802,"data":"Writing pipe.py\n"}
+,{"stream_name":"stdout","time":10.30146361,"data":"Writing gauss.py\n"}
+,{"stream_name":"stdout","time":10.332545776,"data":"Writing atlas_infer.py\n"}
+,{"stream_name":"stdout","t

@@ -1,0 +1,18 @@
+gga/kernels/gpu12 (v12gpu)
+
+Base: "GGA 0.388 | Stateful Thinking Coach + Fast Actor" by Pratham Jain (kindasomethin)
+  https://www.kaggle.com/code/kindasomethin/gga-0-388-stateful-thinking-coach-fast-actor
+  version 2 (last run 2026-12-02 14:06 UTC), public LB 0.374 / 0.388 (author's two runs)
+  License: Apache-2.0 (Kaggle public notebook). Saved unchanged (outputs stripped) with a credit cell in base_388.ipynb.
+  Its own credits: nihilisticneuralnet (QwenFN agent), lightningv08 (background coach), ozertuu (v10 stack, SGLang
+  cache), kozykappa (0.360 stack), Elias T.-H. Shieh (probe list), Tong Hui Kang (sample-game solvers), dfranzen
+  (model and serving stack), Daniel Franzen's ARC-AGI-3 write-up (stateful coach, change image, game-over frame).
+  Inputs (same as the base, offline): competition generalist-gaming-agent, dataset dfranzen/pennyroyal-v253,
+  kernel ozertuu/gga-sglang-cache-builder, models dfranzen/intel-qwen3.8-flash-next-w4a16-autoround and
+  dfranzen/albucino-qwen3-8-flash-next-drafter. RTX Pro 6000, same docker image digest as the base.
+
+Ours (one part, start-up only, no agent change; lines marked [ours]): from v11gpu (gga/kernels/gpu/patch.py --early)
+  the weight precache starts first (~45 s sooner), 8 read streams when MemTotal >= 240 GB (else 3), and a start-up
+  monitor every 30 s. FULL_COMMIT = True so the commit run also starts the server and shows the start-up time.
+
+Rebuild: sh build.sh rebuild   (python3 -I patch12.py --measure base_388.ipynb main.ipynb)

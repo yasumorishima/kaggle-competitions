@@ -1,0 +1,704 @@
+[
+ {
+  "task": "ruler1",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "7",
+  "gold": "7.4",
+  "ok": false,
+  "cost": 0.001434
+ },
+ {
+  "task": "ruler1",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "7",
+  "gold": "7.4",
+  "ok": false,
+  "cost": 0.001504
+ },
+ {
+  "task": "ruler1",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "7",
+  "gold": "7.4",
+  "ok": false,
+  "cost": 0.001434
+ },
+ {
+  "task": "ruler0",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "8",
+  "gold": "8.5",
+  "ok": false,
+  "cost": 0.001424
+ },
+ {
+  "task": "ruler0",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "8",
+  "gold": "8.5",
+  "ok": false,
+  "cost": 0.002474
+ },
+ {
+  "task": "ruler0",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "8",
+  "gold": "8.5",
+  "ok": false,
+  "cost": 0.002734
+ },
+ {
+  "task": "ruler2",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "8",
+  "gold": "8.6",
+  "ok": false,
+  "cost": 0.002394
+ },
+ {
+  "task": "ruler1",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "7",
+  "gold": "7.4",
+  "ok": false,
+  "cost": 0.002694
+ },
+ {
+  "task": "ruler2",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "8",
+  "gold": "8.6",
+  "ok": false,
+  "cost": 0.002734
+ },
+ {
+  "task": "ruler2",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "8",
+  "gold": "8.6",
+  "ok": false,
+  "cost": 0.003404
+ },
+ {
+  "task": "ruler3",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "4.5",
+  "gold": "4.6",
+  "ok": false,
+  "cost": 0.002264
+ },
+ {
+  "task": "ruler3",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "4",
+  "gold": "4.6",
+  "ok": false,
+  "cost": 0.003624
+ },
+ {
+  "task": "ruler3",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "4",
+  "gold": "4.6",
+  "ok": false,
+  "cost": 0.004344
+ },
+ {
+  "task": "ruler0",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "8",
+  "gold": "8.5",
+  "ok": false,
+  "cost": 0.0070365
+ },
+ {
+  "task": "arrows0",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.003438
+ },
+ {
+  "task": "ruler1",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "7.2",
+  "gold": "7.4",
+  "ok": false,
+  "cost": 0.00662775
+ },
+ {
+  "task": "ruler0",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "8",
+  "gold": "8.5",
+  "ok": false,
+  "cost": 0.0062865
+ },
+ {
+  "task": "ruler1",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "7",
+  "gold": "7.4",
+  "ok": false,
+  "cost": 0.00358275
+ },
+ {
+  "task": "ruler2",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "8.5",
+  "gold": "8.6",
+  "ok": false,
+  "cost": 0.00725025
+ },
+ {
+  "task": "arrows0",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.003278
+ },
+ {
+  "task": "arrows0",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.003948
+ },
+ {
+  "task": "ruler0",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "8.5",
+  "gold": "8.5",
+  "ok": true,
+  "cost": 0.00788775
+ },
+ {
+  "task": "ruler3",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "4.3",
+  "gold": "4.6",
+  "ok": false,
+  "cost": 0.00563025
+ },
+ {
+  "task": "arrows1",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.003508
+ },
+ {
+  "task": "arrows1",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.003898
+ },
+ {
+  "task": "arrows1",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.003578
+ },
+ {
+  "task": "arrows0",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.0041775
+ },
+ {
+  "task": "arrows2",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.003898
+ },
+ {
+  "task": "arrows2",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.003048
+ },
+ {
+  "task": "arrows0",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.00552375
+ },
+ {
+  "task": "arrows1",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.00545625
+ },
+ {
+  "task": "arrows0",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.004755
+ },
+ {
+  "task": "arrows2",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.003348
+ },
+ {
+  "task": "arrows1",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.00504375
+ },
+ {
+  "task": "ruler2",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "8.6",
+  "gold": "8.6",
+  "ok": true,
+  "cost": 0.0113715
+ },
+ {
+  "task": "dice0",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "35",
+  "gold": "35",
+  "ok": true,
+  "cost": 0.003656
+ },
+ {
+  "task": "dice0",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "35",
+  "gold": "35",
+  "ok": true,
+  "cost": 0.003806
+ },
+ {
+  "task": "dice0",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "35",
+  "gold": "35",
+  "ok": true,
+  "cost": 0.003576
+ },
+ {
+  "task": "arrows1",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.00573375
+ },
+ {
+  "task": "dice1",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "46",
+  "gold": "46",
+  "ok": true,
+  "cost": 0.003746
+ },
+ {
+  "task": "dice1",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "46",
+  "gold": "46",
+  "ok": true,
+  "cost": 0.003726
+ },
+ {
+  "task": "ruler3",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "4.5",
+  "gold": "4.6",
+  "ok": false,
+  "cost": 0.01082775
+ },
+ {
+  "task": "dice1",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "45",
+  "gold": "46",
+  "ok": false,
+  "cost": 0.004286
+ },
+ {
+  "task": "arrows2",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.00667125
+ },
+ {
+  "task": "ruler2",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "8.5",
+  "gold": "8.6",
+  "ok": false,
+  "cost": 0.01755525
+ },
+ {
+  "task": "arrows2",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.00444375
+ },
+ {
+  "task": "arrows2",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "11",
+  "gold": "11",
+  "ok": true,
+  "cost": 0.006015
+ },
+ {
+  "task": "dice0",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "35",
+  "gold": "35",
+  "ok": true,
+  "cost": 0.00464625
+ },
+ {
+  "task": "coins0",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "14",
+  "gold": "14",
+  "ok": true,
+  "cost": 0.00379
+ },
+ {
+  "task": "dice0",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "35",
+  "gold": "35",
+  "ok": true,
+  "cost": 0.0056925
+ },
+ {
+  "task": "dice0",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "35",
+  "gold": "35",
+  "ok": true,
+  "cost": 0.005295
+ },
+ {
+  "task": "coins0",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "14",
+  "gold": "14",
+  "ok": true,
+  "cost": 0.00371
+ },
+ {
+  "task": "coins0",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "14",
+  "gold": "14",
+  "ok": true,
+  "cost": 0.00408
+ },
+ {
+  "task": "dice1",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "46",
+  "gold": "46",
+  "ok": true,
+  "cost": 0.00639
+ },
+ {
+  "task": "coins1",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "17",
+  "gold": "17",
+  "ok": true,
+  "cost": 0.00414
+ },
+ {
+  "task": "coins1",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "17",
+  "gold": "17",
+  "ok": true,
+  "cost": 0.00424
+ },
+ {
+  "task": "coins1",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "17",
+  "gold": "17",
+  "ok": true,
+  "cost": 0.0051
+ },
+ {
+  "task": "ruler3",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "4.3",
+  "gold": "4.6",
+  "ok": false,
+  "cost": 0.01532775
+ },
+ {
+  "task": "dice1",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "46",
+  "gold": "46",
+  "ok": true,
+  "cost": 0.00653625
+ },
+ {
+  "task": "cords7",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "4",
+  "gold": "1",
+  "ok": false,
+  "cost": 0.0034552
+ },
+ {
+  "task": "coins0",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "14",
+  "gold": "14",
+  "ok": true,
+  "cost": 0.006804
+ },
+ {
+  "task": "cords7",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "3",
+  "gold": "1",
+  "ok": false,
+  "cost": 0.0034752
+ },
+ {
+  "task": "cords7",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "**2**",
+  "gold": "1",
+  "ok": false,
+  "cost": 0.007176
+ },
+ {
+  "task": "coins0",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "14",
+  "gold": "14",
+  "ok": true,
+  "cost": 0.00882525
+ },
+ {
+  "task": "cords7",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "1",
+  "gold": "1",
+  "ok": true,
+  "cost": 0.003861
+ },
+ {
+  "task": "cords7",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "1",
+  "gold": "1",
+  "ok": true,
+  "cost": 0.003876
+ },
+ {
+  "task": "coins0",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "14",
+  "gold": "14",
+  "ok": true,
+  "cost": 0.01060275
+ },
+ {
+  "task": "cords7",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "1",
+  "gold": "1",
+  "ok": true,
+  "cost": 0.00353475
+ },
+ {
+  "task": "cords11",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "**1**",
+  "gold": "3",
+  "ok": false,
+  "cost": 0.007058
+ },
+ {
+  "task": "coins1",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "17",
+  "gold": "17",
+  "ok": true,
+  "cost": 0.012369
+ },
+ {
+  "task": "cords11",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "**2**",
+  "gold": "3",
+  "ok": false,
+  "cost": 0.0059954
+ },
+ {
+  "task": "coins1",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "17",
+  "gold": "17",
+  "ok": true,
+  "cost": 0.012189
+ },
+ {
+  "task": "dice1",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "46",
+  "gold": "46",
+  "ok": true,
+  "cost": 0.007515
+ },
+ {
+  "task": "coins1",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "17",
+  "gold": "17",
+  "ok": true,
+  "cost": 0.01457775
+ },
+ {
+  "task": "cords11",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "1",
+  "gold": "3",
+  "ok": false,
+  "cost": 0.00394725
+ },
+ {
+  "task": "cords11",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "1",
+  "gold": "3",
+  "ok": false,
+  "cost": 0.00405225
+ },
+ {
+  "task": "cords11",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "1",
+  "gold": "3",
+  "ok": false,
+  "cost": 0.0048735
+ },
+ {
+  "task": "cords11",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "**1**",
+  "gold": "3",
+  "ok": false,
+  "cost": 0.0127654
+ }
+]

@@ -1,0 +1,76 @@
+request: v13gpu
+run: 47573725969  status: success  action: kernel  dir: gga/kernels/gpu13  submit: yes
+kernel: yasunorim/gga-sub-gpu13  version: 1
+memo: 土台：kindasomethin（Pratham Jain）の公開 notebook「GGA 0.388 | Stateful Thinking Coach + Fast Actor」版 2（Apache-2.0・出典は notebook の先頭と kernels/gpu13/SOURCE.txt）。v12gpu の起動の部品は載せない（生の記録の見直しで、モデルの読み込みはゲームの時計の外＝LB への効果 0 と分かったため）。FULL_COMMIT は土台どおり False。部品は 1 つ：alexchilton（Alex Chilton）の公開 notebook「GGA 0.369 | Failure Notes + Two Frames: Measured」版 11 の考え（出典を明記・Lumine 2 論文 arXiv 2612.02332 由来）を、土台の QwenAgent の cell に 11 か所で移植（移した cell は彼の cell と一致し、違いは [ours] の印 1 行だけ）。(G2) 失敗の記録：場面が丸ごと変わった直後か、coach の SCREEN がゲームオーバー等を読んだとき、coach に REFLECT（原因 1 つ・次の試行で変えること 1 つ）を書かせ、そのゲームの最新 3 本を以後のすべての coach と actor の prompt に LESSONS として入れる（ゲームごとに消す）。(E2) 2 枚の画面：actor に直前の返答の時の画面（512 px・4 秒以内のときだけ）を今の画面の前に見せ、前の入力で何が変わったかを比べさせる。落としたもの：土台がすでに持つ coach 向けの変化の画像と場面転換の前の画面はそのまま（REFLECT の引き金は土台の big_before を使い、検出器を足さない）。彼の他の cell は土台と同じなので移すものはない。仮説：同じゲーム内での学び（失敗の記録）と、actor が自分の入力の結果を見られることが、0.388 の土台を上げる。彼の口座では、変えていない土台 0.335／0.348（平均 0.342）に対し本部品 0.377／0.361（平均 0.369・+0.027）。見込み：公開 LB で +0.018〜+0.032（見直しの見積り）。1 本の SD 0.0146 なので 1 本では判定しない。v12gpu（＝土台＋効果 0 の起動の部品＝実質の土台）と対にして読む。危険：actor の返答が約 40% 遅くなる（彼の手元 3.8→5.3 秒・速いゲームで損の恐れ）。確認：全 code cell の構文解析 21/21、patch の当たり 11 か所（各 1 回）、組み直すと同じバイト列、ネット不要（入力は v12gpu と同じ）。
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/gga-sub-gpu13
+[{"stream_name":"stderr","time":4.641266969,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":4.641290309,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":4.641292179,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":4.641293249,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":4.952062031,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":4.952085011,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":4.952086781,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":4.952087891,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":6.117910484,"data":"rerun=False\n"}
+,{"stream_name":"stdout","time":6.117929734,"data":"wheelhouse=/kaggle/input/datasets/dfranzen/pennyroyal-v253\n"}
+,{"stream_name":"stdout","time":6.117931314,"data":"flash=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1\n"}
+,{"stream_name":"stdout","time":6.117932384,"data":"draft=/kaggle/input/models/dfranzen/albucino-qwen3-8-flash-next-drafter/transformers/default/1\n"}
+,{"stream_name":"stdout","time":8.8084321,"data":"common setup done at 3s\n"}
+,{"stream_name":"stdout","time":8.966408669,"data":"server interpreter: /usr/bin/python3.12 (3, 12, True)\n"}
+,{"stream_name":"stdout","time":8.966428389,"data":"commit run (not a competition rerun): the model server starts only in the rerun\n"}
+,{"stream_name":"stdout","time":9.23618749,"data":"Writing /kaggle/working/o1/o1_perception.py\n"}
+,{"stream_name":"stdout","time":9.247453012,"data":"Writing /kaggle/working/o1/o1_actions.py\n"}
+,{"stream_name":"stdout","time":9.257203205,"data":"Writing /kaggle/working/o1/o1_pickers.py\n"}
+,{"stream_name":"stdout","time":9.268112667,"data":"Writing /kaggle/working/o1/o1_agent.py\n"}
+,{"stream_name":"stdout","time":9.310644848,"data":"Writing /kaggle/working/solvers/dispatch.py\n"}
+,{"stream_name":"stdout","time":9.319231951999999,"data":"Writing /kaggle/working/solvers/__init__.py\n"}
+,{"stream_name":"stdout","time":9.330462054,"data":"Writing /kaggle/working/solvers/asteroid_capitalist.py\n"}
+,{"stream_name":"stdout","time":9.341716896,"data":"Writing /kaggle/working/solvers/blarglike.py\n"}
+,{"stream_name":"stdout","time":9.353377238,"data":"Writing /kaggle/working/solvers/cavebots.py\n"}
+,{"stream_name":"stdout","time":9.362398862,"data":"Writing /kaggle/working/solvers/generic.py\n"}
+,{"stream_name":"stdout","time":9.373848373,"data":"Writing /kaggle/working/solvers/off_line.py\n"}
+,{"stream_name":"stdout","time":9.382795687,"data":"Writing /kaggle/working/scripted_agent.py\n"}
+,{"stream_name":"stdout","time":20.377764094,"data":"serving at 14s, model=starting\n"}
+,{"stream_name":"stdout","time":20.377781234,"data":"coach thinking so far: {'calls': 0, 'fallbacks': 0, 'think_chars': 0, 'seconds': 0.0, 'prompt_tokens': 0, 'cached_tokens': 0, 'trims': 0, 'errors': 0, 'think_in_content': 0}\n"}
+,{"stream_name":"stdout","time":20.377782974,"data":"[GGA InferenceServer] Loaded agent: Agent\n"}
+,{"stream_name":"stdout","time":20.377783984,"data":"[GGA InferenceServer] Not a rerun; wrote placeholder /kaggle/working/submission.parquet so this notebook version can be submitted. The scored submission is written by the gateway during the competition rerun.\n"}
+,{"stream_name":"stderr","time":24.121184482,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":24.121200272,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":24.20995644,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":24.20996427,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":24.549271812,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":24.593116501,"data":"[NbConvertApp] Writing 357362 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":25.73706004,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":26.446126303,"data":"[NbConvertApp] Writing 1718207 bytes to __results__.html\n"}
+]Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-12-05 21:54:48.360000,"v13gpu: kindasomethin 'GGA 0.388 Stateful Thinking Coach + Fast Actor' v2 (Apache-2.0, credited) + one part: alexchilton's 'Failure Notes + Two Frames' (credited; REFLECT notes per game to coach and actor, previous frame for the actor); no start-up part, FULL_COMMIT False [run 47573725969]",SubmissionStatus.PENDING,,
+submission.parquet,2026-12-05 21:53:21.623000,"v12gpu: kindasomethin 'GGA 0.388 Stateful Thinking Coach + Fast Actor' v2 (Apache-2.0, credited) + start-up part (ours, from v11gpu): weight precache first, 8 read streams when RAM >= 240 GB, start-up monitor; FULL_COMMIT on for the start-up log [run 47572559987]",SubmissionStatus.PENDING,,
+submission.parquet,2026-12-05 02:19:31.453000,"v11gpu: v10gpu-a (ozertuu 0.360+ v10 credited + coach ACT + reload reset + character probe + fast layer, ours) + start-up fix (ours): weight precache starts first, 8 read streams when RAM holds all weights, start-up monitor [run 47465881948]",SubmissionStatus.COMPLETE,0.323,
+
+output files:
+total 40
+drwxr-xr-x  5 runner runner 4096 Dec  5 21:54 .
+drwxrwxrwt 12 root   root   4096 Dec  5 21:54 ..
+drwxr-xr-x  2 runner runner 4096 Dec  5 21:54 __pycache__
+-rw-r--r--  1 runner runner   27 Dec  5 21:54 agent.py
+-rw-r--r--  1 runner runner 4803 Dec  5 21:54 gga-sub-gpu13.log
+drwxr-xr-x  3 runner runner 4096 Dec  5 21:54 o1
+-rw-r--r--  1 runner runner  245 Dec  5 21:54 scripted_agent.py
+drwxr-xr-x  3 runner runner 4096 Dec  5 21:54 solvers
+-rw-r--r--  1 runner runner  853 Dec  5 21:54 submission.parquet
+[{"stream_name":"stderr","time":4.641266969,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":4.641290309,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":4.641292179,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":4.641293249,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":4.952062031,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":4.952085011,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":4.952086781,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":4.952087891,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":6.117910484,"data":"rerun=False\n"}
+,{"stream_name":"stdout","time":6.117929734,"data":"wheelhouse=/kaggle/input/datasets/dfranzen/pennyroyal-v253\n"}
+,{"stream_name":"stdout","time":6.117931314,"data":"flash=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1\n"}
+,{"stream_name":"stdout","time":6.117932384,"data":"draft=/kaggle/input/models/dfranzen/albucino-qwen

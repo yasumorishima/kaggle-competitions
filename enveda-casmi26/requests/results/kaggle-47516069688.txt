@@ -1,0 +1,9 @@
+request: e3t522-1-run
+run: 47516069688  status: success  action: kernel  dir: enveda-casmi26/kernels/e3  submit: no
+kernel: yasunorim/casmi26-e3t522-1  version: 1
+memo: Commit run only (12-06 slot). new public base torrreeesss 'casmi26-0522-multice-fusion.' v5 (= mgoto51004 E014 Frontier 0.522 fork, other lineage: 0.511 dual-neural pipeline + ozertuu analog channel + VT + overlay + easonyanyan MultiCE V2 Stage-1 expansion + guarded ICE+GL top 40 + MultiCE/negative-mode B-suite) + our bundle inside its frozen pipeline (same frozen d1e757c2) + our trim-to-25 guard. Hypothesis: a second 0.522 lineage with a new model (MultiCE) keeps 0.522 with our bundle and is a separate candidate for the final two. Pair with e3k521-1 / e3k522-1 (base swap). Effect estimate vs k521: top-1 0 molecules (-1..+1), MRR 0.522 +-0.003.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3t522-1
+
+output files:

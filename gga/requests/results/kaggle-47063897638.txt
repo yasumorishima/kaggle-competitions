@@ -1,0 +1,9 @@
+request: v11gpu
+run: 47063897638  status: failure  action: kernel  dir: gga/kernels/gpu  submit: yes
+kernel: yasunorim/gga-sub-gpu  version: 
+memo: 仮説：サーバの立ち上がり（361〜388 秒と 673〜743 秒の 2 つの山）は、SGLang の load_weight が 185.4 GB の重みを /kaggle/input から読む速さだけで決まっている（遅い回は 1 本の読みが約 100 MB/s、3 本で約 300 MB/s）。部品（起動だけ・agent は v10gpu-a と同じ）：(1) 重みの先読みを最初に始める（約 45 秒早い）、(2) MemTotal が 240 GB 以上なら先読みを 8 本に増やす（重みが全部ページキャッシュに収まるので、読んだ分が SGLang の読みの前に捨てられない）。240 GB 未満なら 3 本のまま、(3) 30 秒ごとにメモリと読んだ量を出す。見込み：起動が 1.5〜2.5 倍速くなる（遅い回 743 秒→300〜500 秒）。打ち切り 780 秒の前に止まる恐れが減り、採点の再実行で最初の数ゲームをモデルなしで遊ぶことがなくなる。LB の点への効果は 0〜+0.01（遅れたゲームだけ）で、1 本では判定しない（1 本の SD 0.0164）。判定は起動の秒数で、合格は 5 回とも 500 秒以下（12-08 まで）。確認：--early なしで組み直すと v10gpu-a と同じバイト列、patch の当たり 16 か所、全 code cell の構文解析。
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel push error: Maximum batch GPU session count of 2 reached.
+
+output files:

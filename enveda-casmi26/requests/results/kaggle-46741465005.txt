@@ -1,0 +1,9 @@
+request: e3i512fwfc-1-run
+run: 46741465005  status: success  action: kernel  dir: enveda-casmi26/kernels/e3  submit: no
+kernel: yasunorim/casmi26-e3i512fwfc-1  version: 1
+memo: Commit run only (12-02 slot; submitted with version= after 00:00 UTC). e3i512fw-1 (ishankarnick 0.512 Parent-Spectrum Evidence v3 + own COCONUT + lfrag + NP flag + kozykappa forward-model isomer fusion v2) plus dennis6886's bounded shortlist reranker in formula_consensus mode placed BEFORE the isomer fusion, in the order of kozykappa's 'CASMI26 0516(e) Overlay then ICE+GL Isomer Fusion' (unchanged except the mode line and our fail-closed wrapper). One part differs from e3i512fw-1. The overlay scores mass (5 ppm), top-10 formula consensus and documentation (PubMed, LOTUS, PubChemLite); a rank 2-4 challenger may take rank 1. Effect estimate vs e3i512fw-1: +0.002 (+0.25 molecules; range -0.008 to +0.008, a rank-1-changing rule, a type whose mean on the board has been negative; dennis6886's holdout +0.011 MRR on replayed lists; lucifer19's 250-molecule panel 0 wins 0 losses). Hypothesis: LB >= 0.513 (bronze is decided by ties at 0.512).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3i512fwfc-1
+
+output files:

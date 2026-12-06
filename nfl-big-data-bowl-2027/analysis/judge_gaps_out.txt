@@ -1,0 +1,30 @@
+A. Forward check of Result 1 (fit 2023-24, score 2025)
+  train plays 35950, ICC 0.067; position effects DE 0.980, DT 1.076, NT 1.162, OLB 0.946
+  players: train 65 (2023-24), test 41 (2025)
+  PRIMARY  rho(hoop-only prediction, 2025 get-off) = +0.380  90% [+0.126, +0.592]  n=41
+  pass rule (rho >= 0.20 and interval > 0): PASS
+  shuffled-target fits: mean +0.042
+  secondary  R2 on 2025: base9 -0.073, hoop alone +0.070, base9+hoop -0.004
+  secondary  R2 gain of hoop over base9 on 2025 = +0.069  90% [+0.018, +0.139]
+  secondary  rho base9 +0.247, base9+hoop +0.329, gain +0.082  90% [-0.050, +0.207]
+  context: raw rho(hoop, 2025 target) = +0.380
+
+B. Does get-off win the snap? (DL pass-rush snaps with a recorded get-off)
+  snaps 32,821, players 113, pressure rate 0.105; get-off SD within player 0.246 s, between players 0.111 s
+  PRIMARY  within-player get-off (per SD 0.246 s): beta -0.259 95% [-0.303, -0.215], OR 0.77, p=1.4e-30
+  pass rule (interval below 0): PASS
+  between players (per SD 0.111 s of mean get-off): beta -0.233 95% [-0.335, -0.131], OR 0.79, p=8e-06
+  plain terms, 0.1 s quicker on a snap: pressure 0.105 -> 0.115 (within); 0.1 s quicker on average: 0.105 -> 0.126 (between)
+       ≥0.15 s quicker: snaps  9090, pressure 0.131
+     0.05-0.15 quicker: snaps  7037, pressure 0.112
+          within ±0.05: snaps  5878, pressure 0.102
+      0.05-0.15 slower: snaps  3941, pressure 0.092
+        ≥0.15 s slower: snaps  6875, pressure 0.073
+  chain: 1 SD faster hoop -> 0.021 s quicker mean get-off -> pressure 0.105 -> 0.109 (+4.0%) per rush
+  direct hoop -> pressure (position + base9), per SD faster hoop: beta +0.120 95% [+0.050, +0.190], OR 1.13, p=0.0008, players 104, snaps 30,310
+  direct hoop -> pressure (position + base9 + situation), per SD faster hoop: beta +0.106 95% [+0.037, +0.175], OR 1.11, p=0.0028, players 104, snaps 30,310
+  same with mean get-off added: hoop beta +0.102 95% [+0.026, +0.179]; mean get-off beta -0.144
+  direct effect, player bootstrap (300): share > 0 100%, 95% [+0.039, +0.217]
+    class 2023: players 30, beta +0.266 95% [+0.103, +0.429] (position only)
+    class 2024: players 34, beta +0.155 95% [-0.035, +0.345] (position only)
+    class 2025: players 40, beta +0.080 95% [+0.001, +0.160] (position only)
