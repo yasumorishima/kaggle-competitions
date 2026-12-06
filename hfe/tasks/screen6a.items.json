@@ -1,0 +1,50 @@
+{
+ "k1": {
+  "prompt": "How many coins are on the table? Answer briefly with a number.",
+  "gold": "13"
+ },
+ "k2": {
+  "prompt": "How many coins are on the table? Answer briefly with a number.",
+  "gold": "15"
+ },
+ "k0": {
+  "prompt": "How many coins are on the table? Answer briefly with a number.",
+  "gold": "13"
+ },
+ "p1": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "14"
+ },
+ "p2": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "16"
+ },
+ "p0": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "6"
+ },
+ "n1": {
+  "prompt": "How many pencils are there? Answer briefly with a number.",
+  "gold": "11"
+ },
+ "n2": {
+  "prompt": "How many pencils are there? Answer briefly with a number.",
+  "gold": "13"
+ },
+ "n0": {
+  "prompt": "How many pencils are there? Answer briefly with a number.",
+  "gold": "11"
+ },
+ "s1": {
+  "prompt": "How many bottles are on the shelf? Answer briefly with a number.",
+  "gold": "13"
+ },
+ "s2": {
+  "prompt": "How many bottles are on the shelf? Answer briefly with a number.",
+  "gold": "16"
+ },
+ "s0": {
+  "prompt": "How many bottles are on the shelf? Answer briefly with a number.",
+  "gold": "13"
+ }
+}
