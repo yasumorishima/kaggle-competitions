@@ -1,12 +1,13 @@
 {
-  "id": "yasunorim/casmi26-e3k521an2stdnci-1",
-  "title": "casmi26 e3k521an2stdnci-1",
+  "id": "yasunorim/casmi26-e3k521an2stmcey-1",
+  "title": "casmi26 e3k521an2stmcey-1",
   "code_file": "main.ipynb",
   "language": "python",
   "kernel_type": "notebook",
   "is_private": "true",
-  "enable_gpu": "false",
+  "enable_gpu": "true",
   "enable_tpu": "false",
+  "machine_shape": "NvidiaTeslaT4",
   "enable_internet": "false",
   "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
   "dataset_sources": [
@@ -28,14 +29,15 @@
     "ishankarnick/casmi26-vtlp",
     "ishankarnick/casmi26-vtpid",
     "sanpier/casmi-spectrum-model-v1",
-    "dmitriigluzdov/casmi26-fold-safe-fpnet",
-    "aideesis/casmi26-dn-model-v1"
+    "dmitriigluzdov/casmi26-fold-safe-fpnet"
   ],
   "competition_sources": [
     "enveda-CASMI26-molecule-id-mass-spectra"
   ],
   "kernel_sources": [
-    "popwenman/casmi26-scorer-train-v80"
+    "popwenman/casmi26-scorer-train-v80",
+    "easonyanyan/casmi26-v50-multice-rank1-rescue",
+    "yulongpeng1/casmi26-train-multice"
   ],
   "model_sources": []
 }
