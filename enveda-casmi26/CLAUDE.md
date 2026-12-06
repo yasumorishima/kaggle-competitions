@@ -1238,3 +1238,4 @@ Kaggle `enveda-CASMI26-molecule-id-mass-spectra`（Featured・$50k・**締切 20
   - e3k521an2stspdn-1：sp＋de novo。対 sp。+0.1〜1。
   - e3k521an2stspdnmce-1：上＋MultiCE。対 spdn。0〜+2（notebook が 1,007,019 バイトで上限に近い）。
   - どれも雑音の幅（残差 SD 0.3 分子）を大きくは超えない見込みです。de novo は Kaggle の外で一度も走らせていないので、提出の前に commit のログで `DN_SKIPPED` と挿入の数を読み、飛ばされた版は出しません（対と同じ中身になるため）。最終 2 本は、STRAT の系統と k522＋MultiCE の系統から 1 本ずつ選びます（#1）。
+- 12-06 08:2x：**TPU に de novo モデルの検証 kernel を入れました**（`kernels/dnv/`・`yasunorim/casmi26-dnv-tpu`・提出なし・08:2x は順番待ち）。正解つきの 400 分子（e3v-tpu400 の検証台）で、有効な SMILES の率・組成式の一致・完全一致・「当方の上位 25 に無い正解」の数・挿入の規則での MRR の差（弱い群とそれ以外）を `dnv_result.json` に出します。重みが `weights_only=True` で読めなければ `DN_SKIPPED` で終わり、その場合 12-07 の DN 入りの 3 版は列から外します。試走なしの初回です。見張りの script 2 本は 08:05 ごろ止まっていたので 08:17 に起動し直しました（二重 push なし）。
