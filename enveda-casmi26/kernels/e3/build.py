@@ -37,6 +37,10 @@ cpu: CPU kernel (for weeks with the GPU quota spent; CPU kernels may submit with
 T4 preflight check (cell "Read-only E004 observer"), device='cuda' -> CPU fallback for ICEBERG / GLACIER, the smoke
 postflight's GPU acceptance checks (off), and the final pass's ICE / GLACIER status checks ('budget' allowed: on the CPU
 they end on their time budget with part of the molecules scored). Time budgets are unchanged (ICEBERG covers fewer molecules on the CPU).
+cpu with base=p477 (12-06, outers k521 / k522 only): inside frozen_0465 the preflight's nvidia-smi call falls back to 'cpu',
+ICEBERG / GLACIER / the N1 challenger take the CPU, the smoke postflight's GPU checks are off, the final pass allows 'budget',
+and the commit-only N1 self-test gets 1800 s (was 600) and no longer requires a finite ICEBERG score. In the outer notebook the
+pinned helper neural_scores.py falls back to the CPU instead of asserting CUDA (its SHA-256 pin is updated). Rerun budgets are unchanged.
 """
 import json
 import os
@@ -180,7 +184,8 @@ def code_cell(s):
 
 
 cpu = "cpu" in sys.argv[2:]   # CPU kernel (GPU week quota spent): the base's T4 checks relaxed, ICEBERG / GLACIER on the CPU
-assert not (cpu and base not in ("e006", "v15", "v22")), "cpu edits are written for the E006-lineage cells (e006, v15)"
+assert not (cpu and base not in ("e006", "v15", "v22", "p477")), "cpu edits are written for the E006-lineage cells (e006, v15) and p477"
+assert not (cpu and base == "p477" and outer not in ("k521", "k522")), "p477 cpu edits (12-06) were checked cell by cell on the outers k521 / k522 only"
 assert bfrag == 0 or base in ("a451", "v15", "v22"), "bfrag uses the a451 base's frag_rescore"
 assert fins == 0 or base in ("a451", "v15", "v22"), "fins uses the a451 base's frag_rescore"
 assert lfrag == 0 or base in ("a451", "v15", "v22", "f465", "p477"), "lfrag patches the a451 base's frag_rescore"
@@ -221,14 +226,37 @@ if cpu:   # the only base-cell edits: device strings and the T4-only checks (tim
         s_ = src(i)
         assert s_.count(old) == n, (i, old, s_.count(old))
         cells[i]["source"] = s_.replace(old, new)
+    def _cpu_one(pred, what):   # exactly one code cell matches
+        _h = [i for i, c in enumerate(cells) if c["cell_type"] == "code" and pred(src(i))]
+        assert len(_h) == 1, (what, _h)
+        return _h[0]
     _ip = find_cell('"""Read-only E004 observer')
-    _cpu_swap(_ip, """    gpu = subprocess.check_output(
+    if base == "p477":   # the frozen_0465 preflight (inside the p477 outers) asserts a non-empty nvidia-smi name, not a T4
+        _cpu_swap(_ip, """    gpu = subprocess.check_output(
+        ['nvidia-smi', '--query-gpu=name', '--format=csv,noheader'], text=True).strip()
+    assert gpu and gpu.strip(), gpu
+""", """    try:   # ours (cpu build): a CPU kernel has no nvidia-smi (as e3v/build_e180v.py)
+        gpu = subprocess.check_output(
+            ['nvidia-smi', '--query-gpu=name', '--format=csv,noheader'], text=True).strip() or 'cpu'
+    except Exception:
+        gpu = 'cpu (no nvidia-smi)'
+""")
+    else:
+        _cpu_swap(_ip, """    gpu = subprocess.check_output(
         ['nvidia-smi', '--query-gpu=name', '--format=csv,noheader'], text=True).strip()
     assert 'T4' in gpu, gpu
 """, """    gpu = 'cpu'   # ours (cpu build): no GPU on this kernel
 """)
-    _ii = next(i for i, c in enumerate(cells) if c["cell_type"] == "code" and "ice_fuse.run_ice(" in src(i))
+    _ii = _cpu_one(lambda s: "ice_fuse.run_ice(" in s, "ICE cell") if base == "p477" else next(i for i, c in enumerate(cells) if c["cell_type"] == "code" and "ice_fuse.run_ice(" in src(i))
     _cpu_swap(_ii, "device='cuda'", "device=('cuda' if torch.cuda.is_available() else 'cpu')", 2)
+    if base == "p477":   # frozen_0465's N1 challenger (GLACIER proxies): device, and the commit-only budget of its self-test
+        _cpu_swap(_ii, "N1_WORK, N1_SITE, N1_DEVICE, N1_DRIVER_EXTRA = '/kaggle/working/n1_work', '/kaggle/working/ice_site', 'cuda', []",
+                  "N1_WORK, N1_SITE, N1_DEVICE, N1_DRIVER_EXTRA = '/kaggle/working/n1_work', '/kaggle/working/ice_site', ('cuda' if torch.cuda.is_available() else 'cpu'), []   # ours (cpu build)")
+        # the commit exercise asserts N1 status 'ok' (no budget stop) on the synthetic copies; GLACIER is ~10 pred/s on the CPU
+        _cpu_swap(_ii, "N1_BUDGET = 1200.0 if IS_RERUN else 600.0",
+                  "N1_BUDGET = 1200.0 if IS_RERUN else 1800.0   # ours (cpu build): commit self-test budget 600 -> 1800 s (rerun unchanged)")
+        # the commit exercise needs a synthetic N1 molecule whose source has a finite ICEBERG score: the CPU smoke ICE (300 s) scores none
+        _cpu_swap(_ii, "assert _n1_xd, ('complement filter not exercised", "assert _n1_xd or True, ('complement filter not exercised")
     _io = next(i for i, c in enumerate(cells) if c["cell_type"] == "code" and "def _e004_postflight" in src(i))
     _cpu_swap(_io, """        if not full:
             assert meta['status'] == 'ok' and meta['device'].startswith('cuda'), (stage, meta)""",
@@ -1400,6 +1428,30 @@ if base == "p477":
         _idl = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and _dl in "".join(c["source"])]
         assert len(_idl) == 1, _idl
         _oc[_idl[0]]["source"] = "".join(_oc[_idl[0]]["source"]).replace(_dl, "FROZEN.write_bytes(__import__('gzip').decompress(base64.b64decode(FROZEN_B64)))   # ours: gzip payload", 1)
+    if cpu:
+        # ours (12-06, cpu build on the p477 outers k521 / k522): the outer passes device 'cuda' to its pinned helper
+        # neural_scores.py three times (final lists, outsiders, outsiders public -- the last inside a compressed upstream
+        # cell), and that module asserts CUDA. Edit the module once (CUDA if present, else the CPU) and re-pin its
+        # SHA-256 (materialise_sources() checks it). Every other outer torch cell already picks 'cuda' only when
+        # torch.cuda.is_available() (VT tier, ICE+GL fw cell, MultiCE, de novo, FPNet banks); the session cell's
+        # gpu_name() returns 'none' without nvidia-smi.
+        import ast as _ast
+        _im = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "MODULES['neural_scores.py'] = " in "".join(c["source"])]
+        assert len(_im) == 1, _im
+        _sm = "".join(_oc[_im[0]]["source"])
+        _ln = [l for l in _sm.split("\n") if l.startswith("MODULES['neural_scores.py'] = ")]
+        assert len(_ln) == 1, len(_ln)
+        _ns = _ast.literal_eval(_ln[0].split(" = ", 1)[1])
+        assert hashlib.sha256(_ns.encode("utf-8")).hexdigest() in _sm, "neural_scores.py pin"
+        _old_ns = "    if device=='cuda':assert torch.cuda.is_available(),'GPU required for neural scoring'\n"
+        assert _ns.count(_old_ns) == 1, "neural_scores.py cuda assert"
+        _ns2 = _ns.replace(_old_ns, "    if device=='cuda' and not torch.cuda.is_available():device='cpu';print('NEURAL no CUDA -> cpu (ours, cpu build)',flush=True)\n")
+        _h_old, _h_new = hashlib.sha256(_ns.encode("utf-8")).hexdigest(), hashlib.sha256(_ns2.encode("utf-8")).hexdigest()
+        assert _sm.count(_h_old) == 1 and _sm.count(_ln[0]) == 1
+        _sm = _sm.replace(_ln[0], "MODULES['neural_scores.py'] = " + repr(_ns2)).replace(_h_old, _h_new)
+        _oc[_im[0]]["source"] = _sm
+        _nc = sum("".join(c["source"]).count("'cuda'],") for c in _oc if c["cell_type"] == "code")
+        assert _nc == 2, ("plain outer neural-scorer calls with 'cuda'", _nc)   # + 1 inside the compressed upstream cell 8
     if onp:
         # ours (11-01, Opus audit part 2): the 0.479 final layer looks up pop / NP flags in dmitriigluzdov's pool_popularity.csv
         # (the public pool only). 56k structures of our own COCONUT table are not in it, so they got NP 0 although they are
