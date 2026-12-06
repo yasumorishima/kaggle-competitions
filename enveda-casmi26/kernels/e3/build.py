@@ -138,6 +138,7 @@ acr = _arg("acr", 0, int)   # 12-04: torrreeesss's Analog Candidate Rescue (CASM
 sdr = _arg("sdr", 0, int)   # 12-04: SDR scorer-disagreement reranking (adityaraj0612's exp4xx 0521 series, e.g. casmi26-exp420-0521-an2-dualfp-sdr v1, pub_sdr.py, unchanged: ranks 2-25 only, max shift 3) after the fw cell; outer k520 / k521
 dualfp = _arg("dualfp", 0, int)   # 12-04: dualfp attention rescoring inside the ICE+GL cell (coder057 casmi26-exp420-0521-an2-dualfp-sdr v1 cell 37, pub_dualfp.py, unchanged); outer k520 / k521. Local 400-molecule pair (e3v-cpu400l): ranks 2-25 in practice, MRR +0.0062 [+0.0032, +0.0096]
 strat = _arg("strat", 0, int)   # 12-05: STRAT (omerfarukmerey "CASMI26 LB 0.524 | Rerank only where it helps" v2 cells 37 / 38 / 42 / 44, pub_strat_snap.py / pub_strat_overlay.py / pub_strat_weak.py / pub_strat.py, unchanged): weak molecules (no library match >= 0.825, external library left rank 1 alone, positive mode only) get their list from before the overlay (overlay, AN2 and ICE+GL undone there); outer k521 / k522
+mcey = _arg("mcey", 0, int)   # 12-06 (ours): with mce=1, also attach yulongpeng1/casmi26-train-multice (a public retraining of multice_v2.pt), so the B-suite cell runs instead of falling back
 mce = _arg("mce", 0, int)   # 12-05: MultiCE V2 parts of torrreeesss "casmi26-0522-multice-fusion." v5 (cells 34 / 36, pub_mce_expand.py / pub_mce_bsuite.py, unchanged; easonyanyan's casmi26-v50-multice-rank1-rescue kernel output): Stage-1 expansion from the MultiCE natural-product index before the ICE+GL cell, B-suite (MultiCE + negative-mode forward model rerank of ranks 2-40, guarded leader change, k14 dedup, cut to 25) after it; outer k522
 sp524 = _arg("sp524", 0, int)   # 12-07: Spectral Parallax's last cell (romantamrazov "CASMI 2026 | Spectral Parallax" v31 = ozertuu "0.524+ CASMI26 Dual-Neural & Physical Isomer" v226, cell 41, pub_sp524.py, unchanged + our fail-closed wrapper on its call): weak-group molecules only, an analog / VT challenger verified by ICEBERG + GLACIER against same-formula references goes to ranks 2-5 (rank 1 locked), after STRAT; outer k521 with an2 + strat
 dn = _arg("dn", 0, int)   # 12-07, ours (ours_dn.py): aideesis "casmi26 522 dn insert" v2's de novo candidate insertion (dataset aideesis/casmi26-dn-model-v1) for the weak group only, 5 ppm, checkpoint read with weights_only=True only (else DN_SKIPPED), rank 1 kept; last ranking step; outer k521 (after STRAT / SP524) or k522 (with the weak-group helper cell)
@@ -2077,6 +2078,8 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
                       "2-40, a guarded leader change, InChIKey-14 dedup, cut to 25) after it, as published in [casmi26-0522-multice-fusion.]"
                       "(https://www.kaggle.com/code/torrreeesss/casmi26-0522-multice-fusion) by torrreeesss, version 5, unchanged "
                       "(models: [CASMI26 V50 MultiCE Rank1 Rescue](https://www.kaggle.com/code/easonyanyan/casmi26-v50-multice-rank1-rescue) by easonyanyan). " if mce else "")
+                   + ("Ours (12-06): the MultiCE checkpoint `multice_v2.pt` is not in that kernel's output, so the public cells fall back; this version attaches the public retraining "
+                      "[casmi26-train-multice](https://www.kaggle.com/code/yulongpeng1/casmi26-train-multice) by yulongpeng1 so that the B-suite rescoring actually runs (the Stage-1 expansion still falls back: no NP index). " if mce and mcey else "")
                    + ("Ours: a last check cuts any list longer than 25 (only if the B-suite fell back). " if (mce or outer == "t522") and not strat else "")
                    + ("Ours: a check cuts any list longer than 25 (only if the B-suite fell back), placed before STRAT so that STRAT's own format check holds. " if mce and strat else "")
                    + ("Public cell after STRAT (12-07): the Spectral Parallax step (weak-group molecules only: a challenger proposed by the analog "
@@ -2161,6 +2164,8 @@ if base == "p477":   # busyaprime's inputs and image, + our own COCONUT table
                 meta["dataset_sources"] += ["sanpier/casmi-spectrum-model-v1", "dmitriigluzdov/casmi26-fold-safe-fpnet"]
             if mce:   # torrreeesss v5's MultiCE models (kernel output)
                 meta["kernel_sources"] = meta["kernel_sources"] + ["easonyanyan/casmi26-v50-multice-rank1-rescue"]
+            if mcey:   # 12-06: that kernel's output holds no multice_v2.pt (never published; the public cells fall back). yulongpeng1's public retraining does
+                meta["kernel_sources"] = meta["kernel_sources"] + ["yulongpeng1/casmi26-train-multice"]
             if dn:   # 12-07: aideesis's de novo model and helpers (dnv1_best.pt, bpe.json, model_defs.py, merge_lib.py)
                 meta["dataset_sources"] += ["aideesis/casmi26-dn-model-v1"]
             if outer == "t522":   # torrreeesss v5 also lists ozertuu's analog channel and easonyanyan's MultiCE V2 kernel output (multice_v2.pt, neg_fwd_v2.pt, np index)
