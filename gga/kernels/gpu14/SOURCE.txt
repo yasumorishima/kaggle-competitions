@@ -1,0 +1,23 @@
+gga/kernels/gpu14 (v14gpu)
+
+Base: "GGA 0.399 | Thinking Coach, Fast Actor, Turn Mode" by Pratham Jain (kindasomethin)
+  https://www.kaggle.com/code/kindasomethin/gga-0-399-thinking-coach-fast-actor-turn-mode
+  version 2 (last run 2026-12-03 UTC), public LB 0.399 (author's run)
+  License: Apache-2.0 (Kaggle public notebook). Saved unchanged (outputs stripped) with a credit cell in base_399.ipynb.
+  It is the 0.388 notebook used in gpu12 plus one part (Turn Mode: the coach answers MODE live|turns; in turns mode only
+  the coach's mouse move plays, then the agent waits for a settled screen). Its own credits: nihilisticneuralnet (QwenFN
+  agent), lightningv08 (background coach), ozertuu (v10 stack, SGLang cache), kozykappa (0.360 stack), Elias T.-H. Shieh
+  (probe list), Tong Hui Kang (sample-game solvers), dfranzen (model and serving stack), Daniel Franzen's ARC-AGI-3
+  write-up. Inputs and docker image digest: the same as gpu12 (checked against the notebook's metadata).
+
+Ours (lines marked [ours]; one bundled version):
+  S. start-up part of v12gpu, read unchanged from ../gpu12/patch12.py (weight precache first, 8 streams when RAM >= 240 GB,
+     start-up monitor; FULL_COMMIT = True so the commit log shows the start-up time).
+  A. turns auto-release, switch TURNS_AUTO_RELEASE: 3 grid points in a row of self-motion (mean |diff| >= TURN_LIVE_EPS,
+     no input, move settled) end turns mode at once; turns stays off for 60 s in that game and the coach is told.
+  B. clear the field before typing, switch CLEAR_FIELD_BEFORE_TYPE: a click followed by `type` sends Control+a, Backspace
+     first. Idea from Alex Chilton's decipherism notes (a prefilled "ABC" kept every typed word from scoring):
+     https://www.kaggle.com/code/alexchilton/gga-0-369-failure-notes-two-frames-measured
+  Both switches are module-level constants in the `class QwenAgent:` cell; False gives the base's behaviour.
+
+Rebuild: sh build.sh rebuild   (python3 -I patch14.py --measure base_399.ipynb main.ipynb)
