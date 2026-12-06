@@ -48,7 +48,7 @@ def main():
     for m in pool:
         s = Span(); ys = []
         for j, f in enumerate(Fv):
-            rr, c = S.red(m & f, 0, True)
+            rr, c = S.fred(m & f, 0, True)
             # eliminate the residual among this u's products, carrying the P-coordinate tag
             rr2, c2 = s.red(rr, c, True)
             if rr2: s.piv[rr2.bit_length() - 1] = (rr2, c2)
