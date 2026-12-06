@@ -139,6 +139,8 @@ sdr = _arg("sdr", 0, int)   # 12-04: SDR scorer-disagreement reranking (adityara
 dualfp = _arg("dualfp", 0, int)   # 12-04: dualfp attention rescoring inside the ICE+GL cell (coder057 casmi26-exp420-0521-an2-dualfp-sdr v1 cell 37, pub_dualfp.py, unchanged); outer k520 / k521. Local 400-molecule pair (e3v-cpu400l): ranks 2-25 in practice, MRR +0.0062 [+0.0032, +0.0096]
 strat = _arg("strat", 0, int)   # 12-05: STRAT (omerfarukmerey "CASMI26 LB 0.524 | Rerank only where it helps" v2 cells 37 / 38 / 42 / 44, pub_strat_snap.py / pub_strat_overlay.py / pub_strat_weak.py / pub_strat.py, unchanged): weak molecules (no library match >= 0.825, external library left rank 1 alone, positive mode only) get their list from before the overlay (overlay, AN2 and ICE+GL undone there); outer k521 / k522
 mce = _arg("mce", 0, int)   # 12-05: MultiCE V2 parts of torrreeesss "casmi26-0522-multice-fusion." v5 (cells 34 / 36, pub_mce_expand.py / pub_mce_bsuite.py, unchanged; easonyanyan's casmi26-v50-multice-rank1-rescue kernel output): Stage-1 expansion from the MultiCE natural-product index before the ICE+GL cell, B-suite (MultiCE + negative-mode forward model rerank of ranks 2-40, guarded leader change, k14 dedup, cut to 25) after it; outer k522
+sp524 = _arg("sp524", 0, int)   # 12-07: Spectral Parallax's last cell (romantamrazov "CASMI 2026 | Spectral Parallax" v31 = ozertuu "0.524+ CASMI26 Dual-Neural & Physical Isomer" v226, cell 41, pub_sp524.py, unchanged + our fail-closed wrapper on its call): weak-group molecules only, an analog / VT challenger verified by ICEBERG + GLACIER against same-formula references goes to ranks 2-5 (rank 1 locked), after STRAT; outer k521 with an2 + strat
+dn = _arg("dn", 0, int)   # 12-07, ours (ours_dn.py): aideesis "casmi26 522 dn insert" v2's de novo candidate insertion (dataset aideesis/casmi26-dn-model-v1) for the weak group only, 5 ppm, checkpoint read with weights_only=True only (else DN_SKIPPED), rank 1 kept; last ranking step; outer k521 (after STRAT / SP524) or k522 (with the weak-group helper cell)
 nbr = _arg("nbr", 0, int)   # 12-01: mathleteutd's linked-neighbour analogue cell (CASMI26 | Dual-neural stack + linked-neighbour analogues v4, pub_neighbour.py, unchanged) before our cleanup cell; rank 3 only
 cg = _arg("cg", 0, int)   # 11-30: kozykappa's CONGENER cell (via jtheyogi "Apex Sovereign Congener 0522" v1, pub_congener.py, unchanged) before our cleanup cell; ranks 2-3 only
 outer = _arg("outer", "p477", str)   # ours (11-01), base p477 only: the outer notebook around the frozen pipeline
@@ -1872,14 +1874,35 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
         _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "pub_strat_weak.py"), encoding="utf-8").read()))
         _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "pub_strat.py"), encoding="utf-8").read()))
     if mce:   # 12-05: torrreeesss v5's MultiCE cells around k522's ICE+GL cell, public code unchanged
-        assert outer == "k522" and not strat and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
+        # 12-07: also on k521 + STRAT (MultiCE cells around the ICE+GL cell, i.e. before STRAT, which then gives the weak group its pre-overlay list)
+        assert ((outer == "k522" and not strat) or (outer == "k521" and strat)) and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
         _ifw = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== Forward MS/MS Isomer Fusion v2 (guarded)")]
         assert len(_ifw) == 1, _ifw
         _oc.insert(_ifw[0] + 1, code_cell(open(os.path.join(HERE, "pub_mce_bsuite.py"), encoding="utf-8").read()))
         _oc.insert(_ifw[0], code_cell(open(os.path.join(HERE, "pub_mce_expand.py"), encoding="utf-8").read()))
     if mce or outer == "t522":   # ours: the expansion leaves lists longer than 25 if the B-suite falls back; cut those rows only
         assert "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"])
-        _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "ours_trim25.py"), encoding="utf-8").read()))
+        _itr = len(_oc) - 1
+        if strat:   # 12-07: STRAT asserts lists <= 25 (its error would drop STRAT in the rerun), so the trim goes right before the weak-group helper
+            _iwk = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== Ours: the weak group (helper)")]
+            assert len(_iwk) == 1, _iwk
+            _itr = _iwk[0]
+        _oc.insert(_itr, code_cell(open(os.path.join(HERE, "ours_trim25.py"), encoding="utf-8").read()))
+    if sp524:   # 12-07: Spectral Parallax's last cell after STRAT (reads _weak_group, the fw cell's ICE / GL interfaces, analog_cands.json, vt_lists.json)
+        assert outer == "k521" and an2 and strat and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
+        _sps = open(os.path.join(HERE, "pub_sp524.py"), encoding="utf-8").read()
+        assert __import__("hashlib").sha256(_sps.encode("utf-8")).hexdigest() == "7e87701f99561fb1e9479b682d3a7b9a027a5c8472fcfbff24d045b62cc5b6a1", "not Spectral Parallax v31 cell 41"
+        _spl = "_sp524_run(ROOT, COMP)\n"
+        assert _sps.endswith("\n\n" + _spl)
+        _sps = _sps[:-len(_spl)] + ("try:   # ours: fail closed (its format asserts run before its own try; any error keeps submission.csv in the scoring rerun)\n"
+                                    "    _sp524_run(ROOT, COMP)\nexcept Exception as _sp_e:\n    if not globals().get('IS_RERUN'):\n        raise\n"
+                                    "    print('SP524 FAILED -> submission as is', repr(_sp_e), flush=True)\n")
+        _oc.insert(len(_oc) - 1, code_cell(_sps))
+    if dn:   # 12-07, ours: de novo insertion for the weak group, the last ranking step
+        assert outer in ("k521", "k522") and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
+        if not strat:   # the weak-group definition (omerfarukmerey's helper, unchanged); defines a function only
+            _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "pub_strat_weak.py"), encoding="utf-8").read()))
+        _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "ours_dn.py"), encoding="utf-8").read()))
     _oc.insert(0, {"cell_type": "markdown", "metadata": {}, "source":
                    f"# casmi26 {name} (yasunorim)\n\nBase: " + (
                    "[LB 0.477 - Two 0.472 Fixes, Merged the Right Way]"
@@ -2054,7 +2077,18 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
                       "2-40, a guarded leader change, InChIKey-14 dedup, cut to 25) after it, as published in [casmi26-0522-multice-fusion.]"
                       "(https://www.kaggle.com/code/torrreeesss/casmi26-0522-multice-fusion) by torrreeesss, version 5, unchanged "
                       "(models: [CASMI26 V50 MultiCE Rank1 Rescue](https://www.kaggle.com/code/easonyanyan/casmi26-v50-multice-rank1-rescue) by easonyanyan). " if mce else "")
-                   + ("Ours: a last check cuts any list longer than 25 (only if the B-suite fell back). " if mce or outer == "t522" else "") + "\n"})
+                   + ("Ours: a last check cuts any list longer than 25 (only if the B-suite fell back). " if (mce or outer == "t522") and not strat else "")
+                   + ("Ours: a check cuts any list longer than 25 (only if the B-suite fell back), placed before STRAT so that STRAT's own format check holds. " if mce and strat else "")
+                   + ("Public cell after STRAT (12-07): the Spectral Parallax step (weak-group molecules only: a challenger proposed by the analog "
+                      "channel and the virtual tier, verified by ICEBERG + GLACIER against same-formula references, goes to ranks 2-5; rank 1 never "
+                      "changes), as published in [CASMI 2026 | Spectral Parallax](https://www.kaggle.com/code/romantamrazov/casmi-2026-spectral-parallax) "
+                      "by romantamrazov, version 31 (the same cell in [0.524+ CASMI26 Dual-Neural & Physical Isomer](https://www.kaggle.com/code/ozertuu/0-524-casmi26-dual-neural-physical-isomer) "
+                      "by ozertuu, version 226), unchanged apart from our fail-closed wrapper on its call. " if sp524 else "")
+                   + ("Ours, last ranking step (12-07): de novo candidate insertion built on [casmi26 522 dn insert](https://www.kaggle.com/code/aideesis/casmi26-522-dn-insert) "
+                      "by aideesis, version 2, with its model and helpers (dataset [casmi26 dn model v1](https://www.kaggle.com/datasets/aideesis/casmi26-dn-model-v1) by aideesis). "
+                      "Our changes: weak-group molecules only (and only their spectra decoded), formula check at 5 ppm, the checkpoint read with "
+                      "weights_only=True only (otherwise the part is skipped), a time budget, a fixed sampling seed, rank 1 never changes. "
+                      + ("The weak-group definition is omerfarukmerey's helper cell from the 0.524 notebook, unchanged. " if not strat else "") if dn else "") + "\n"})
     for c in _oc:
         if c["cell_type"] == "code":
             c["outputs"], c["execution_count"] = [], None
@@ -2127,6 +2161,8 @@ if base == "p477":   # busyaprime's inputs and image, + our own COCONUT table
                 meta["dataset_sources"] += ["sanpier/casmi-spectrum-model-v1", "dmitriigluzdov/casmi26-fold-safe-fpnet"]
             if mce:   # torrreeesss v5's MultiCE models (kernel output)
                 meta["kernel_sources"] = meta["kernel_sources"] + ["easonyanyan/casmi26-v50-multice-rank1-rescue"]
+            if dn:   # 12-07: aideesis's de novo model and helpers (dnv1_best.pt, bpe.json, model_defs.py, merge_lib.py)
+                meta["dataset_sources"] += ["aideesis/casmi26-dn-model-v1"]
             if outer == "t522":   # torrreeesss v5 also lists ozertuu's analog channel and easonyanyan's MultiCE V2 kernel output (multice_v2.pt, neg_fwd_v2.pt, np index)
                 meta["dataset_sources"] += ["ozertuu/casmi26-analog-channel"]
                 meta["kernel_sources"] = meta["kernel_sources"] + ["easonyanyan/casmi26-v50-multice-rank1-rescue"]
@@ -2145,4 +2181,4 @@ if icew:
     meta["dataset_sources"].append(icew)
 json.dump(meta, open(os.path.join(HERE, "kernel-metadata.json"), "w"), indent=2)
 print("wrote main.ipynb", meta["id"], "denovo", denovo, "dns", dns, "dnmin", dnmin, "dnforms", dnforms, "dnlib", dnlib,
-      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "nlc", nlc, "fw", fw, "cc", cc, "fc", fc, "agree", agree, "agw", agw, "ps", ps, "an2", an2, "acr", acr, "sdr", sdr, "dualfp", dualfp, "strat", strat, "mce", mce, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
+      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "nlc", nlc, "fw", fw, "cc", cc, "fc", fc, "agree", agree, "agw", agw, "ps", ps, "an2", an2, "acr", acr, "sdr", sdr, "dualfp", dualfp, "strat", strat, "mce", mce, "sp524", sp524, "dn", dn, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
