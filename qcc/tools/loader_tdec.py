@@ -222,15 +222,16 @@ def search(path, base, k, m0, target_waste, seconds, seed, outp, beam=4, ncand=3
             H = V.copy(); [H.add(e) for e in elems(ps)]; w = H.dim() - V.dim(); room = target_waste - w
             if room <= 0: continue
             K = kernels_single(H); qs = [q for q in K if K[q]]
+            top = sorted(qs, key=lambda q: -len(K[q]))[:12]   # "super-vectors": low vectors with the largest kernels
             for _ in range(ncand):
                 if time.time() - t0 > seconds: break
-                if room >= 2 and rng.random() < .35:      # waste-2 planted product sharing a low vector with an earlier one
-                    a = rng.choice([p[1] for p in ps] + [p[2] for p in ps] + list(range(1, 128)))
-                    b = rng.randrange(1, 128)
+                pick = lambda: rng.choice(top) if rng.random() < .7 else rng.randrange(1, 128)
+                if room >= 2 and rng.random() < .35:      # waste-2 planted product on super-vectors
+                    a = pick(); b = pick()
                     if b == a: continue
                     z = rng.getrandbits(NO)
                 else:                                      # waste-1: z(x)a already in H
-                    a = rng.choice(qs); z = rand_in(K[a], rng); b = rng.randrange(1, 128)
+                    a = rng.choice(top) if rng.random() < .7 else rng.choice(qs); z = rand_in(K[a], rng); b = pick()
                     if b == a: continue
                 cand = ps + [(z, a, b)]
                 Hc, pool, dc = state_eval(V, elems(cand), rng); tried += 1
@@ -252,7 +253,84 @@ def search(path, base, k, m0, target_waste, seconds, seed, outp, beam=4, ncand=3
         if all(len(c) - m0 >= target_waste for _, c in beams): beams = [(d0, start)]
     print(f'  no solution in {seconds} s ({tried} candidates)'); return None
 
+def hyper(path, base, k, m0, seconds, seed, outp):
+    """H = V + first m0 frontier products, spanned by zero-waste pairs (deficit 0), dim H odd. Look for a hyperplane
+    S of H with V inside S that is spanned by pairs lying inside S -> r = dim(S)/2 = (dim H - 1)/2."""
+    X, R, G, V = setup(path, base, k); prods = products_of(X, G); rng = random.Random(seed)
+    planted = list(prods[:m0])
+    H, pool, d = state_eval(V, [e for z, a, b in planted for e in (el(z, a), el(z, b))], rng)
+    pool = list(dict.fromkeys(pool + planted)); w = H.dim() - V.dim()
+    print(f'k {k}: m0 {m0} dim H {H.dim()} waste {w} deficit {d} pool {len(pool)} -> target r {(H.dim()-1)//2}', flush=True)
+    # coordinates of each element modulo V, in a basis of H/V (w dims)
+    Q = Span(); Qb = []
+    Vc = V.copy()
+    for z, a, b in pool:
+        for e in (el(z, a), el(z, b)):
+            r = Vc.fred(e)
+            if Q.add(r): Qb.append(r)
+    assert Q.dim() == w
+    Qc = Span()
+    for i, v in enumerate(Qb): Qc.add(v, 1 << i)
+    def coord(e):
+        r, c = Qc.fred(Vc.fred(e), 0, True); assert r == 0; return c
+    PU = [(coord(el(z, a)), coord(el(z, b))) for z, a, b in pool]
+    # fast path: C sampler for the functional f (loader_hyp.c), then check each candidate hyperplane
+    import subprocess, os
+    exe = os.path.join(os.path.dirname(outp) or '.', 'loader_hyp')
+    if not os.path.exists(exe):
+        subprocess.run(['gcc', '-O2', '-o', exe, '/home/user/kaggle-competitions/qcc/tools/loader_hyp.c'], check=True)
+    txt = f'{len(pool)} {w}\n' + ''.join(f'{u:x} {v:x}\n' for u, v in PU)
+    iters = int(seconds * 3e5)
+    res = subprocess.run([exe, str(iters), str(seed)], input=txt, capture_output=True, text=True).stdout.split('\n')
+    cands = sorted([(int(l.split()[1]), int(l.split()[0], 16)) for l in res if l.strip()], reverse=True)
+    print('  best functionals (pairs inside):', [c for c, f in cands[:8]], flush=True)
+    par = lambda x: bin(x).count('1') & 1
+    for cnt, f in cands:
+        inside = [pool[i] for i in range(len(pool)) if not par(f & PU[i][0]) and not par(f & PU[i][1])]
+        S_all = span_of([e for z, a, b in inside for e in (el(z, a), el(z, b))])
+        ok = S_all.dim() == H.dim() - 1 and all(S_all.has(v) for h, (v, c) in V.piv.items())
+        print(f'   f with {cnt} pairs: span {S_all.dim()} contains V {ok}', flush=True)
+        if not ok: continue
+        for rep in range(6):
+            ch, dd = local_search(H, [], inside, rng, H.dim() - 1, iters=3000)
+            print(f'     pair basis attempt {rep}: {dd}/{H.dim()-1} with {len(ch)} pairs', flush=True)
+            if dd == H.dim() - 1:
+                json.dump({'k': k, 'products': [[int(z), int(a), int(b)] for z, a, b in ch], 'dimS': dd}, open(outp, 'w'))
+                print(f'  FOUND r = {len(ch)} (frontier {len(prods)}) -> {outp}', flush=True); return ch
+    return None
+    t0 = time.time(); best = 0; tries = 0
+    while time.time() - t0 < seconds:
+        tries += 1
+        # grow a subspace A of the w-dim quotient from whole pairs, cheapest first, until dim A = w - 1
+        A = Span(); order = list(range(len(pool))); rng.shuffle(order)
+        changed = True
+        while A.dim() < w - 1 and changed:
+            changed = False; bestc = None
+            for i in order:
+                u, v = PU[i]; s2 = A.copy(); g = s2.add(u) + s2.add(v)
+                if g == 0: continue
+                if A.dim() + g > w - 1: continue
+                if bestc is None or g < bestc[0]: bestc = (g, i, s2)
+                if g == 1 and rng.random() < .5: break
+            if bestc: A = bestc[2]; changed = True
+        if A.dim() != w - 1: continue
+        inside = [pool[i] for i in range(len(pool)) if A.has(PU[i][0]) and A.has(PU[i][1])]
+        S_all = span_of([e for z, a, b in inside for e in (el(z, a), el(z, b))] + [Vb for Vb in []])
+        # S must contain V: check span(inside) + V == V + A-lift, and that span(inside) itself contains V
+        if not all(S_all.has(v) for h, (v, c) in V.piv.items()):
+            continue
+        if S_all.dim() > best: best = S_all.dim()
+        if S_all.dim() == H.dim() - 1:
+            ch, dd = local_search(H, [], inside, rng, H.dim() - 1, iters=3000)
+            print(f'  try {tries}: hyperplane with {len(inside)} pairs inside spanning {S_all.dim()}; pair basis {dd}/{H.dim()-1} with {len(ch)} pairs', flush=True)
+            if dd == H.dim() - 1:
+                json.dump({'k': k, 'products': [[int(z), int(a), int(b)] for z, a, b in ch], 'dimS': dd}, open(outp, 'w'))
+                print(f'  FOUND r = {len(ch)} (frontier {len(prods)}) -> {outp}', flush=True); return ch
+    print(f'  none in {seconds} s ({tries} hyperplanes); best span containing V {best}'); return None
+
 if __name__ == '__main__':
+    if sys.argv[4] == 'hyper':
+        hyper(sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[5]), float(sys.argv[6]), int(sys.argv[7]), sys.argv[8]); sys.exit()
     path, base, k, mode = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
     if mode == 'validate': validate(path, base, k, int(sys.argv[5]))
     if mode == 'search':
