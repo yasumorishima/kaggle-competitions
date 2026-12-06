@@ -1,0 +1,9 @@
+request: e3k522mcey-1-run
+run: 47680252839  status: failure  action: kernel  dir: enveda-casmi26/kernels/e3  submit: no
+kernel: yasunorim/casmi26-e3k522mcey-1  version: 
+memo: Commit run only (12-07 slot). k522 + live MultiCE B-suite. Finding 12-06: multice_v2.pt was never published, so the public MultiCE cells (and our e3k522mce-1 / e3t522-1) fell back and did nothing. This version attaches yulongpeng1's public retraining of the checkpoint (credited) so the B-suite rescoring of ranks 2-40 actually runs; the Stage-1 expansion still falls back (no NP index). Pair with e3k522-1 (0.522). Second lineage for the final two. Effect estimate: -1..+2 molecule-equivalents.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel push error: Maximum batch GPU session count of 2 reached.
+
+output files:
