@@ -1,0 +1,35 @@
+request: c4
+memo: c4: public frontier 12-01 (goodpjw2008 'Shorter Chemistry Loaders' LB 33.4054 output, unchanged; credits in recipes/c4.json). No own part: submitted as is by the user's decision (exception to the no-plain-fork rule) to keep the 3-day cadence; our own part (#22, chemistry shape rebuild, about +0.35 by the Toffoli formula) follows. Effect estimate vs c2 (33.21653): about +0.19 on the public board (deterministic cost of the newer invsqrt and chemistry files; DQI public draw: 0 failures at the public salt by the author's run, 1 at the default salt in ours). Verified at salts '' and g1 before submit.
+recipe: qcc/recipes/c4.json  salts: |g1  submit: yes  verified: yes
+---
+invsqrt.kmb                  4c903fac      301,473 bytes
+dqi.kmb                      3fb3bafb  1,014,609,960 bytes
+dfthcsos/angle_k_0.kmb       f2004c1f      501,906 bytes
+dfthcsos/angle_k_1.kmb       58a6872d      506,006 bytes
+dfthcsos/angle_k_2.kmb       29904aff      276,787 bytes
+dfthcsos/angle_k_3.kmb       2bb6f847      284,274 bytes
+dfthcsos/angle_k_4.kmb       f1f4d4fe      283,476 bytes
+dfthcsos/angle_k_5.kmb       2792c295      504,806 bytes
+dfthcsos/angle_k_6.kmb       f6b73d41      278,596 bytes
+dfthcsos/angle_k_7.kmb       fccbd626      505,181 bytes
+dfthcsos/angle_k_8.kmb       d9b184e4      273,017 bytes
+dfthcsos/angle_k_9.kmb       c19dcdeb      285,191 bytes
+dfthcsos/angle_k_10.kmb      e779ca18      286,038 bytes
+dfthcsos/angle_k_11.kmb      a3e64e55      506,582 bytes
+dfthcsos/angle_k_12.kmb      edf8ba40      278,710 bytes
+dfthcsos/angle_k_13.kmb      7d66ccb7      274,471 bytes
+dfthcsos/angle_k_14.kmb      a3310559      264,112 bytes
+dfthcsos/submission.npz      4f814bfe    1,864,776 bytes
+wrote /tmp/sub/submission.zip 151391338
+salt ''           invsqrt  PASS score 60145.79343228503 num_qubits=36 toffoli_count=1433.7509210289484 worst_error_over_tolerance=0.9988234118645649 (84 s)
+salt ''           dqi      PASS score 306423123329.58777 num_qubits=900 toffoli_count=316111.1348046875 value_errors=1 phase_errors=0 repetition_factor=1.1967314991687559 (134 s)
+salt ''           chem     PASS score 249036082.33492184 lambda_eff=46.910581858392355 toffoli_count=13108.0 num_qubits=405 (11 s)
+salt ''           geometric mean 33.35447
+salt 'g1'         invsqrt  PASS score 60146.19937914491 num_qubits=36 toffoli_count=1433.7619599725797 worst_error_over_tolerance=0.9988234118645649 (84 s)
+salt 'g1'         dqi      PASS score 307615403960.73236 num_qubits=900 toffoli_count=316111.1019921875 value_errors=2 phase_errors=0 repetition_factor=1.2013880602795501 (134 s)
+salt 'g1'         chem     PASS score 249036082.33492184 lambda_eff=46.910581858392355 toffoli_count=13108.0 num_qubits=405 (11 s)
+salt 'g1'         geometric mean 33.31124
+ALL PASS
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+  0%|          | 0.00/144M [00:00<?, ?B/s]  1%|          | 1.20M/144M [00:00<00:13, 11.3MB/s]  6%|▋         | 9.11M/144M [00:00<00:02, 49.5MB/s] 19%|█▊        | 26.8M/144M [00:00<00:01, 107MB/s]  26%|██▌       | 37.2M/144M [00:00<00:01, 84.0MB/s] 35%|███▍      | 50.0M/144M [00:00<00:01, 95.4MB/s] 41%|████▏     | 59.6M/144M [00:00<00:01, 85.0MB/s] 48%|████▊     | 69.2M/144M [00:00<00:00, 86.8MB/s] 54%|█████▍    | 77.8M/144M [00:01<00:00, 77.7MB/s] 59%|█████▉    | 85.6M/144M [00:01<00:00, 74.6MB/s] 64%|██████▍   | 92.9M/144M [00:01<00:00, 60.5MB/s] 72%|███████▏  | 104M/144M [00:01<00:00, 64.8MB/s]  77%|███████▋  | 111M/144M [00:01<00:00, 64.5MB/s] 83%|████████▎ | 119M/144M [00:01<00:00, 61.1MB/s] 87%|████████▋ | 125M/144M [00:01<00:00, 58.8MB/s] 91%|█████████ | 131M/144M [00:01<00:00, 57.7MB/s] 95%|█████████▍| 137M/144M [00:02<00:00, 56.8MB/s] 99%|█████████▊| 142M/144M [00:02<00:00, 55.6MB/s]100%|██████████| 144M/144M [00:02<00:00, 51.3MB/s]
+Successfully submitted to Google Quantum AI - Verifiable Quantum Circuit Compilation

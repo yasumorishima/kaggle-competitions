@@ -1,24 +1,26 @@
 # %% [markdown]
 # # Run the Hoop, Win the Snap: reproduction notebook
 #
-# This notebook recomputes every number and all eight figures of the write-up from the competition files.
+# This notebook recomputes every number and all nine figures of the write-up from the competition files.
 # It runs top to bottom on CPU (4 cores, about 15 minutes) and imports nothing outside the standard Kaggle image.
 #
 # Structure:
 #
 # 0. Setup and the data
 # 1. Combine drill features (run the hoop, 40-yard dash) and game get-off
-# 2. The target: shrunken get-off (Figure 5) and the drill itself (Figure 4)
-# 3. Result 1: the hoop predicts get-off (Figure 1)
-# 4. Result 2: it is not just usage (Figures 2 and 3)
+# 2. The target: shrunken get-off (Figure 3) and the drill itself (Figure 2)
+# 3. Result 1: the hoop predicts get-off (Figure 1, drawn at the end of section 4)
+# 4. Result 2: it is not just usage (Figure 4)
+# 4b. Result 3: quicker get-off wins snaps, and the hoop predicts pressure (Figure 5)
 # 5. Robustness: the 2023 class
 # 6. Game tracking: the same physical traits measured in games
-# 7. Result 3: the 40-yard first second and defensive-tackle pressure (Figures 6 and 7)
-# 8. Result 4: the forward check on the 2025 class (Figure 8)
+# 7. Result 4: the 40-yard first second and defensive-tackle pressure (Figures 6 and 7)
+# 8. Result 5: the in-sample map (Figure 8) and the forward check on the 2025 class (Figure 9)
 # 9. Every number in one table
 #
-# Every number goes into a results table with the value printed in the write-up next to it, so a reader can check them
-# one by one. Random parts (bootstraps, permutations) use fixed seeds, so a rerun gives the same digits.
+# Every number goes into a results table with the value printed in the write-up (its text or a figure subtitle) next
+# to it, so a reader can check them one by one. The write-up keeps intervals in the figure subtitles, so they are
+# computed here and drawn into the figures, never typed by hand. Random parts (bootstraps, permutations) use fixed seeds, so a rerun gives the same digits.
 
 # %%
 import os
@@ -75,6 +77,7 @@ HZ = 10
 print("data:", DATA, " figures to:", OUT, " worker processes:", N_JOBS)
 
 RESULTS = []
+CAPTIONS = []   # figure titles + subtitles, written to captions.txt so the numbers in them can be checked too
 
 
 def rep(section, name, writeup, ours):
@@ -99,7 +102,33 @@ def lap(label):
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11, "axes.spines.top": False,
                      "axes.spines.right": False, "figure.facecolor": "white", "savefig.facecolor": "white"})
 BLUE, ORANGE, GREY, INK = "#2a78d6", "#eb6834", "#8a8984", "#222222"
+RED, LIGHT = "#d1495b", "#e6e5e1"
 YEAR_COL = {2023: "#4e79a7", 2024: "#f28e2b", 2025: "#59a14f"}
+# One house style for all nine figures (fixed 2026-12-01, figure check for the 12-07 milestone):
+#  * the title is the claim, as a sentence, with the figure number; a grey subtitle gives who, n, method and interval;
+#  * axis labels in words with units and the direction that is "better"; no code names;
+#  * the same colours mean the same thing everywhere: blue = tracked drill, orange = stopwatch, draft years as YEAR_COL;
+#  * 10 inches wide at 150 dpi, so the text has the same size in every figure.
+FIG_W, DPI = 10.0, 150
+
+
+def headline(fig, num, claim, sub):
+    """Claim title + subtitle above the panels; call after the panels are drawn, then save."""
+    import textwrap
+    w_in, h_in = fig.get_size_inches()
+    lines = textwrap.wrap(sub, width=int(w_in * 13.5))
+    t_in = 0.12 + 0.30 + 0.19 * len(lines) + 0.12
+    fig.tight_layout(rect=(0, 0, 1, 1 - t_in / h_in))
+    fig.text(0.012, 1 - 0.10 / h_in, f"Figure {num}. {claim}", ha="left", va="top", fontsize=13, weight="bold",
+             color=INK)
+    fig.text(0.012, 1 - 0.44 / h_in, "\n".join(lines), ha="left", va="top", fontsize=9.5, color="#555555",
+             linespacing=1.35)
+    CAPTIONS.append(f"Figure {num}. {claim}\n{sub}\n")
+
+
+def save(fig, name):
+    fig.savefig(os.path.join(OUT, name), dpi=DPI)
+    plt.close(fig)
 
 # %% [markdown]
 # ## 0. The data
@@ -189,7 +218,7 @@ lap("features")
 #
 # Get-off is noisy from play to play. We shrink each player's mean with a mixed model,
 # `get_off ~ position + (1 | player)`, and use the player's random intercept (BLUP) as the target.
-# Figure 5 draws the same idea in closed form, `tau2 / (tau2 + sigma2 / n)`, for all 115 players with get-off.
+# Figure 3 draws the same idea in closed form, `tau2 / (tau2 + sigma2 / n)`, for all 115 players with get-off.
 
 # %%
 def mixed(formula, data):
@@ -206,46 +235,49 @@ print("Shrinkage")
 rep("Data", "ICC of get-off (MixedLM)", "0.060", f"{tau2 / (tau2 + s2):.3f}")
 rep("Data", "median shrink factor", "0.94", f"{np.median(shrink):.2f}")
 
-# closed form over all DL with get-off (Figure 5)
+# closed form over all DL with get-off (Figure 3)
 g5 = pp.assign(adj=pp.player_get_off - pp.groupby("pos").player_get_off.transform("mean"))
 g5 = g5.groupby("nfl_id").adj.agg(["mean", "var", "size"])
 s2c = np.average(g5["var"].fillna(0), weights=g5["size"] - 1)
 tau2c = max(g5["mean"].var() - np.mean(s2c / g5["size"]), 1e-6)
 g5["k"] = tau2c / (tau2c + s2c / g5["size"])
 g5["shr"] = g5["k"] * g5["mean"]
-rep("Data", "Fig 5 players", "115", f"{len(g5)}")
-rep("Data", "shrink factor, < 30 plays (Fig 5)", "0.63", f"{g5.k[g5['size'] < 30].median():.2f}")
+rep("Data", "Fig 3 players", "115", f"{len(g5)}")
+rep("Data", "shrink factor, < 30 plays (Fig 3)", "0.63", f"{g5.k[g5['size'] < 30].median():.2f}")
 print(f"  closed-form ICC {tau2c / (tau2c + s2c):.3f}, median factor {g5.k.median():.2f}")
 
-fig, ax = plt.subplots(figsize=(7.5, 4.6))
+fig, ax = plt.subplots(figsize=(FIG_W, 5.2))
+ax.axvspan(g5["size"].min() * 0.9, 30, color=LIGHT, alpha=0.6, zorder=0)
+ax.text(29, g5["mean"].min(),"fewer than 30 plays:\nstrong pull to the mean",
+        ha="right", va="bottom", fontsize=9, color="#555555")
 for _, r in g5.iterrows():
-    ax.plot([r["size"], r["size"]], [r["mean"], r["shr"]], color="#cccccc", lw=0.7, zorder=1)
-ax.scatter(g5["size"], g5["mean"], s=10, color="#bab0ac", label="raw mean", zorder=2)
-ax.scatter(g5["size"], g5["shr"], s=12, color=BLUE, label="shrunken (empirical Bayes)", zorder=3)
+    ax.plot([r["size"], r["size"]], [r["mean"], r["shr"]], color="#bbbbbb", lw=0.8, zorder=1)
+ax.scatter(g5["size"], g5["mean"], s=14, color="#bab0ac", label="raw mean per player", zorder=2)
+ax.scatter(g5["size"], g5["shr"], s=16, color=BLUE, label="shrunken mean (the target used)", zorder=3)
 ax.axhline(0, color=INK, lw=0.8)
 ax.set_xscale("log")
 ax.set_xlabel("plays with a recorded get-off (log scale)")
-ax.set_ylabel("get-off vs position mean (s; lower = faster)")
-ax.set_title(f"Figure 5. DL / edge (n={len(g5)}): median shrink factor {g5.k.median():.2f}, "
-             f"{g5.k[g5['size'] < 30].median():.2f} below 30 plays", fontsize=10)
-ax.legend(frameon=False, fontsize=9)
-fig.tight_layout()
-fig.savefig(os.path.join(OUT, "fig5_getoff_shrink.png"), dpi=130)
-plt.close(fig)
+ax.set_ylabel("get-off vs position peers (s)\nlower = quicker")
+ax.legend(frameon=False, fontsize=9, loc="upper right")
+headline(fig, 3, "Shrinkage only bites below about 30 plays, so low-play rookies cannot drive the result",
+         f"All {len(g5)} DL / edge rookies with a recorded get-off. Grey: raw mean get-off minus the position mean; "
+         f"blue: the same after empirical-Bayes shrinkage. Median shrink factor "
+         f"{g5.k.median():.2f} overall, {g5.k[g5['size'] < 30].median():.2f} below 30 plays (shaded).")
+save(fig, "fig3_getoff_shrink.png")
 
 # %% [markdown]
-# **Figure 4: what the drill measures.** The three fastest and three slowest of the DL rookies with a hoop rep.
+# **Figure 2: what the drill measures.** The three fastest and three slowest of the DL rookies with a hoop rep.
 
 # %%
 best = {p: v for p, v in hoop_tracks.items() if pl.nfl_position.get(p) in DL_POS}
 order = sorted(best, key=lambda p: best[p][0])
 fast, slow = order[:3], order[-3:]
-print("Figure 4")
-rep("Data", "Fig 4 DL with a hoop rep", "109", f"{len(best)}")
-rep("Data", "Fig 4 three fastest (s)", "6.3–6.6", f"{best[fast[0]][0]:.1f}–{best[fast[-1]][0]:.1f}")
-rep("Data", "Fig 4 three slowest (s)", "8.4–9.2", f"{best[slow[0]][0]:.1f}–{best[slow[-1]][0]:.1f}")
+print("Figure 2")
+rep("Data", "Fig 2 DL with a hoop rep", "109", f"{len(best)}")
+rep("Data", "Fig 2 three fastest (s)", "6.3–6.6", f"{best[fast[0]][0]:.1f}–{best[fast[-1]][0]:.1f}")
+rep("Data", "Fig 2 three slowest (s)", "8.4–9.2", f"{best[slow[0]][0]:.1f}–{best[slow[-1]][0]:.1f}")
 edge_set = {"DE", "OLB"}
-rep("Data", "Fig 4 fastest all edge / slowest all DT", "yes",
+rep("Data", "Fig 2 fastest all edge / slowest all DT", "yes",
     "yes" if all(pl.nfl_position[p] in edge_set for p in fast) and all(pl.nfl_position[p] == "DT" for p in slow) else "no")
 
 
@@ -271,26 +303,34 @@ print("  figure reading (not in the table): mean speed 4.0-5.5 s, fast " + ", ".
       + " / slow " + ", ".join(f"{window_speed(p):.1f}" for p in slow) + " yd/s;  peak in own second loop, fast "
       + ", ".join(f"{own_loop_peak(p):.1f}" for p in fast) + " / slow " + ", ".join(f"{own_loop_peak(p):.1f}" for p in slow))
 
-fig, ax = plt.subplots(1, 2, figsize=(11, 4.6), gridspec_kw={"width_ratios": [1, 1.3]})
-for p, col in [(p, BLUE) for p in fast] + [(p, "#e15759") for p in slow]:
+fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 4.6), gridspec_kw={"width_ratios": [1, 1.3]})
+ax[1].axvspan(4.0, 5.5, color=LIGHT, alpha=0.7, zorder=0)
+ax[1].text(4.75, 0.2, "same moment:\n4.0–5.5 s", ha="center", va="bottom", fontsize=8.5, color="#555555")
+for p, col in [(p, BLUE) for p in fast] + [(p, RED) for p in slow]:
     dur, x, y = best[p]
     sp = np.hypot(np.gradient(x), np.gradient(y)) * HZ
     mv = np.nonzero(sp > 0.5)[0]
     a, b = mv[0], mv[-1]
     ax[0].plot(x[a:b + 1] - x[a], y[a:b + 1] - y[a], color=col, lw=1.4, alpha=0.85)
     ax[1].plot(np.arange(b - a + 1) / HZ, sp[a:b + 1], color=col, lw=1.4, alpha=0.85,
-               label=f"{pl.display_name.get(p, p)} ({pl.nfl_position.get(p, '')}) {dur:.2f} s")
+               label=f"{pl.display_name.get(p, p)} ({pl.nfl_position.get(p, '')}) {dur:.1f} s")
 ax[0].set_aspect("equal")
-ax[0].set_xlabel("x from start (yd)")
-ax[0].set_ylabel("y from start (yd)")
-ax[0].set_title("paths (blue = 3 fastest, red = 3 slowest)", fontsize=10)
-ax[1].set_xlabel("time from first movement (s)")
+ax[0].set_xlabel("yards from the start")
+ax[0].set_ylabel("yards from the start")
+ax[0].set_title("tracked path of the best rep", fontsize=10, loc="left")
+ax[1].set_xlabel("seconds from the first movement")
 ax[1].set_ylabel("speed (yd/s)")
-ax[1].set_title(f"Figure 4. speed traces; DL rookies with a hoop rep: n={len(best)}", fontsize=10)
-ax[1].legend(frameon=False, fontsize=7.5)
-fig.tight_layout()
-fig.savefig(os.path.join(OUT, "fig4_hoop_paths.png"), dpi=130)
-plt.close(fig)
+ax[1].set_title("speed along the circuit", fontsize=10, loc="left")
+ax[1].legend(frameon=False, fontsize=8, loc="upper left", ncol=2)
+ax[1].set_ylim(0, 9.5)
+headline(fig, 2, "The hoop rewards keeping speed through the bend",
+         f"Run the hoop: the three fastest (blue, {best[fast[0]][0]:.1f}–{best[fast[-1]][0]:.1f} s, all edge rushers) "
+         f"and the three slowest (red, {best[slow[0]][0]:.1f}–{best[slow[-1]][0]:.1f} s, all interior tackles) of the "
+         f"{len(best)} DL rookies with a tracked rep. At the same moment (shaded) the fast group moves at "
+         f"{min(map(window_speed, fast)):.1f}–{max(map(window_speed, fast)):.1f} yd/s, the slow group at "
+         f"{min(map(window_speed, slow)):.1f}–{max(map(window_speed, slow)):.1f}. Fast and slow also differ by position, so this shows "
+         f"what the drill measures, not the effect size; every estimate in the write-up adjusts for position.")
+save(fig, "fig2_hoop_paths.png")
 lap("target and drill")
 
 # %% [markdown]
@@ -328,7 +368,7 @@ def cv_test(y, B, C):
                 up=(e0.sum() - e1.sum()) / sst, ci90=np.percentile(bs, [5, 95]), ci95=np.percentile(bs, [2.5, 97.5]))
 
 
-# raw target, >= 30 plays (Figure 1)
+# raw target, >= 30 plays
 t30 = pp.groupby("nfl_id").player_get_off.agg(["mean", "size"])
 t30 = t30[t30["size"] >= 30]
 t30["adj"] = t30["mean"] - t30.groupby(pl.nfl_position.reindex(t30.index))["mean"].transform("mean")
@@ -352,29 +392,7 @@ print(f"  same uplift, 2.5-97.5 pct interval: [{shr['ci95'][0]:+.3f}, {shr['ci95
       f"{raw['both']:+.3f}, uplift {raw['up']:+.3f} [{raw['ci90'][0]:+.3f}, {raw['ci90'][1]:+.3f}];  shrunken base "
       f"{shr['base']:+.3f}")
 
-fig, ax = plt.subplots(1, 2, figsize=(10, 4), gridspec_kw={"width_ratios": [3, 2]})
-xx = hoop[ids30]
-for v in (2023, 2024, 2025):
-    k = yr30 == v
-    ax[0].scatter(xx[k], y_raw[k], s=18, color=YEAR_COL[v], alpha=0.8,
-                  label=f"draft {v}: ρ {spearmanr(xx[k], y_raw[k])[0]:+.2f}")
-b = np.polyfit(xx, y_raw, 1)
-xs = np.linspace(xx.min(), xx.max(), 50)
-ax[0].plot(xs, np.polyval(b, xs), color=INK, lw=1)
-ax[0].set_xlabel("run-the-hoop duration, best attempt (s)")
-ax[0].set_ylabel("game get-off, position-adjusted (s)")
-ax[0].set_title(f"Figure 1. DL rookies (n={len(ids30)}), Spearman {spearmanr(xx, y_raw)[0]:+.2f}", fontsize=10)
-ax[0].legend(frameon=False, fontsize=8)
-vals = [raw["base"], raw["alone"], raw["both"]]
-ax[1].bar(["stopwatch +\ndraft slot", "hoop\nduration", "both"], vals, color=["#bab0ac", "#4e79a7", "#9c755f"])
-for i, v in enumerate(vals):
-    ax[1].text(i, v + (0.003 if v >= 0 else -0.01), f"{v:+.3f}", ha="center", fontsize=9)
-ax[1].axhline(0, color=INK, lw=0.8)
-ax[1].set_ylabel("cross-validated R²")
-ax[1].set_title("predicting game get-off", fontsize=10)
-fig.tight_layout()
-fig.savefig(os.path.join(OUT, "fig1_hoop_getoff.png"), dpi=130)
-plt.close(fig)
+# Figure 1 is drawn at the end of section 4, where the pooled interval of the rank correlation is computed.
 
 # %% [markdown]
 # **Play level.** A mixed model on every play, with the hoop (standardized) as a player-level fixed effect beside the
@@ -390,6 +408,7 @@ dfb = df.join(P, on="nfl_id")
 BTERMS = " + ".join("b_" + c for c in BASE9)
 m_base = mixed(f"player_get_off ~ C(pos) + {BTERMS} + z_hoop", dfb)
 ci = m_base.conf_int().loc["z_hoop"]
+CI_BASE, P_BASE = ci.copy(), m_base.pvalues["z_hoop"]
 rep("R1", "hoop sd (s)", "0.446", f"{x_hoop.std():.3f}")
 rep("R1", "play-level beta per sd, base-adjusted (s)", "+0.021", f"{m_base.fe_params['z_hoop']:+.3f}")
 rep("R1", "its 95% CI", "[+0.005, +0.037]", f"[{ci[0]:+.3f}, {ci[1]:+.3f}]")
@@ -397,11 +416,54 @@ rep("R1", "its p", "0.01", f"{m_base.pvalues['z_hoop']:.2f}")
 lap("Result 1")
 
 # %% [markdown]
+# **Forward check of Result 1** (added 2026-12-04, rule fixed before the run in `analysis/judge_gaps.py`): fit on the
+# 2023-24 classes only, score the 2025 class. The target is shrunken get-off with the position effects and variance
+# components estimated on 2023-24 plays only. Pass rule: Spearman of the hoop-only prediction with the 2025 target
+# at least 0.20, with a 90% player-bootstrap interval above zero.
+
+# %%
+def ridge_fit(Xtr, ytr, Xte):
+    m_ = make_pipeline(SimpleImputer(strategy="median"), StandardScaler(), RidgeCV(alphas=np.logspace(-1, 3, 20)))
+    return m_.fit(Xtr, ytr).predict(Xte)
+
+
+_go = pp.assign(year=pl.draft_year.reindex(pp.nfl_id).values)
+_tr = _go[_go.year < 2025]
+m_tr = mixed("player_get_off ~ C(pos)", _tr)
+_t2, _s2 = float(m_tr.cov_re.iloc[0, 0]), float(m_tr.scale)
+_pe = {p_: m_tr.fe_params["Intercept"] + m_tr.fe_params.get(f"C(pos)[T.{p_}]", 0.0) for p_ in DL_POS}
+_ag = _go.assign(res=_go.player_get_off - _go.pos.map(_pe)).groupby("nfl_id").res.agg(["mean", "size"])
+y_fw = (_t2 / (_t2 + _s2 / _ag["size"]) * _ag["mean"]).reindex(ids)
+tr_fw, te_fw = ids[(yr < 2025).values], ids[(yr == 2025).values]
+Xh_fw, Xb_fw = x_hoop.to_frame(), base.reindex(ids)[BASE9]
+p_h = ridge_fit(Xh_fw.loc[tr_fw], y_fw[tr_fw], Xh_fw.loc[te_fw])
+p_b = ridge_fit(Xb_fw.loc[tr_fw], y_fw[tr_fw], Xb_fw.loc[te_fw])
+p_bh = ridge_fit(Xb_fw.loc[tr_fw].join(Xh_fw.loc[tr_fw]), y_fw[tr_fw], Xb_fw.loc[te_fw].join(Xh_fw.loc[te_fw]))
+y25 = y_fw[te_fw].values
+_rng = np.random.default_rng(1204)
+_bi = [_rng.integers(0, len(y25), len(y25)) for _ in range(4000)]
+r_fw = spearmanr(p_h, y25)[0]
+ci_fw = np.nanpercentile([spearmanr(p_h[i], y25[i])[0] for i in _bi], [5, 95])
+e0_, e1_ = (y25 - p_b) ** 2, (y25 - p_bh) ** 2
+g_fw = (e0_.sum() - e1_.sum()) / ((y25 - y25.mean()) ** 2).sum()
+ci_g = np.percentile([(e0_[i] - e1_[i]).sum() / ((y25[i] - y25[i].mean()) ** 2).sum() for i in _bi], [5, 95])
+print("Result 1: forward check")
+rep("R1", "forward: 2023-24 players / 2025 players", "65 / 41", f"{len(tr_fw)} / {len(te_fw)}")
+rep("R1", "forward: rho hoop-only prediction, 2025", "+0.38", f"{r_fw:+.2f}")
+rep("R1", "forward: its 90% interval", "[+0.13, +0.59]", f"[{ci_fw[0]:+.2f}, {ci_fw[1]:+.2f}]")
+rep("R1", "forward: pass rule met", "yes", "yes" if r_fw >= 0.2 and ci_fw[0] > 0 else "no")
+rep("R1", "forward: R2 gain of hoop over base on 2025", "+0.069", f"{g_fw:+.3f}")
+rep("R1", "forward: its 90% interval", "[+0.016, +0.139]", f"[{ci_g[0]:+.3f}, {ci_g[1]:+.3f}]")
+print(f"  2025 R2: base {1 - e0_.sum() / ((y25 - y25.mean()) ** 2).sum():+.3f}, base + hoop "
+      f"{1 - e1_.sum() / ((y25 - y25.mean()) ** 2).sum():+.3f}")
+lap("Result 1 forward")
+
+# %% [markdown]
 # ## 4. Result 2: it is not just usage
 #
 # First, how the hoop relates to deployment (each player's share of plays, position-adjusted). Then the same play-level
 # model with the situation of each play added, and a player cluster bootstrap of that coefficient (200 resamples of
-# whole players). Last, the rank correlation inside each situation (Figures 2 and 3).
+# whole players). Last, the rank correlation inside each situation (Figures 4 and 5).
 
 # %%
 dep = df.assign(third=(df.down >= 3).astype(float)).groupby("nfl_id")[["pass_play", "shotgun", "third", "edge"]].mean()
@@ -413,6 +475,7 @@ for c, w in (("edge", "−0.37"), ("third", "−0.32"), ("shotgun", "−0.25")):
 F_CTX = f"player_get_off ~ C(pos) + {BTERMS} + {CTX} + z_hoop"
 m_ctx = mixed(F_CTX, dfb)
 ci = m_ctx.conf_int().loc["z_hoop"]
+CI_CTX = ci.copy()
 rep("R2", "beta with situation controls (s)", "+0.013", f"{m_ctx.fe_params['z_hoop']:+.3f}")
 rep("R2", "its 95% CI", "[−0.002, +0.027]", f"[{ci[0]:+.3f}, {ci[1]:+.3f}]".replace("-", "−"))
 rep("R2", "its p", "0.09", f"{m_ctx.pvalues['z_hoop']:.2f}")
@@ -432,6 +495,7 @@ rng = np.random.default_rng(0)
 picks = [rng.choice(np.array(ids), len(ids)) for _ in range(200)]
 bs = np.array([b for b in pmap(boot_ctx, picks) if b == b])
 rep("R2", "cluster bootstrap share > 0", "96%", f"{100 * np.mean(bs > 0):.0f}%")
+BOOT_POS_CTX = 100 * np.mean(bs > 0)
 print(f"  ({len(bs)} bootstrap fits, 95% [{np.percentile(bs, 2.5):+.4f}, {np.percentile(bs, 97.5):+.4f}])")
 lap("situation model + bootstrap")
 
@@ -468,52 +532,264 @@ for lab, _, w in SITS:
     rep("R2", f"within: {lab}", w, f"{FR.loc[lab, 'rho']:+.2f}")
 rep("R2", "all five situation CIs above 0", "yes", "yes" if (FR[FR.group == "situation"].lo > 0).all() else "no")
 
-fig, ax = plt.subplots(figsize=(7.4, 5.6))
+fig, ax = plt.subplots(figsize=(FIG_W, 6.2))
 rows = list(FR.itertuples())
-ys = np.arange(len(rows))[::-1]
+ys = np.arange(len(rows))[::-1].astype(float)
+ys[[i for i, rr in enumerate(rows) if rr.group == "pooled"]] += 0.4
+ys[[i for i, rr in enumerate(rows) if rr.group == "year"]] -= 0.4
 for yy, rr in zip(ys, rows):
-    col = {"pooled": INK, "situation": BLUE, "year": ORANGE}[rr.group]
+    col = {"pooled": INK, "situation": BLUE, "year": GREY}[rr.group]
     ax.plot([rr.lo, rr.hi], [yy, yy], color=col, lw=2.2)
     ax.scatter([rr.rho], [yy], color=col, s=90 if rr.group == "pooled" else 55, zorder=3,
                marker="D" if rr.group == "pooled" else "o")
-    ax.text(0.83, yy, f"{rr.rho:+.2f} [{rr.lo:+.2f}, {rr.hi:+.2f}]  n {rr.n}", va="center", fontsize=9,
+    ax.text(0.86, yy, f"{rr.rho:+.2f} [{rr.lo:+.2f}, {rr.hi:+.2f}]   n {rr.n}", va="center", fontsize=9.5,
             family="DejaVu Sans Mono")
+ax.axvline(FR.loc["All plays (pooled)", "rho"], color=INK, lw=0.8, ls=":")
 ax.set_yticks(ys)
 ax.set_yticklabels([rr.Index for rr in rows])
+for t_, rr in zip(ax.get_yticklabels(), rows):
+    t_.set_color({"pooled": INK, "situation": BLUE, "year": "#555555"}[rr.group])
+    if rr.group == "pooled":
+        t_.set_weight("bold")
+ax.text(0.86, ys[0] + 0.75, "ρ [95% CI]" + " " * 13 + "n", fontsize=9, color="#555555", family="DejaVu Sans Mono")
 ax.axvline(0, color=GREY, lw=1)
-ax.set_xlim(-0.35, 1.45)
+ax.set_xlim(-0.35, 1.5)
 ax.set_xticks([-0.2, 0, 0.2, 0.4, 0.6, 0.8])
-ax.set_xlabel("Spearman ρ, hoop time vs get-off (player bootstrap 95% CI)")
-ax.set_title("Figure 2. Faster through the hoop, quicker off the ball, inside every situation", loc="left", fontsize=10)
-fig.tight_layout()
-fig.savefig(os.path.join(OUT, "fig2_within_forest.png"), dpi=150)
-plt.close(fig)
+ax.set_xlabel("Spearman ρ between hoop time and get-off (positive = faster hoop, quicker get-off)")
+ax.spines["left"].set_visible(False)
+ax.spines["bottom"].set_bounds(-0.35, 0.8)
+ax.tick_params(axis="y", length=0)
+headline(fig, 4, "Faster through the hoop, quicker off the ball, inside every situation",
+         f"{len(ids)} DL / edge rookies, 2023–25 drafts. Blue rows compare players on the same kind of play only "
+         "(get-off averaged within the situation, players with 10+ such plays, position-adjusted); grey rows split by "
+         "draft class. All five situations stay above zero, so usage does not explain the link. "
+         "Bars: player bootstrap 95% intervals; dotted line: pooled ρ. Play-level mixed model with the situation of "
+         f"each play added: {m_ctx.fe_params['z_hoop']:+.3f} s quicker get-off per SD of hoop time "
+         f"[{CI_CTX[0]:+.3f}, {CI_CTX[1]:+.3f}], p {m_ctx.pvalues['z_hoop']:.2f}; {BOOT_POS_CTX:.0f}% of "
+         "whole-player resamples stay positive.".replace("-0", "−0"))
+save(fig, "fig4_within_forest.png")
 
-fig, axs = plt.subplots(3, 2, figsize=(7.2, 9.0), sharex=True, sharey=True)
-axs = axs.ravel()
-for a_, (lab, _, _) in zip(axs, SITS):
-    xx, aa = scat[lab]
-    a_.scatter(xx, aa, s=22, color=BLUE, alpha=0.75)
-    b = np.polyfit(xx, aa, 1)
-    xs = np.linspace(xx.min(), xx.max(), 20)
-    a_.plot(xs, np.polyval(b, xs), color=INK, lw=1.8)
-    a_.axhline(0, color="#e6e5e1", lw=1, zorder=0)
-    a_.set_title(lab, loc="left", fontsize=11)
-    a_.text(0.03, 0.95, f"ρ {FR.loc[lab, 'rho']:+.2f} [{FR.loc[lab, 'lo']:+.2f}, {FR.loc[lab, 'hi']:+.2f}]\n"
-            f"n {FR.loc[lab, 'n']}", transform=a_.transAxes, va="top", fontsize=9)
-axs[-1].axis("off")
-axs[-1].text(0, 0.8, "Each dot is one rookie.\nRight = slower hoop.\nUp = slower get-off than\nposition peers in that\n"
-             "situation. Line: OLS fit.", transform=axs[-1].transAxes, va="top", fontsize=10)
-for a_ in axs[[2, 4]]:
-    a_.set_ylabel("get-off vs position (s)")
-for a_ in axs[[3, 4]]:
-    a_.set_xlabel("run-the-hoop time (s)")
-axs[3].xaxis.set_tick_params(labelbottom=True)
-fig.suptitle("Figure 3. Hoop time vs get-off, within each play situation", x=0.03, ha="left", fontsize=12)
-fig.tight_layout(rect=(0, 0, 1, 0.97))
-fig.savefig(os.path.join(OUT, "fig3_within_multiples.png"), dpi=150)
-plt.close(fig)
+# Figure 1: the claim in one picture (shrunken target, n=106, the same set as the R² on its right)
+fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 5.4), gridspec_kw={"width_ratios": [3, 2]})
+for v in (2023, 2024, 2025):
+    k = yr == v
+    ax[0].scatter(x_hoop[k], blup[k], s=26, color=YEAR_COL[v], alpha=0.85, edgecolor="white", lw=0.5,
+                  label=f"{v} draft class: ρ {spearmanr(x_hoop[k], blup[k])[0]:+.2f} (n={int(k.sum())})")
+b = np.polyfit(x_hoop, blup, 1)
+xs = np.linspace(x_hoop.min(), x_hoop.max(), 50)
+ax[0].plot(xs, np.polyval(b, xs), color=INK, lw=1.4)
+ax[0].set_xlabel("run-the-hoop time at the Combine (s)")
+ax[0].set_ylabel("game get-off vs position peers (s)\nlower = quicker off the ball")
+lo_, hi_ = blup.min(), blup.max()
+ax[0].set_ylim(lo_ - 0.01, hi_ + 0.35 * (hi_ - lo_))
+ax[0].legend(frameon=False, fontsize=8.5, loc="upper left")
+r1 = [("stopwatch drills\n+ draft slot", shr["base"], GREY), ("hoop time\nalone", shr["alone"], BLUE),
+      ("stopwatch + draft\nslot + hoop time", shr["both"], "#1b4f91")]
+yb = np.arange(len(r1))[::-1]
+ax[1].barh(yb, [v for _, v, _ in r1], color=[c for _, _, c in r1], height=0.6)
+for yy, (_, v, _) in zip(yb, r1):
+    ax[1].text(v + 0.003 if v >= 0 else 0.003, yy, f"{v:+.3f}", va="center", fontsize=9.5)
+ax[1].set_yticks(yb, [t for t, _, _ in r1])
+ax[1].axvline(0, color=INK, lw=0.8)
+ax[1].set_xlim(min(0, shr["base"]) - 0.01, max(v for _, v, _ in r1) + 0.04)
+ax[1].set_xticks([0, 0.05, 0.10])
+ax[1].set_xlabel("out-of-sample R² for game get-off")
+ax[1].annotate("", xy=(shr["both"], yb[2] - 0.45), xytext=(shr["base"], yb[2] - 0.45),
+               arrowprops=dict(arrowstyle="->", color=INK, lw=1.2))
+ax[1].text((shr["both"] + shr["base"]) / 2, yb[2] - 0.55, f"hoop adds {shr['up']:+.3f}\n"
+           f"90% [{shr['ci90'][0]:+.3f}, {shr['ci90'][1]:+.3f}]\n95% [{shr['ci95'][0]:+.3f}, {shr['ci95'][1]:+.3f}]",
+           ha="center", va="top", fontsize=9)
+ax[1].set_ylim(yb[2] - 1.55, yb[0] + 0.5)
+ax[1].tick_params(axis="y", length=0)
+r_ = FR.loc["All plays (pooled)"]
+headline(fig, 1, "Rookies who run the hoop faster get off the ball faster, and the stopwatch drills miss it",
+         f"Left: {len(ids)} DL / edge rookies of the 2023–25 drafts; Combine hoop time against shrunken game get-off; "
+         f"Spearman ρ {r_.rho:+.2f} [{r_.lo:+.2f}, {r_.hi:+.2f}], positive in all three classes. Right: ridge "
+         "regression, 20 × 5-fold cross-validation over players; the eight stopwatch measurements and draft slot "
+         "predict almost nothing, the one tracked hoop number does. Intervals: player bootstrap. Play level (mixed "
+         f"model, same base): {m_base.fe_params['z_hoop']:+.3f} s quicker per SD of hoop time "
+         f"[{CI_BASE[0]:+.3f}, {CI_BASE[1]:+.3f}], p {P_BASE:.2f}. New class (fit on {len(tr_fw)} rookies of "
+         f"2023–24, scored on {len(te_fw)} of 2025): ρ {r_fw:+.2f}, 90% [{ci_fw[0]:+.2f}, {ci_fw[1]:+.2f}]; R² gain "
+         f"over the base {g_fw:+.3f}, 90% [{ci_g[0]:+.3f}, {ci_g[1]:+.3f}].".replace("-0", "−0"))
+save(fig, "fig1_hoop_getoff.png")
+print(f"  Figure 1 reading: shrunken base {shr['base']:+.3f}, hoop alone {shr['alone']:+.3f}, base + hoop "
+      f"{shr['both']:+.3f}")
 lap("Result 2")
+
+# %% [markdown]
+# ## 4b. Result 3: quicker get-off wins snaps, and the hoop predicts pressure
+#
+# Added 2026-12-04 (questions fixed before the run in `analysis/judge_gaps.py`). Every DL pass-rush snap with a recorded
+# get-off, players with 20+ such snaps. Pressure as in section 7 (time to pressure, hurry or sack).
+#
+# * Does get-off matter? Logistic GEE clustered by player: pressure ~ position + situation + the snap's get-off minus
+#   the player's own mean (z, within) + the player's mean (z, between). Pass rule: the within coefficient's 95% interval
+#   below zero.
+# * Does the hoop predict pressure directly? The same GEE with position + the nine base covariates + z(faster hoop),
+#   for the rookies with a hoop rep; a player cluster bootstrap and the three classes separately.
+
+# %%
+rr = pp_all.copy()
+rr["pos"] = pl.nfl_position.reindex(rr.nfl_id).values
+rr = rr[rr.pos.isin(DL_POS) & rr.blitzing.astype(str).str.upper().isin(["TRUE", "1", "1.0"])].dropna(
+    subset=["player_get_off"]).copy()
+rr["pr"] = (rr.time_to_pressure.notna() | rr.time_to_qb_hurry.notna() | (rr.sack.fillna(0) > 0)).astype(float)
+rr["shotgun"] = (rr.offense_formation == "SHOTGUN").astype(float)
+rr["ytg"] = rr.yards_to_go.clip(upper=20).astype(float)
+rr["edge"] = (rr.lined_up_position == "EDGE").astype(float)
+rr["down"] = rr.down.fillna(1).astype(int)
+rr["year"] = pl.draft_year.reindex(rr.nfl_id).values
+rr = rr[rr.player_get_off.between(rr.player_get_off.quantile(0.001), rr.player_get_off.quantile(0.999))]
+rr = rr[rr.nfl_id.isin(rr.groupby("nfl_id").size().loc[lambda c: c >= 20].index)].copy()
+_pm = rr.groupby("nfl_id").player_get_off.transform("mean")
+SD_W, SD_B = (rr.player_get_off - _pm).std(), rr.groupby("nfl_id").player_get_off.mean().std()
+rr["dev"] = rr.player_get_off - _pm
+rr["z_w"], rr["z_b"] = rr.dev / SD_W, (_pm - _pm.mean()) / SD_B
+
+
+def gee_b(formula, data):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return smf.gee(formula, "nfl_id", data, family=sm.families.Binomial(),
+                       cov_struct=sm.cov_struct.Exchangeable()).fit()
+
+
+CTX_P = "C(pos) + shotgun + C(down) + ytg + edge"
+m_w = gee_b(f"pr ~ {CTX_P} + z_w + z_b", rr)
+ci_w, ci_b = m_w.conf_int().loc["z_w"], m_w.conf_int().loc["z_b"]
+base_rate = rr.pr.mean()
+
+
+def rate_shift(dlogit):
+    lo_ = np.log(base_rate / (1 - base_rate))
+    return 1 / (1 + np.exp(-(lo_ + dlogit)))
+
+
+print("Result 3: get-off and pressure")
+rep("R3g", "DL pass-rush snaps with get-off / players", "32,821 / 113", f"{len(rr):,} / {rr.nfl_id.nunique()}")
+rep("R3g", "pressure rate", "0.105", f"{base_rate:.3f}")
+rep("R3g", "within-player OR per SD quicker", "1.30", f"{np.exp(-m_w.params['z_w']):.2f}")
+rep("R3g", "its 95% CI", "[1.24, 1.35]", f"[{np.exp(-ci_w[1]):.2f}, {np.exp(-ci_w[0]):.2f}]")
+rep("R3g", "within-player SD (s)", "0.25", f"{SD_W:.2f}")
+rep("R3g", "pass rule met (interval below 1)", "yes", "yes" if ci_w[1] < 0 else "no")
+rep("R3g", "0.1 s quicker on a snap: pressure", "0.105 → 0.115",
+    f"{base_rate:.3f} → {rate_shift(-m_w.params['z_w'] * 0.1 / SD_W):.3f}")
+rep("R3g", "between-player OR per SD quicker", "1.26", f"{np.exp(-m_w.params['z_b']):.2f}")
+rep("R3g", "its 95% CI", "[1.14, 1.40]", f"[{np.exp(-ci_b[1]):.2f}, {np.exp(-ci_b[0]):.2f}]")
+rep("R3g", "between-player SD (s)", "0.11", f"{SD_B:.2f}")
+
+ids_hp = pd.Index(rr.nfl_id.unique()).intersection(hoop.index).intersection(base.index)
+Zh = base.reindex(ids_hp)[BASE9]
+Zh = (Zh.fillna(Zh.median()) - Zh.fillna(Zh.median()).mean()) / Zh.fillna(Zh.median()).std()
+Zh.columns = ["b_" + c for c in BASE9]
+Zh["z_fast"] = -(hoop[ids_hp] - hoop[ids_hp].mean()) / hoop[ids_hp].std()
+dhp = rr[rr.nfl_id.isin(ids_hp)].join(Zh, on="nfl_id")
+F_HP = f"pr ~ C(pos) + {BTERMS} + z_fast"
+m_hp = gee_b(F_HP, dhp)
+ci_hp = m_hp.conf_int().loc["z_fast"]
+m_hpc = gee_b(f"pr ~ {CTX_P} + {BTERMS} + z_fast", dhp)
+m_hpg = gee_b(f"pr ~ C(pos) + {BTERMS} + z_fast + z_b + z_w", dhp)
+rep("R3g", "hoop -> pressure: players / snaps", "104 / 30,310", f"{dhp.nfl_id.nunique()} / {len(dhp):,}")
+rep("R3g", "hoop -> pressure OR per SD faster (pos + base9)", "1.13", f"{np.exp(m_hp.params['z_fast']):.2f}")
+rep("R3g", "its 95% CI", "[1.05, 1.21]", f"[{np.exp(ci_hp[0]):.2f}, {np.exp(ci_hp[1]):.2f}]")
+rep("R3g", "its p", "0.0008", f"{m_hp.pvalues['z_fast']:.4f}")
+rep("R3g", "with situation controls, OR", "1.11", f"{np.exp(m_hpc.params['z_fast']):.2f}")
+rep("R3g", "with the player's get-off added, OR", "1.11", f"{np.exp(m_hpg.params['z_fast']):.2f}")
+GROUPS_HP = {i: g for i, g in dhp.groupby("nfl_id")}
+
+
+def boot_hp(pick):
+    bd = pd.concat([GROUPS_HP[i].assign(nfl_id=k) for k, i in enumerate(pick)], ignore_index=True)
+    try:
+        return gee_b(F_HP, bd).params["z_fast"]
+    except Exception:  # noqa: BLE001
+        return np.nan
+
+
+_rng = np.random.default_rng(1205)
+_arr = np.array(list(GROUPS_HP))
+bs_hp = np.array([b for b in pmap(boot_hp, [_rng.choice(_arr, len(_arr)) for _ in range(300)]) if b == b])
+rep("R3g", "hoop -> pressure, player bootstrap share > 0", "98%", f"{100 * np.mean(bs_hp > 0):.0f}%")
+yr_or = {}
+for v in (2023, 2024, 2025):
+    m_y = gee_b("pr ~ C(pos) + z_fast", dhp[dhp.year == v])
+    yr_or[v] = np.exp(m_y.params["z_fast"])
+rep("R3g", "OR by class 2023 / 2024 / 2025 (position only)", "1.31 / 1.17 / 1.08",
+    " / ".join(f"{yr_or[v]:.2f}" for v in (2023, 2024, 2025)))
+_chain = rate_shift(-m_w.params["z_b"] * m_base.fe_params["z_hoop"] / SD_B)
+rep("R3g", "via get-off alone: pressure per SD faster hoop", "0.105 → 0.109", f"{base_rate:.3f} → {_chain:.3f}")
+_direct = rate_shift(m_hp.params["z_fast"])
+rep("R3g", "1 SD faster hoop: pressure rate (OR applied to the base rate)", "0.105 → 0.117",
+    f"{base_rate:.3f} → {_direct:.3f}")
+rep("R3g", "extra pressures per 400 rushes", "about 5", f"about {round(400 * (_direct - base_rate)):.0f}")
+
+
+# Figure 5: left, the same rusher on quicker and slower snaps; right, pressure vs position peers by hoop third
+def boot_rate(d, B=1000, seed=0):
+    g_ = d.groupby("nfl_id").pr.agg(["sum", "size"])
+    rng_ = np.random.default_rng(seed)
+    v = [(lambda i: g_["sum"].values[i].sum() / g_["size"].values[i].sum())(rng_.integers(0, len(g_), len(g_)))
+         for _ in range(B)]
+    return d.pr.mean(), *np.percentile(v, [2.5, 97.5])
+
+
+BK = [(-9, -0.15, "0.15 s+\nquicker"), (-0.15, -0.05, "0.05–0.15\nquicker"), (-0.05, 0.05, "about\nusual"),
+      (0.05, 0.15, "0.05–0.15\nslower"), (0.15, 9, "0.15 s+\nslower")]
+left = [(lab, *boot_rate(rr[(rr.dev >= a) & (rr.dev < b)])) for a, b, lab in BK]
+m_pos = gee_b(f"pr ~ {CTX_P}", dhp)
+dhp = dhp.assign(exp=m_pos.fittedvalues.values)
+zpos = Zh.z_fast.groupby(pl.nfl_position.reindex(ids_hp)).transform(lambda v: (v - v.mean()) / v.std())
+terc = pd.qcut(zpos, 3, labels=["slowest third", "middle third", "fastest third"])
+right = []
+for k_, lab in enumerate(["slowest third", "middle third", "fastest third"]):
+    dd_ = dhp[dhp.nfl_id.isin(terc.index[terc == lab])]
+    g_ = dd_.groupby("nfl_id")[["pr", "exp"]].sum()
+    rng_ = np.random.default_rng(k_)
+    v = [(lambda i: g_.pr.values[i].sum() / g_.exp.values[i].sum())(rng_.integers(0, len(g_), len(g_)))
+         for _ in range(1000)]
+    right.append((lab, g_.pr.sum() / g_.exp.sum(), *np.percentile(v, [2.5, 97.5]), len(g_)))
+rep("R3g", "Fig 5: pressure, 0.15 s+ quicker vs 0.15 s+ slower", "0.131 vs 0.073",
+    f"{left[0][1]:.3f} vs {left[-1][1]:.3f}")
+rep("R3g", "Fig 5: hoop thirds vs expected, slowest / fastest", "1.00 / 1.15",
+    f"{right[0][1]:.2f} / {right[-1][1]:.2f}")
+
+fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 5.0), gridspec_kw={"width_ratios": [1.25, 1]})
+xs_ = np.arange(len(left))
+ax[0].bar(xs_, [v[1] for v in left], color=[BLUE, BLUE, GREY, RED, RED], alpha=0.85, width=0.65)
+ax[0].errorbar(xs_, [v[1] for v in left], yerr=[[v[1] - v[2] for v in left], [v[3] - v[1] for v in left]],
+               fmt="none", ecolor=INK, lw=1.1, capsize=3)
+for x_, v in zip(xs_, left):
+    ax[0].text(x_, v[3] + 0.003, f"{100 * v[1]:.1f}%", ha="center", fontsize=9)
+ax[0].set_xticks(xs_, [v[0] for v in left], fontsize=8.5)
+ax[0].set_xlabel("get-off on the snap vs the same player's own average")
+ax[0].set_ylabel("pressure rate per pass rush")
+ax[0].set_title("the same rusher, quicker and slower snaps", fontsize=10, loc="left")
+ax[0].set_yticks([0, 0.04, 0.08, 0.12])
+ax[0].yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
+xr = np.arange(len(right))
+ax[1].bar(xr, [v[1] for v in right], color=[GREY, "#8fb4e3", BLUE], width=0.6)
+ax[1].errorbar(xr, [v[1] for v in right], yerr=[[v[1] - v[2] for v in right], [v[3] - v[1] for v in right]],
+               fmt="none", ecolor=INK, lw=1.1, capsize=3)
+for x_, v in zip(xr, right):
+    ax[1].text(x_, v[3] + 0.02, f"×{v[1]:.2f}", ha="center", fontsize=9.5)
+ax[1].axhline(1, color=INK, lw=0.8, ls=":")
+ax[1].set_ylim(0.6, 1.45)
+ax[1].set_xticks(xr, [f"{v[0]}\n(n={v[4]})" for v in right], fontsize=8.5)
+ax[1].set_xlabel("hoop time, third within position")
+ax[1].set_ylabel("pressures / expected for\nposition and situation")
+ax[1].set_title("rookies by hoop time", fontsize=10, loc="left")
+headline(fig, 5, "Quicker get-off wins snaps, and fast-hoop rookies pressure more",
+         f"Left: {len(rr):,} pass-rush snaps of {rr.nfl_id.nunique()} DL / edge rookies, grouped by how far the snap's "
+         f"get-off sits from the player's own average; logistic GEE odds ratio "
+         f"{np.exp(-m_w.params['z_w']):.2f} [{np.exp(-ci_w[1]):.2f}, {np.exp(-ci_w[0]):.2f}] per {SD_W:.2f} s quicker. "
+         f"Right: {dhp.nfl_id.nunique()} rookies with a hoop rep, "
+         f"pressures divided by the number expected from position and situation; odds ratio "
+         f"{np.exp(m_hp.params['z_fast']):.2f} [{np.exp(ci_hp[0]):.2f}, {np.exp(ci_hp[1]):.2f}] per SD faster hoop "
+         f"after the stopwatch drills and draft slot (p {m_hp.pvalues['z_fast']:.4f}; "
+         f"{100 * np.mean(bs_hp > 0):.0f}% of whole-player resamples positive). "
+         "Bars and brackets: 95% intervals (player bootstrap; GEE robust for the odds ratios).")
+save(fig, "fig5_getoff_pressure.png")
+lap("Result 3: pressure")
 
 # %% [markdown]
 # ## 5. Robustness: the 2023 class
@@ -700,7 +976,7 @@ print("game player-plays", len(gp), " players with game traits", len(G), " joine
 lap("game traits")
 
 # %% [markdown]
-# ## 7. Result 3: the first second of the 40, and pressure
+# ## 7. Result 4: the first second of the 40, and pressure
 #
 # **Translation.** The tracked 40-yard speed at 1.0 s (`v10`) against the same speed in games, for cornerbacks and
 # defensive tackles; and the partial rank correlation after the stopwatch 10-yard split and the weight.
@@ -719,6 +995,7 @@ def partial(a, b, Z):
 
 
 print("Result 3: translation")
+PART, SPLIT_R = {}, {}
 for g_, w_r, w_p in (("CB", "+0.41", "+0.37"), ("DT", "+0.44", "+0.32")):
     k = J[J.grp == g_][["D_v10_40", "G_v10", "ten_yd_split", "combine_weight"]]
     s = k[["D_v10_40", "G_v10"]].dropna()
@@ -726,7 +1003,10 @@ for g_, w_r, w_p in (("CB", "+0.41", "+0.37"), ("DT", "+0.44", "+0.32")):
     rep("R3", f"{g_} drill v10 vs game burst rho", w_r, f"{rho(s.D_v10_40.values, s.G_v10.values):+.2f}")
     rep("R3", f"{g_} beyond split + weight (partial rho)", w_p,
         f"{partial(kw.D_v10_40.values, kw.G_v10.values, kw[['ten_yd_split', 'combine_weight']].values):+.2f}")
-    print(f"    n {len(s)} (partial n {len(kw)})")
+    PART[g_] = partial(kw.D_v10_40.values, kw.G_v10.values, kw[['ten_yd_split', 'combine_weight']].values)
+    s2_ = k[["ten_yd_split", "G_v10"]].dropna()
+    SPLIT_R[g_] = rho(-s2_.ten_yd_split.values, s2_.G_v10.values)   # sign: positive = quicker split, quicker in games
+    print(f"    n {len(s)} (partial n {len(kw)}), stopwatch split alone vs game burst {SPLIT_R[g_]:+.2f}")
 
 # %% [markdown]
 # **Figure 6.** For each position, the two players whose stopwatch 10-yard splits are within 0.02 s of each other but
@@ -755,7 +1035,8 @@ def speed_curves(pid, t_max=2.0):
     return out
 
 
-fig, ax = plt.subplots(2, 2, figsize=(10, 7.4), gridspec_kw={"width_ratios": [3, 2]})
+fig, ax = plt.subplots(2, 2, figsize=(FIG_W, 8.2), gridspec_kw={"width_ratios": [3, 2]})
+V10N = {}
 for row, g_ in enumerate(["CB", "DT"]):
     kk = J[J.grp == g_].dropna(subset=["D_v10_40", "G_v10", "ten_yd_split"]).join(creep)
     ok = kk.index[kk.creep <= kk.creep.median()]
@@ -774,31 +1055,39 @@ for row, g_ in enumerate(["CB", "DT"]):
         for u in cur:
             ax[row, 0].plot(np.arange(len(u)) / HZ, u, color=col, lw=0.8, alpha=0.35)
         ax[row, 0].plot(np.arange(L) / HZ, np.mean([u[:L] for u in cur], axis=0), color=col, lw=2.2,
-                        label=f"{kk.display_name[i]}: 10-yd {kk.ten_yd_split[i]:.2f} s, v@1.0 s {kk.D_v10_40[i]:.2f}, "
-                              f"game burst {kk.G_v10[i]:.2f}")
+                        label=f"{kk.display_name[i]}: split {kk.ten_yd_split[i]:.2f} s, {kk.D_v10_40[i]:.1f} yd/s at "
+                              f"1.0 s; in games {kk.G_v10[i]:.2f}")
     ax[row, 0].axvline(1.0, color="#999", lw=0.8, ls=":")
     ax[row, 0].set_xlim(0, 2)
-    ax[row, 0].set_xlabel("time from first movement in the 40-yd dash (s)")
+    ax[row, 0].set_xlabel("seconds from the first movement in the 40-yard dash")
     ax[row, 0].set_ylabel("tracked speed (yd/s)")
-    ax[row, 0].set_title(f"{g_}: same stopwatch 10-yd split, different rise", fontsize=10)
-    ax[row, 0].legend(frameon=False, fontsize=7.5, loc="lower right")
+    ax[row, 0].set_title(f"{g_}: same stopwatch 10-yard split, different first second", fontsize=10.5, loc="left",
+                         weight="bold")
+    ax[row, 0].legend(frameon=False, fontsize=8, loc="upper left")
+    ax[row, 0].text(1.02, 0.3, "1.0 s", fontsize=8.5, color="#555555")
     s = kk[["D_v10_40", "G_v10", "draft_year"]]
     for v in (2023, 2024, 2025):
         m = s.draft_year == v
-        ax[row, 1].scatter(s.D_v10_40[m], s.G_v10[m], s=16, color=YEAR_COL[v], alpha=0.75, label=f"draft {v}")
+        ax[row, 1].scatter(s.D_v10_40[m], s.G_v10[m], s=16, color=YEAR_COL[v], alpha=0.75, label=f"{v} draft class")
     for i in pair:
         ax[row, 1].scatter([kk.D_v10_40[i]], [kk.G_v10[i]], s=70, facecolor="none", edgecolor=INK, lw=1.4)
     bb = np.polyfit(s.D_v10_40, s.G_v10, 1)
     xs = np.linspace(s.D_v10_40.min(), s.D_v10_40.max(), 50)
     ax[row, 1].plot(xs, np.polyval(bb, xs), color=INK, lw=1)
-    ax[row, 1].set_xlabel("drill: 40-yd speed at 1.0 s (yd/s)")
-    ax[row, 1].set_ylabel("game: speed 1.0 s after start (yd/s)")
-    ax[row, 1].set_title(f"{g_} (n={len(s)}): Spearman {rho(s.D_v10_40.values, s.G_v10.values):+.2f}", fontsize=10)
-    ax[row, 1].legend(frameon=False, fontsize=7)
-fig.suptitle("Figure 6. The first second of the 40-yard dash", x=0.02, ha="left", fontsize=12)
-fig.tight_layout()
-fig.savefig(os.path.join(OUT, "fig6_forty_curve.png"), dpi=130)
-plt.close(fig)
+    ax[row, 1].set_xlabel("Combine: 40-yd speed at 1.0 s (yd/s)")
+    ax[row, 1].set_ylabel("games: speed 1.0 s after\nfirst movement (yd/s)")
+    ax[row, 1].set_title(f"{g_}, all {len(s)} players: ρ {rho(s.D_v10_40.values, s.G_v10.values):+.2f}", fontsize=10.5,
+                         loc="left", weight="bold")
+    ax[row, 1].legend(frameon=False, fontsize=7.5, loc="lower right")
+    V10N[g_] = len(s)
+headline(fig, 6, "Same 10-yard split, different first second, and the first second shows up in games",
+         "Left: the two players (circled on the right) whose stopwatch 10-yard splits are within 0.02 s but whose "
+         "tracked speed 1.0 s into the 40 differs most; thin lines are single reps, thick the mean. Right: tracked "
+         f"speed at 1.0 s against the same quantity measured after the snap in games (cornerbacks n={V10N['CB']}, "
+         f"defensive tackles n={V10N['DT']}). For cornerbacks the stopwatch split alone barely tracks game burst "
+         f"(ρ {SPLIT_R['CB']:+.2f}); the tracked first second adds {PART['CB']:+.2f} (CB) and {PART['DT']:+.2f} (DT) "
+         "beyond the split and weight.")
+save(fig, "fig6_forty_curve.png")
 lap("Figure 6")
 
 # %% [markdown]
@@ -879,6 +1168,8 @@ rng = np.random.default_rng(0)
 arr = np.array(list(GROUPS_P))
 bs = np.array([b for b in pmap(boot_gee, [rng.choice(arr, len(arr)) for _ in range(300)]) if b == b])
 rep("R3", "player bootstrap share > 0", "92%", f"{100 * np.mean(bs > 0):.0f}%")
+BOOT_POS_DT = 100 * np.mean(bs > 0)
+BOOT_CI_DT = np.percentile(bs, [2.5, 97.5])
 rep("R3", "player bootstrap 95% interval", "[−0.04, +0.30]",
     f"[{np.percentile(bs, 2.5):+.2f}, {np.percentile(bs, 97.5):+.2f}]".replace("-", "−"))
 ids_dl, _, dpr_dl = rush_set(DL_POS)
@@ -962,33 +1253,44 @@ def eb_rate(k, n):
 
 c_dt = cnt.reindex(ids_dt)
 eb = pd.Series(eb_rate(c_dt["sum"].values.astype(float), c_dt["size"].values.astype(float)), index=ids_dt)
-fig, ax = plt.subplots(1, 2, figsize=(11, 4.3))
+fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 5.0))
 xb = np.arange(3)
-ax[0].bar(xb, [r_[2] for r_ in trows], color=["#adb5bd", "#868e96", "#d9480f"], width=0.6)
+ax[0].bar(xb, [r_[2] for r_ in trows], color=["#c9c8c3", "#9ec3ee", BLUE], width=0.6)
 ax[0].errorbar(xb, [r_[2] for r_ in trows], yerr=[[r_[2] - r_[3] for r_ in trows], [r_[4] - r_[2] for r_ in trows]],
                fmt="none", ecolor=INK, capsize=5)
-ax[0].set_xticks(xb, [f"{r_[0]} v10\n{r_[5]:.1f}-{r_[6]:.1f} yd/s\n({r_[1]} players)" for r_ in trows])
-ax[0].set_ylabel("pressure per pass-rush snap")
-ax[0].set_title("Figure 7. DT / NT pressure rate by 40-yd speed at 1.0 s", fontsize=10)
+for x_, r_ in zip(xb, trows):
+    ax[0].text(x_, 0.004, f"{r_[2]:.3f}\n[{r_[3]:.3f}, {r_[4]:.3f}]", ha="center", va="bottom", fontsize=9.5,
+               color=INK, weight="bold")
+ax[0].set_xticks(xb, [f"bottom third\n{trows[0][5]:.1f}–{trows[0][6]:.1f} yd/s\n({trows[0][1]} players)",
+                      f"middle third\n{trows[1][5]:.1f}–{trows[1][6]:.1f} yd/s\n({trows[1][1]} players)",
+                      f"top third\n{trows[2][5]:.1f}–{trows[2][6]:.1f} yd/s\n({trows[2][1]} players)"])
+ax[0].set_ylabel("pressures per pass-rush snap")
+ax[0].set_title("by tracked 40-yd speed at 1.0 s", fontsize=10.5, loc="left", weight="bold")
 for v in (2023, 2024, 2025):
     k = ids_dt[(yr_dt == v).values]
-    ax[1].scatter(v_dt[k], eb[k], s=np.sqrt(c_dt.loc[k, "size"]) * 3, color=YEAR_COL[v], alpha=0.75,
-                  label=f"draft {v}", edgecolor="white")
+    ax[1].scatter(v_dt[k], eb[k], s=np.sqrt(c_dt.loc[k, "size"]) * 3, color=YEAR_COL[v], alpha=0.8,
+                  label=f"{v} draft class", edgecolor="white")
 mm = gee("pr ~ z_v10", dpr)
 gx = np.linspace(v_dt.min(), v_dt.max(), 50)
 ax[1].plot(gx, 1 / (1 + np.exp(-(mm.params["Intercept"] + mm.params["z_v10"] * (gx - v_dt.mean()) / v_dt.std()))),
-           color=INK, lw=1.5, label="GEE fit (v10 only)")
-ax[1].set_xlabel("40-yd drill: speed at 1.0 s after the start (yd/s)")
-ax[1].set_ylabel("shrunken pressure rate")
-ax[1].set_title("each player; dot area = rush snaps", fontsize=10)
-ax[1].legend(frameon=False, fontsize=8)
-fig.tight_layout()
-fig.savefig(os.path.join(OUT, "fig7_dt_pressure_tercile.png"), dpi=130)
-plt.close(fig)
+           color=INK, lw=1.5, label="logistic fit")
+ax[1].set_xlabel("Combine: tracked 40-yd speed at 1.0 s (yd/s)")
+ax[1].set_ylabel("pressure rate per rookie (shrunken)")
+ax[1].set_title("each rookie; dot area = rush snaps", fontsize=10.5, loc="left", weight="bold")
+ax[1].legend(frameon=False, fontsize=8.5, loc="upper left")
+headline(fig, 7, "Interior rushers with a faster first second in the 40 pressure more often",
+         f"{len(ids_dt)} DT / NT rookies, {len(dpr):,} pass-rush snaps. Left: pooled pressure rate by third of the "
+         f"tracked first second ({trows[2][2] / trows[0][2]:.2f}× from bottom to top), with player bootstrap 95% intervals. Adjusted for position, the stopwatch 40 and "
+         f"split, weight and draft slot, each SD adds odds ratio {np.exp(b_p):.2f} [{np.exp(ci_p[0]):.2f}, "
+         f"{np.exp(ci_p[1]):.2f}] (GEE, clustered by player; coefficient {b_p:+.3f} [{ci_p[0]:+.3f}, {ci_p[1]:+.3f}]); "
+         f"{BOOT_POS_DT:.0f}% of whole-player resamples stay positive, 95% [{BOOT_CI_DT[0]:+.2f}, {BOOT_CI_DT[1]:+.2f}]. "
+         f"The {len(k25)}-player 2025 class alone: {b25:+.2f} [{ci25[0]:+.2f}, {ci25[1]:+.2f}]; the classes do not "
+         f"differ (Wald p {float(wt.pvalue):.2f}). Right: one dot per rookie, by draft class.".replace("-0", "−0"))
+save(fig, "fig7_dt_pressure_tercile.png")
 lap("Result 3")
 
 # %% [markdown]
-# ## 8. Result 4: does it hold for the next class?
+# ## 8. Result 5: does it hold for the next class?
 #
 # Fixed before the run: for each position group, OLS on standardized inputs fitted on the 2023 and 2024 classes only,
 # then used on the 2025 class.
@@ -1028,6 +1330,108 @@ for g_ in GROUPS:
 MAP = pd.DataFrame(pairs_all)
 MAP["q"] = bh(MAP.p.values)
 print(f"in-sample map: {len(MAP)} pairs, BH q < 0.10: {int((MAP.q < 0.10).sum())}")
+
+
+def rho_within_class(k, d_, t_):
+    """Spearman with ranks taken inside each draft class, so class-level shifts cannot make a correlation."""
+    s = k[[d_, t_, "draft_year"]].dropna()
+    rk = s.groupby("draft_year")[[d_, t_]].rank(pct=True)
+    return rho(rk[d_].values, rk[t_].values)
+
+
+MAP["rho_wc"] = [rho_within_class(J[J.grp == r_.grp], r_.drill, r_.game) for r_ in MAP.itertuples()]
+SIG = MAP[MAP.q < 0.10]
+ART = SIG[(SIG.rho * SIG.rho_wc <= 0) | (SIG.rho_wc.abs() < SIG.rho.abs() / 3)]   # vanishes inside the classes
+print(SIG.round(3).to_string(index=False))
+rep("R4", "map: drill x game pairs tested", "112", f"{len(MAP)}")
+rep("R4", "map: pairs with BH q < 0.10", "10", f"{len(SIG)}")
+rep("R4", "map: of those, artefacts of class shifts", "1", f"{len(ART)}")
+art = ART.iloc[0]
+rep("R4", "map: the artefact pooled -> within class", "−0.31 → −0.01",
+    f"{art.rho:+.2f} → {art.rho_wc:+.2f}".replace("-", "−"))
+for g_, w_ in (("S", "+0.03"), ("EDGE", "+0.02"), ("OL", "−0.05")):
+    r_ = MAP[(MAP.grp == g_) & MAP.primary].iloc[0]
+    rep("R4", f"map: {g_} fixed pair rho", w_, f"{r_.rho:+.2f}".replace("-", "−"))
+r_ = MAP[(MAP.grp == "EDGE") & (MAP.drill == "D_v10_40") & (MAP.game == "G_vmax")].iloc[0]
+rep("R4", "map: EDGE 40-yd first second -> game top speed", "+0.47", f"{r_.rho:+.2f}")
+
+# %% [markdown]
+# **Figure 8: the map.** Every drill x game pair for every position group, the pair fixed in advance boxed, the pairs
+# that survive Benjamini-Hochberg at q < 0.10 in bold, and the one that is only a shift between draft classes struck.
+
+# %%
+D_WORDS = ["40 top speed", "40 speed at 1.0 s", "acceleration,\nall drills", "deceleration,\nall drills"]
+G_WORDS = ["top\nspeed", "speed\nat 1.0 s", "peak\naccel.", "peak\ndecel."]
+GRP_WORDS = {"WR": "WR", "TE": "TE", "CB": "CB", "S": "Safety", "EDGE": "Edge", "DT": "DT / NT", "OL": "OL"}
+from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
+from matplotlib.patches import Rectangle  # noqa: E402
+CMAP = LinearSegmentedColormap.from_list("div", [RED, "#f4f3ef", BLUE])
+fig, axs = plt.subplots(2, 4, figsize=(FIG_W, 7.4))
+for i_, g_ in enumerate(GROUPS):
+    a_ = axs.flat[i_]
+    k = MAP[MAP.grp == g_]
+    M = np.full((4, 4), np.nan)
+    for r_ in k.itertuples():
+        M[DT_.index(r_.drill), GT_.index(r_.game)] = r_.rho
+    a_.imshow(M, cmap=CMAP, vmin=-0.6, vmax=0.6, aspect="auto")
+    for r_ in k.itertuples():
+        yi, xi = DT_.index(r_.drill), GT_.index(r_.game)
+        sig = r_.q < 0.10
+        is_art = sig and r_.Index in ART.index
+        a_.text(xi, yi, f"{r_.rho:+.2f}".replace("-", "−"), ha="center", va="center",
+                fontsize=9 if sig else 8, weight="bold" if sig else "normal",
+                color="#ffffff" if abs(r_.rho) > 0.40 else (INK if sig else "#666666"))
+        if sig:
+            a_.plot(xi + 0.36, yi - 0.34, marker="o", ms=3.5, color=INK)
+        if is_art:
+            a_.plot([xi - 0.38, xi + 0.38], [yi, yi], color=INK, lw=1.2)
+        if r_.primary:
+            a_.add_patch(Rectangle((xi - 0.47, yi - 0.47), 0.94, 0.94, fill=False, ec=INK, lw=2))
+    for yi in range(4):
+        for xi in range(4):
+            if np.isnan(M[yi, xi]):
+                a_.text(xi, yi, "n<15", ha="center", va="center", fontsize=7, color=GREY)
+    n_g = int(k.n.max())
+    a_.set_title(f"{GRP_WORDS[g_]}  (n ≤ {n_g})", fontsize=10, loc="left", weight="bold", pad=4)
+    a_.xaxis.tick_top()
+    a_.set_xticks(range(4), G_WORDS, fontsize=8)
+    a_.set_yticks(range(4), D_WORDS if i_ % 4 == 0 else [""] * 4, fontsize=8)
+    a_.tick_params(length=0, pad=2)
+    for sp_ in a_.spines.values():
+        sp_.set_visible(False)
+lg = axs[1, 3]
+lg.axis("off")
+cb_ax = lg.inset_axes([0.05, 0.84, 0.85, 0.07])
+sm_ = plt.cm.ScalarMappable(cmap=CMAP, norm=plt.Normalize(-0.6, 0.6))
+cbar = fig.colorbar(sm_, cax=cb_ax, orientation="horizontal")
+cbar.set_ticks([-0.6, -0.3, 0, 0.3, 0.6])
+cbar.ax.tick_params(labelsize=8)
+cbar.outline.set_visible(False)
+lg.text(0.05, 0.95, "Spearman ρ, drill vs game", fontsize=8.5, transform=lg.transAxes, color=INK)
+lg.add_patch(Rectangle((0.05, 0.56), 0.16, 0.14, fill=False, ec=INK, lw=2, transform=lg.transAxes))
+lg.text(0.27, 0.63, "pair fixed in advance\n(one per position)", fontsize=8.5, va="center", transform=lg.transAxes)
+lg.text(0.13, 0.43, "+0.44", fontsize=9, weight="bold", ha="center", va="center", transform=lg.transAxes)
+lg.plot(0.225, 0.47, marker="o", ms=3.5, color=INK, transform=lg.transAxes)
+lg.text(0.27, 0.43, f"BH q < 0.10 over\nall {len(MAP)} pairs", fontsize=8.5, va="center",
+        transform=lg.transAxes)
+lg.text(0.13, 0.25, f"{art.rho:+.2f}".replace("-", "−"), fontsize=9, weight="bold", ha="center", va="center",
+        transform=lg.transAxes)
+lg.plot([0.05, 0.21], [0.25, 0.25], color=INK, lw=1.2, transform=lg.transAxes)
+lg.text(0.27, 0.25, "gone with ranks\ninside draft class", fontsize=8.5, va="center", transform=lg.transAxes)
+lg.text(0.05, 0.0, "rows: Combine drill (tracked)\ncolumns: same rookie in games", fontsize=8, color="#555555",
+        va="bottom", transform=lg.transAxes)
+n_true = len(SIG) - len(ART)
+TRUE = SIG.drop(ART.index)
+assert TRUE.drill.isin(["D_vmax40", "D_v10_40"]).all() and (TRUE.rho > 0).all()
+headline(fig, 8, f"What carries into games is 40-yard speed: all {len(TRUE)} surviving pairs start in the 40",
+         f"In-sample map, 2023–25 rookies: every tracked drill trait against every game trait in seven position groups "
+         f"({len(MAP)} pairs with 15+ players). {len(SIG)} survive Benjamini–Hochberg at q < 0.10; {len(ART)} of them "
+         f"(WR acceleration, {art.rho:+.2f}) falls to {art.rho_wc:+.2f} with ranks inside each draft class, leaving "
+         f"{n_true}, all positive, in {', '.join(sorted(TRUE.grp.unique(), key=GROUPS.index))}; none uses the "
+         "all-drill composites. Fixed pairs near zero for safeties, edge rushers' first second and the offensive "
+         "line.".replace("-0", "−0"))
+fig.subplots_adjust(left=0.135, right=0.985, top=1 - 2.0 / 7.4, bottom=0.03, wspace=0.07, hspace=0.42)
+save(fig, "fig8_translation_map.png")
 
 RNG = np.random.default_rng(11)
 
@@ -1097,27 +1501,43 @@ rep("R4", "EDGE v10 -> top speed, F − S", "+0.29 [−0.02, +0.67]",
 rep("R4", "EDGE 2025 players", "14", f"{ed.n}")
 
 prim_rows = FW[FW.primary]
-labels = [f"{r_.grp}  ({r_.pair}, n={r_.n})" for r_ in prim_rows.itertuples()] + [f"Pooled  (7 positions, n={len(PP)})"]
+PAIR_WORDS = {"vmax40 -> vmax": "40-yd top speed → game top speed",
+              "v10_40 -> v10": "40-yd speed at 1.0 s → same in games",
+              "acc -> amax": "drill acceleration → game peak acceleration"}
+POS_WORDS = {"WR": "WR", "TE": "TE", "CB": "CB", "S": "Safety", "EDGE": "Edge", "DT": "DT", "OL": "OL"}
+labels = [f"{POS_WORDS[r_.grp]}: {PAIR_WORDS.get(r_.pair, r_.pair)}  (n={r_.n})" for r_ in prim_rows.itertuples()]
+labels += [f"All seven pooled  (n={len(PP)})"]
 vals = [(r_.rS, r_.rF, r_.loF, r_.hiF) for r_ in prim_rows.itertuples()] + [(rS, rF, ci[0], ci[1])]
-fig, ax = plt.subplots(figsize=(9, 5.2))
-ys = np.arange(len(vals))[::-1]
+fig, ax = plt.subplots(figsize=(FIG_W, 6.2))
+ys = np.arange(len(vals))[::-1].astype(float)
+ys[-1] -= 0.4
 for yy, (s_, f_, lo, hi) in zip(ys, vals):
     ax.plot([lo, hi], [yy, yy], color=BLUE, lw=2)
     ax.plot(f_, yy, "o", ms=9, color=BLUE, mec="white", mew=2, zorder=3)
-    ax.plot(s_, yy + 0.22, "D", ms=7, mfc="white", mec=ORANGE, mew=2, zorder=3)
+    ax.plot(s_, yy + 0.24, "D", ms=7, mfc="white", mec=ORANGE, mew=2, zorder=3)
 ax.axvline(0, color=GREY, lw=1)
-ax.axhline(0.55, color="#e6e5e1", lw=1)
+ax.axhline(ys[-1] + 0.7, color=LIGHT, lw=1)
 ax.set_yticks(ys)
 ax.set_yticklabels(labels)
+ax.get_yticklabels()[-1].set_weight("bold")
+ax.tick_params(axis="y", length=0)
+ax.spines["left"].set_visible(False)
 ax.set_xlim(-1, 1)
-ax.set_xlabel("Spearman ρ on 2025 rookies (fit on 2023-24 only)")
-ax.plot([], [], "o", color=BLUE, ms=9, label="Drill + stopwatch + weight (90% interval)")
-ax.plot([], [], "D", mfc="white", mec=ORANGE, mew=2, ms=7, label="Stopwatch + weight only")
+ax.set_xlabel("Spearman ρ, predicted vs actual game value (2025 rookies)")
+ax.plot([], [], "o", color=BLUE, ms=9, label="tracked drill + stopwatch + weight (90% interval)")
+ax.plot([], [], "D", mfc="white", mec=ORANGE, mew=2, ms=7, label="stopwatch + weight only")
+ax.set_ylim(ys[-1] - 0.6, ys[0] + 1.7)
 ax.legend(loc="upper left", frameon=False, fontsize=9)
-ax.set_title("Figure 8. The drill predicts the next class, but not beyond the stopwatch", loc="left", fontsize=11)
-fig.tight_layout()
-fig.savefig(os.path.join(OUT, "fig8_forward_check.png"), dpi=150)
-plt.close(fig)
+GAIN_TXT = (f"{abs(dd):+.2f}" if abs(dd) < 0.005 else f"{dd:+.2f}") + f" [{ciD[0]:+.2f}, {ciD[1]:+.2f}]".replace("-", "−")
+headline(fig, 9, f"The drill predicts the next class (ρ {rF:+.2f}), but not yet beyond the stopwatch ({rS:+.2f})",
+         "Fitted on the 2023–24 draft classes only, then scored on the 2025 class the fit never saw. One drill-to-game "
+         "pair per position, fixed before the run. Blue: the model with the tracked drill; orange: the same model "
+         f"without it. Bars: 90% player bootstrap intervals. Pooled over {len(PP)} rookies: ρ {rF:+.2f} "
+         f"[{ci[0]:+.2f}, {ci[1]:+.2f}]; gain over the stopwatch {GAIN_TXT}. Widest single gaps, both crossing zero: "
+         f"cornerbacks {cb.dFS:+.2f} [{cb.loFS:+.2f}, {cb.hiFS:+.2f}] on {cb.n} players, and edge rushers on the "
+         f"secondary pair 40-yd first second → game top speed {ed.dFS:+.2f} [{ed.loFS:+.2f}, {ed.hiFS:+.2f}] on {ed.n}."
+         .replace("-0", "−0"))
+save(fig, "fig9_forward_check.png")
 lap("Result 4")
 
 # %% [markdown]
@@ -1131,4 +1551,6 @@ pd.set_option("display.width", 200)
 pd.set_option("display.max_colwidth", 60)
 print(RT.to_string(index=False))
 RT.to_csv(os.path.join(OUT, "numbers.csv"), index=False)
+with open(os.path.join(OUT, "captions.txt"), "w") as f_:
+    f_.write("\n".join(sorted(CAPTIONS, key=lambda c: int(c.split(".")[0].split()[1]))))
 print(f"\n{int(RT.match.sum())} of {len(RT)} numbers match the write-up.  Total run time {time.time() - T0:.0f} s.")

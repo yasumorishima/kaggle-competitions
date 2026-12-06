@@ -1,0 +1,27 @@
+gga/kernels/gpu13 (v13gpu)
+
+Base: "GGA 0.388 | Stateful Thinking Coach + Fast Actor" by Pratham Jain (kindasomethin)
+  https://www.kaggle.com/code/kindasomethin/gga-0-388-stateful-thinking-coach-fast-actor
+  version 2 (last run 2026-12-02 14:06 UTC), public LB 0.374 / 0.388 (author's two runs)
+  License: Apache-2.0 (Kaggle public notebook). Saved unchanged (outputs stripped) with a credit cell in base_388.ipynb.
+  Its own credits: nihilisticneuralnet (QwenFN agent), lightningv08 (background coach), ozertuu (v10 stack, SGLang
+  cache), kozykappa (0.360 stack), Elias T.-H. Shieh (probe list), Tong Hui Kang (sample-game solvers), dfranzen
+  (model and serving stack), Daniel Franzen's ARC-AGI-3 write-up (stateful coach, change image, game-over frame).
+  Inputs (same as the base, offline): competition generalist-gaming-agent, dataset dfranzen/pennyroyal-v253,
+  kernel ozertuu/gga-sglang-cache-builder, models dfranzen/intel-qwen3.8-flash-next-w4a16-autoround and
+  dfranzen/albucino-qwen3-8-flash-next-drafter. RTX Pro 6000, same docker image digest as the base.
+
+The one part: "Failure Notes + Two Frames" by Alex Chilton (alexchilton)
+  https://www.kaggle.com/code/alexchilton/gga-0-369-failure-notes-two-frames-measured
+  version 11 (last run 2026-12-02), on the same 0.388 base; author's board reads 0.377 / 0.361 (unchanged base on his
+  account 0.335 / 0.348). The idea is his (after the Lumine 2 paper, arXiv 2612.02332); code ported from his
+  version 11 into the base's `class QwenAgent:` cell (11 places; the patched cell equals his cell except one
+  "# [ours] v13" marker line). Read as JSON only, not executed here.
+  G2 failure notes: REFLECT line (cause; change) asked of the coach after a full scene change or a game-over SCREEN;
+     last 3 per game go into every later coach and actor prompt.
+  E2 two frames: the actor also sees the frame at its previous reply (512 px, at most 4 s old).
+  Not ported: nothing else differs in his code; the base's change image and pre-transition frame for the coach are
+  kept as they are (his REFLECT trigger reuses the base's big_before). His start-up and other cells equal the base.
+  No start-up part (v12gpu's) in this build; FULL_COMMIT = False as in the base.
+
+Rebuild: sh build.sh rebuild   (python3 -I patch13.py base_388.ipynb main.ipynb)

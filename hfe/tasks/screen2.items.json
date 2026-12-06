@@ -1,0 +1,66 @@
+{
+ "strings1": {
+  "prompt": "Each child holds one end of a string, and the other end is tied to a prize. Which prize is Dan's string tied to? Answer with the prize only.",
+  "gold": "kite"
+ },
+ "strings2": {
+  "prompt": "Each child holds one end of a string, and the other end is tied to a prize. Which prize is Cleo's string tied to? Answer with the prize only.",
+  "gold": "boat"
+ },
+ "spot1": {
+  "prompt": "The two panels are identical except for one square. Which square is different? Answer with its column letter and row number only, for example B4.",
+  "gold": "C1"
+ },
+ "spot2": {
+  "prompt": "The two panels are identical except for one square. Which square is different? Answer with its column letter and row number only, for example B4.",
+  "gold": "A6"
+ },
+ "maze1": {
+  "prompt": "Starting from the blue dot, which exit (A, B or C) can be reached without crossing a wall? Answer with the letter only.",
+  "gold": "A"
+ },
+ "maze2": {
+  "prompt": "Starting from the blue dot, which exit (A, B or C) can be reached without crossing a wall? Answer with the letter only.",
+  "gold": "C"
+ },
+ "scat1": {
+  "prompt": "How many arrows point to the left? Answer with the number only.",
+  "gold": "8"
+ },
+ "scat2": {
+  "prompt": "How many arrows point up? Answer with the number only.",
+  "gold": "8"
+ },
+ "clock7": {
+  "prompt": "What time does the clock show? Answer in the form H:MM only.",
+  "gold": "7:43"
+ },
+ "clock10": {
+  "prompt": "What time does the clock show? Answer in the form H:MM only.",
+  "gold": "10:08"
+ },
+ "spiral1": {
+  "prompt": "The beads are threaded on a string that starts at the black square in the middle. Counting along the string from the black square, what colour is bead number 15? Answer with the colour only.",
+  "gold": "purple"
+ },
+ "spiral2": {
+  "prompt": "The beads are threaded on a string that starts at the black square in the middle. Counting along the string from the black square, what colour is bead number 22? Answer with the colour only.",
+  "gold": "purple"
+ },
+ "cards1": {
+  "prompt": "Exactly two of these cards are identical. Which two? Answer with the two card numbers only.",
+  "gold": "7 and 8"
+ },
+ "cards2": {
+  "prompt": "Exactly two of these cards are identical. Which two? Answer with the two card numbers only.",
+  "gold": "5 and 8"
+ },
+ "long1": {
+  "prompt": "What colour is book number 13 counting from the right-hand end of the shelf? Answer with the colour only.",
+  "gold": "pink"
+ },
+ "long2": {
+  "prompt": "What colour is book number 17 counting from the right-hand end of the shelf? Answer with the colour only.",
+  "gold": "purple"
+ }
+}

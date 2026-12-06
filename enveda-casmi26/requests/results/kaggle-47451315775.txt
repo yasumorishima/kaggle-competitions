@@ -1,0 +1,9 @@
+request: e3k521-1-run
+run: 47451315775  status: success  action: kernel  dir: enveda-casmi26/kernels/e3  submit: no
+kernel: yasunorim/casmi26-e3k521-1  version: 1
+memo: Commit run only (12-05 slot). new public base kozykappa 'CASMI26 LB[0.521] Isomer Fusion AS355' v2 (the source of the 0.521 lineage: ionwraith v27 and alexchilton 78 Arms run it byte for byte; = kozykappa 0.520 v6 with the exp355 GLACIER input AS355; no NLC) + our bundle inside its frozen pipeline (np/onp, ownco, lfrag); datasets exactly the public list + our COCONUT (its ICE+GL runs from dmitriigluzdov's attributed-v4g assets). Hypothesis: the 0.521 base plus our bundle keeps >= 0.521. Pair with e3k520-1 (differences: NLC cell absent, GLACIER input AS355). Effect estimate vs e3k520-1: 0 molecules top-1 (interval -1..+1; public 0.520 -> 0.521 for the AS355 switch = +0.1 public molecule).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3k521-1
+
+output files:

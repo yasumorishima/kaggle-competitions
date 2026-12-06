@@ -1,0 +1,9 @@
+request: ntl0-pair-1
+run: 47317553716  status: failure  action: kernel  dir: name-that-llm/kernels/ntl0/pair  submit: yes
+kernel: yasunorim/ntl0-pair  version: 
+memo: ntl0-pair: same own TF-IDF stack as ntl0-argmax (LB 0.424) + pair pull (kernels/ntl1/ours_pair.py): test passages that are mutual char n-gram nearest neighbours with cosine above the train 99.9% same-prompt quantile pool log-probs (A 0.6). Hypothesis: the hidden test repeats a model on one prompt (the 12-04 assignment loss -0.058 is reproduced only with repeats, tools/shift_sim.py). OOF cost if false: +0.0004 [0.000, 0.001]. Effect if true: +0.005 to +0.03. Pair with ntl0-argmax. CPU kernel.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel push error: Maximum batch CPU session count of 5 reached.
+
+output files:

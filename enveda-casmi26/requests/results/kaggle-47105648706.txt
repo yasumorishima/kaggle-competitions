@@ -1,0 +1,9 @@
+request: e3v-tpu400-1-run
+run: 47105648706  status: success  action: kernel  dir: enveda-casmi26/kernels/e3v/tpu400  submit: no
+kernel: yasunorim/casmi26-e3v-tpu400  version: 1
+memo: VALIDATION only, no submission (12-02 audit: by 12-05 a local paired check of fc on 400 molecules of e180-not-in-train, i512fw vs i512fwfc through the whole pipeline; pass = fc net +2 molecules or more and the interval not crossing 0). TPU v5e-8 VM (its 224 CPU cores run ICEBERG / GLACIER and the neural scorers on the CPU; the GPU week quota is spent until 12-05). Same notebook as e3v-cpu12 with n=400 and the fw cell's two simulator budgets raised 1500 -> 3000 s for CPU coverage.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3v-tpu400
+
+output files:
