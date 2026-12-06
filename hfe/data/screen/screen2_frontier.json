@@ -1,0 +1,392 @@
+{
+ "gpt-6.2-sol": {
+  "scat1": {
+   "gold": "8",
+   "answers": [
+    "8",
+    "8",
+    "8"
+   ]
+  },
+  "maze1": {
+   "gold": "A",
+   "answers": [
+    "A",
+    "A",
+    "A"
+   ]
+  },
+  "scat2": {
+   "gold": "8",
+   "answers": [
+    "8",
+    "8",
+    "8"
+   ]
+  },
+  "spot2": {
+   "gold": "A6",
+   "answers": [
+    "A6",
+    "A6",
+    "A6"
+   ]
+  },
+  "strings1": {
+   "gold": "kite",
+   "answers": [
+    "kite",
+    "kite",
+    "kite"
+   ]
+  },
+  "long2": {
+   "gold": "purple",
+   "answers": [
+    "Purple",
+    "Purple",
+    "Purple"
+   ]
+  },
+  "cards2": {
+   "gold": "5 and 8",
+   "answers": [
+    "5 and 8",
+    "5 8",
+    "5 8"
+   ]
+  },
+  "clock10": {
+   "gold": "10:08",
+   "answers": [
+    "10:08",
+    "10:08",
+    "10:08"
+   ]
+  },
+  "spot1": {
+   "gold": "C1",
+   "answers": [
+    "C1",
+    "C1",
+    "C1"
+   ]
+  },
+  "spiral1": {
+   "gold": "purple",
+   "answers": [
+    "Purple",
+    "Purple",
+    "Purple"
+   ]
+  },
+  "cards1": {
+   "gold": "7 and 8",
+   "answers": [
+    "7 and 8",
+    "7 and 8",
+    "7 and 8"
+   ]
+  },
+  "spiral2": {
+   "gold": "purple",
+   "answers": [
+    "Purple",
+    "Purple",
+    "Purple"
+   ]
+  },
+  "maze2": {
+   "gold": "C",
+   "answers": [
+    "C",
+    "C",
+    "C"
+   ]
+  },
+  "clock7": {
+   "gold": "7:43",
+   "answers": [
+    "7:43",
+    "7:43",
+    "7:43"
+   ]
+  },
+  "long1": {
+   "gold": "pink",
+   "answers": [
+    "Pink",
+    "Pink",
+    "Pink"
+   ]
+  },
+  "strings2": {
+   "gold": "boat",
+   "answers": [
+    "boat",
+    "boat",
+    "boat"
+   ]
+  }
+ },
+ "claude-sonnet-5-5-default": {
+  "scat1": {
+   "gold": "8",
+   "answers": [
+    "8",
+    "8",
+    "8"
+   ]
+  },
+  "maze1": {
+   "gold": "A",
+   "answers": [
+    "**A**",
+    "**A**",
+    "**A**"
+   ]
+  },
+  "scat2": {
+   "gold": "8",
+   "answers": [
+    "8",
+    "8",
+    "8"
+   ]
+  },
+  "spot2": {
+   "gold": "A6",
+   "answers": [
+    "**A6**\n\nThe only difference is in square A6, which is a yellow triangle in the left panel and a yellow circle in the right panel.",
+    "**A6**",
+    "**A6**"
+   ]
+  },
+  "strings1": {
+   "gold": "kite",
+   "answers": [
+    "**kite**",
+    "**kite**",
+    "**kite**"
+   ]
+  },
+  "long2": {
+   "gold": "purple",
+   "answers": [
+    "Purple",
+    "Purple",
+    "Purple"
+   ]
+  },
+  "cards2": {
+   "gold": "5 and 8",
+   "answers": [
+    "**5 and 8**",
+    "**5 and 8**",
+    "**5 and 8**"
+   ]
+  },
+  "clock10": {
+   "gold": "10:08",
+   "answers": [
+    "**10:08**",
+    "**10:08**",
+    "**10:08**"
+   ]
+  },
+  "spot1": {
+   "gold": "C1",
+   "answers": [
+    "**C1**",
+    "**C1**",
+    "**C1**"
+   ]
+  },
+  "spiral1": {
+   "gold": "purple",
+   "answers": [
+    "Purple",
+    "**Purple**",
+    "Purple"
+   ]
+  },
+  "cards1": {
+   "gold": "7 and 8",
+   "answers": [
+    "**7 and 8**",
+    "**7 and 8**",
+    "**7 and 8**"
+   ]
+  },
+  "spiral2": {
+   "gold": "purple",
+   "answers": [
+    "Purple",
+    "**Purple**",
+    "Purple"
+   ]
+  },
+  "maze2": {
+   "gold": "C",
+   "answers": [
+    "**C**",
+    "**C**",
+    "**C**"
+   ]
+  },
+  "clock7": {
+   "gold": "7:43",
+   "answers": [
+    "**7:43**",
+    "**7:43**",
+    "**7:43**"
+   ]
+  },
+  "long1": {
+   "gold": "pink",
+   "answers": [
+    "Pink",
+    "Pink",
+    "Pink"
+   ]
+  },
+  "strings2": {
+   "gold": "boat",
+   "answers": [
+    "**boat**",
+    "**boat**",
+    "**boat**"
+   ]
+  }
+ },
+ "gemini-3.8-flash": {
+  "scat1": {
+   "gold": "8",
+   "answers": [
+    "8",
+    "8",
+    "8"
+   ]
+  },
+  "maze1": {
+   "gold": "A",
+   "answers": [
+    "A",
+    "A",
+    "C"
+   ]
+  },
+  "scat2": {
+   "gold": "8",
+   "answers": [
+    "8",
+    "8",
+    "8"
+   ]
+  },
+  "spot2": {
+   "gold": "A6",
+   "answers": [
+    "A6",
+    "A6",
+    "A6"
+   ]
+  },
+  "strings1": {
+   "gold": "kite",
+   "answers": [
+    "book",
+    "kite",
+    "book"
+   ]
+  },
+  "long2": {
+   "gold": "purple",
+   "answers": [
+    "Purple",
+    "Purple",
+    "Purple"
+   ]
+  },
+  "cards2": {
+   "gold": "5 and 8",
+   "answers": [
+    "5, 8",
+    "5, 8",
+    "5, 8"
+   ]
+  },
+  "clock10": {
+   "gold": "10:08",
+   "answers": [
+    "10:08",
+    "10:08",
+    "10:08"
+   ]
+  },
+  "spot1": {
+   "gold": "C1",
+   "answers": [
+    "C1",
+    "C1",
+    "C1"
+   ]
+  },
+  "spiral1": {
+   "gold": "purple",
+   "answers": [
+    "Purple",
+    "Purple",
+    "Purple"
+   ]
+  },
+  "cards1": {
+   "gold": "7 and 8",
+   "answers": [
+    "7, 8",
+    "7, 8",
+    "7, 8"
+   ]
+  },
+  "spiral2": {
+   "gold": "purple",
+   "answers": [
+    "Purple",
+    "Purple",
+    "Purple"
+   ]
+  },
+  "maze2": {
+   "gold": "C",
+   "answers": [
+    "**A**",
+    "A",
+    "A"
+   ]
+  },
+  "clock7": {
+   "gold": "7:43",
+   "answers": [
+    "7:43",
+    "7:43",
+    "7:43"
+   ]
+  },
+  "long1": {
+   "gold": "pink",
+   "answers": [
+    "Pink",
+    "pink",
+    "Pink"
+   ]
+  },
+  "strings2": {
+   "gold": "boat",
+   "answers": [
+    "boat",
+    "To find which prize Cleo's string is tied to, let's trace the string starting from **Cleo**:\n\n1. Starts at **Cleo** (3rd box at the top).\n2. Curves downwards and to the right, crossing Dan's string near the center.\n3. Continues down and to the right, crossing Ava's long diagonal string.\n4. Curves downwards toward the bottom-right area.\n5. Leads directly into the **boat**.\n\n**boat**",
+    "boat"
+   ]
+  }
+ }
+}
