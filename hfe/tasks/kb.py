@@ -6,7 +6,9 @@ B = "https://www.kaggle.com/api/v1/benchmarks.BenchmarkTasksApiService/"
 
 
 def rpc(method, body, out=None):
-    cmd = ["curl", "-sS", "-m", "120", "-u", ":", "-X", "POST", "-H", "Content-Type: application/json", "-d", json.dumps(body), B + method]
+    import tempfile
+    tf = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False); json.dump(body, tf); tf.close()
+    cmd = ["curl", "-sS", "-m", "180", "-u", ":", "-X", "POST", "-H", "Content-Type: application/json", "--data-binary", "@" + tf.name, B + method]
     if out:
         cmd += ["-L", "-o", out, "-w", "%{http_code}"]
     r = subprocess.run(cmd, capture_output=True, text=True).stdout
