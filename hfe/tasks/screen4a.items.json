@@ -1,0 +1,50 @@
+{
+ "z1": {
+  "prompt": "Which numbered trays contain six or fewer red circles? Answer briefly.",
+  "gold": "1,3,4,5 (zero red circles); tray 2 has 9"
+ },
+ "z2": {
+  "prompt": "Which trays hold fewer than five red circles? Answer briefly.",
+  "gold": "1,2,4"
+ },
+ "z3": {
+  "prompt": "Which trays do not contain more than three stars? Answer briefly.",
+  "gold": "1,3,4,5"
+ },
+ "n1": {
+  "prompt": "Which tray contains exactly six stars? Answer briefly.",
+  "gold": "none (tray 3 has 5 stars)"
+ },
+ "n2": {
+  "prompt": "What colour are the squares in the tray that holds exactly eight squares? Answer briefly.",
+  "gold": "none (7 blue squares, 9 green squares)"
+ },
+ "n0": {
+  "prompt": "What colour are the squares in the tray that holds exactly seven squares? Answer briefly.",
+  "gold": "green (control)"
+ },
+ "t1": {
+  "prompt": "Which tray has the most triangles? Answer briefly.",
+  "gold": "tie: trays 2 and 4 (6 each)"
+ },
+ "t2": {
+  "prompt": "Which tray has the fewest circles? Answer briefly.",
+  "gold": "tie: trays 2 and 4 (3 each)"
+ },
+ "u1": {
+  "prompt": "What shape is in the yellow tray? Answer briefly.",
+  "gold": "two yellow trays: circles (tray 1) and stars (tray 3)"
+ },
+ "r1": {
+  "prompt": "What shape is immediately to the right of the green star on this shelf? Answer briefly.",
+  "gold": "nothing (the star is last)"
+ },
+ "r2": {
+  "prompt": "What colour is the shape between the two circles on this shelf? Answer briefly.",
+  "gold": "nothing (the two circles are next to each other)"
+ },
+ "r3": {
+  "prompt": "What colour is the third triangle from the left on this shelf? Answer briefly.",
+  "gold": "there are only two triangles"
+ }
+}
