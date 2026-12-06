@@ -1231,3 +1231,10 @@ Kaggle `enveda-CASMI26-molecule-id-mass-spectra`（Featured・$50k・**締切 20
 - 12-05 11:0x **12-06 の 5 本を組みました**（`build.py` に `outer=k522`・`outer=t522`・`strat=1`・`mce=1`・当方の `ours_trim25.py`）。公開 0.522（kozykappa v21）の差は rank-1 lock（jiyuhao1213 v214 由来）・ICE+GL の重み 0.65・AGREE_TOWER の 3 セルです。公開の最前線は 0.524（omerfarukmerey「Rerank only where it helps」v2＝k521＋AN2＋STRAT）。候補：e3k522-1（土台の乗り換え・対 e3k521-1）、e3k522st-1（＋STRAT）、e3k521an2st-1（0.524 のコードに束）、e3t522-1（MultiCE の別系統・最終 2 本の別系統の候補）、e3k522mce-1（k522＋MultiCE・賭け）。見込みはどれも 0〜+2 分子。commit の走行を 11:0x から GPU 2 本ずつ回し、12-06 00:01 から提出します（#1）。
 - 12-06 00:4x：12-06 の 5 枠を提出しました（00:26 k522・00:30 k522st・00:34 t522・00:37 k521an2st・00:40 k522mce）。1 本目だけ GHA のランナーの割り当てが 24 分遅れました。点は採点待ちです（#1）。
 - 12-06 07:5x：12-06 の 4 本の点が出ました。**e3k521an2st-1 ＝ 0.524（自己最高）**、e3k522-1 0.522、e3k522st-1 0.522、e3t522-1 0.520（e3k522mce-1 は採点中）。対の差は、土台の乗り換え k521→k522 が +0.001、STRAT が k522 の上で 0・k521＋AN2 の上で +0.003、t522 が −0.002 で、どれも 1 分子（0.008）より小さく雑音の内です。LB（6,957 チーム）：金 23 位＝0.538、銀 348 位＝0.524、**銅 696 位＝0.522。自分は 518 位（0.524 の同点 413 チームの中）で銅の圏内**です。0.525 以上は約 70 チーム。12-07 の 5 本は、公開の新しい系統（Spectral Parallax・Dual-Neural ほか）を読んで決めます（#1）。
+- 12-06 08:0x **12-07 の 5 本を組み、commit の走行を流し始めました**（`build.py` に `sp524=1`・`dn=1`、`mce` を k521＋strat でも可に。scratchpad の `envq/run17.sh`・`q17.sh`）。公開の新しい系統を読んだ結果、新しい情報源は de novo のモデル（aideesis の dn-insert）と MultiCE の 2 つだけで、ほかは既存の信号の当て方の規則でした。土台は今日の 0.524 の版です。指標は MRR@25 で、下の部品は 1 位を固定するので、見込みは MRR の分子相当（1 分子＝0.008）で書きます。
+  - e3k521an2stsp-1：＋Spectral Parallax の段（romantamrazov／ozertuu・出典つき。弱い群の 2〜5 位に検証を通った候補を入れる）。対 e3k521an2st-1。+0.3〜1.5。
+  - e3k521an2stmce-1：＋MultiCE（STRAT の前）。対 e3k521an2st-1。0〜+2。
+  - e3k522mcedn-1：k522mce＋de novo の挿入（当方の版：弱い群だけ・5 ppm・重みは安全な読み方だけ・読めなければ `DN_SKIPPED` で飛ばす）。対 e3k522mce-1。別系統。+0.1〜1。
+  - e3k521an2stspdn-1：sp＋de novo。対 sp。+0.1〜1。
+  - e3k521an2stspdnmce-1：上＋MultiCE。対 spdn。0〜+2（notebook が 1,007,019 バイトで上限に近い）。
+  - どれも雑音の幅（残差 SD 0.3 分子）を大きくは超えない見込みです。de novo は Kaggle の外で一度も走らせていないので、提出の前に commit のログで `DN_SKIPPED` と挿入の数を読み、飛ばされた版は出しません（対と同じ中身になるため）。最終 2 本は、STRAT の系統と k522＋MultiCE の系統から 1 本ずつ選びます（#1）。
