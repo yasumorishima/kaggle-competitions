@@ -1,0 +1,9 @@
+request: e3k521an2stmcey-1-run2
+run: 47703898205  status: success  action: kernel  dir: enveda-casmi26/kernels/e3  submit: no
+kernel: yasunorim/casmi26-e3k521an2stmcey-1  version: 1
+memo: Commit run only (12-07 slot). 0.524 version + live MultiCE B-suite before STRAT. Finding 12-06: multice_v2.pt was never published, so the public MultiCE cells (and our e3k522mce-1 / e3t522-1) fell back and did nothing. This version attaches yulongpeng1's public retraining of the checkpoint (credited) so the B-suite rescoring of ranks 2-40 actually runs; the Stage-1 expansion still falls back (no NP index). Hypothesis: the MultiCE spectrum-structure model is a signal the V66AG lineage does not use. Pair with e3k521an2st-1 (0.524). Effect estimate: -1..+2 molecule-equivalents (retrained model, unvalidated; guarded leader change can move rank 1).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3k521an2stmcey-1
+
+output files:
