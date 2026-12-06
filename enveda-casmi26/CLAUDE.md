@@ -1247,4 +1247,4 @@ Kaggle `enveda-CASMI26-molecule-id-mass-spectra`（Featured・$50k・**締切 20
   - 12-07 の列（提出の順）：e3k521an2stmcey-1（0.524 の版＋動く MultiCE・対 e3k521an2st-1）、e3k521an2stspdn-1（実質 0.524 の版＋de novo・対 同）、e3k522mcedn-1（実質 k522＋de novo・対 e3k522-1）、e3k522mcey-1（k522＋動く MultiCE・対 e3k522-1）、e3k521an2stdnmcey-1（de novo＋MultiCE）。見込み：de novo は +0.1〜1 分子相当、MultiCE は −1〜+2（作り直しの重みで未検証・1 位を動かしうる）。
   - 📊 統計解析（`tools/stats/out_2026-12-06.txt`）：残差 SD 0.30 分子で変わらず。strat の対 3 つの平均 +0.001（+0.1 分子）、an2・acr・sdr は 0、dualfp −0.002。どれも雑音の内です。
   - 見張りの script 2 本は 10:07 ごろ止まっていたので、11:2x に起動し直しました（二重 push なし）。GPU は順番待ちが長く、e3k521an2stmce-1（中身なし・取り消せない）と e3k521an2stspdn-1 が待ち行列にいます。
-- 12-06 13:3x 点検：GPU の待ち行列が 11:00 ごろから動かず、12-07 の 5 本のうち走り終えたのは e3k522mcedn-1 だけです（mcey の 3 本は push 待ち）。p477 系に CPU の版は無いので、空くのを待ちます。見張りは 13:25 に起動し直しました（#1）。
+- 12-06 13:2x 点検：GPU の待ち行列が 11:00 ごろから動かず、12-07 の 5 本のうち走り終えたのは e3k522mcedn-1 だけです（mcey の 3 本は push 待ち）。p477 系に CPU の版は無いので、空くのを待ちます。見張りは 13:25 に起動し直しました（#1）。
