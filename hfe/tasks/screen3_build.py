@@ -13,5 +13,7 @@ for name, (face, s, side) in dict(left1=(215, 1, "left"), left2=(140, 2, "right"
     im, g = gen3.whoseleft(face, s); T.append(dict(id=name, image=im, gold=g[side], prompt=f"This is a room seen from above. The person in the middle is looking the way the red peak of their cap points. Which thing is directly on the person's own {side}-hand side? Answer with the thing only."))
 for name, (who, off, s, side) in dict(table1=(0, 13.0, 3, "left"), table2=(2, -9.0, 5, "right")).items():
     im, g = gen3.table(who=who, off=off, seed=s); T.append(dict(id=name, image=im, gold=g[side], prompt=f"Seven friends sit round a table, seen from above. Everyone faces the middle of the table. Who is sitting next to {g['who']} on {g['who']}'s own {side}-hand side? Answer with the name only."))
-print(build.build("hfe-screen-3", "Screening of tilt, per-letter and viewpoint tasks (3 draws per image).", T, 3, "screen3.py"))
+import sys as _s
+n = int(_s.argv[1]) if len(_s.argv) > 1 else 3; slug = _s.argv[2] if len(_s.argv) > 2 else "hfe-screen-3"
+print(build.build(slug, f"Screening of tilt, per-letter and viewpoint tasks ({n} draws per image).", T, n, slug.replace("hfe-", "").replace("-", "") + ".py", max_tokens=6000))
 for t in T: print(t["id"], t["gold"])
