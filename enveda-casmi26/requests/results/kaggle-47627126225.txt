@@ -1,0 +1,9 @@
+request: dnv-tpu-1-run
+run: 47627126225  status: success  action: kernel  dir: enveda-casmi26/kernels/dnv  submit: no
+kernel: yasunorim/casmi26-dnv-tpu  version: 1
+memo: VALIDATION only, no submission. Measures aideesis's de novo model (dataset casmi26-dn-model-v1, read with torch.load(weights_only=True) only; DN_SKIPPED if that fails) on the 400 labelled held-out molecules of e3v-tpu400 (enveda-180 structures not in train.parquet, spectra from aryanawasthiteykik/casmi26-e180-not-in-train), CPU decoding on the TPU machine (ours_dn.py generation path, fp32, 50 samples, seed fixed, 2 h budget). Output dnv_result.json: valid / formula / exact-match rates, weak vs non-weak, exact matches not in our top-25, simulated rank-3 insertion MRR delta. Decides whether the 12-07 DN versions carry information.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-dnv-tpu
+
+output files:
