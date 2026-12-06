@@ -1248,3 +1248,4 @@ Kaggle `enveda-CASMI26-molecule-id-mass-spectra`（Featured・$50k・**締切 20
   - 📊 統計解析（`tools/stats/out_2026-12-06.txt`）：残差 SD 0.30 分子で変わらず。strat の対 3 つの平均 +0.001（+0.1 分子）、an2・acr・sdr は 0、dualfp −0.002。どれも雑音の内です。
   - 見張りの script 2 本は 10:07 ごろ止まっていたので、11:2x に起動し直しました（二重 push なし）。GPU は順番待ちが長く、e3k521an2stmce-1（中身なし・取り消せない）と e3k521an2stspdn-1 が待ち行列にいます。
 - 12-06 13:2x 点検：GPU の待ち行列が 11:00 ごろから動かず、12-07 の 5 本のうち走り終えたのは e3k522mcedn-1 だけです（mcey の 3 本は push 待ち）。p477 系に CPU の版は無いので、空くのを待ちます。見張りは 13:25 に起動し直しました（#1）。
+- 12-06 17:2x〜18:0x 点検：**GPU の kernel が 1 本も push できません**（mcey・k522mcey・spdn の push し直しが「Maximum batch GPU session count of 2 reached」で拒否。API で見える GPU の queued は spdn の 1 本だけ）。中身なしの e3k521an2stmce-1 は 1 行の CPU 版（`kernels/free`）で置き換えました。12-07 の枠で走り終えているのは e3k522mcedn-1 だけです。対応として、e3v の無 GPU の編集を `build.py` の `cpu` に移し、p477 系（k521・k522）の CPU の提出版を組みます（#1）。
