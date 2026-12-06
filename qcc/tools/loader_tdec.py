@@ -298,35 +298,6 @@ def hyper(path, base, k, m0, seconds, seed, outp):
                 json.dump({'k': k, 'products': [[int(z), int(a), int(b)] for z, a, b in ch], 'dimS': dd}, open(outp, 'w'))
                 print(f'  FOUND r = {len(ch)} (frontier {len(prods)}) -> {outp}', flush=True); return ch
     return None
-    t0 = time.time(); best = 0; tries = 0
-    while time.time() - t0 < seconds:
-        tries += 1
-        # grow a subspace A of the w-dim quotient from whole pairs, cheapest first, until dim A = w - 1
-        A = Span(); order = list(range(len(pool))); rng.shuffle(order)
-        changed = True
-        while A.dim() < w - 1 and changed:
-            changed = False; bestc = None
-            for i in order:
-                u, v = PU[i]; s2 = A.copy(); g = s2.add(u) + s2.add(v)
-                if g == 0: continue
-                if A.dim() + g > w - 1: continue
-                if bestc is None or g < bestc[0]: bestc = (g, i, s2)
-                if g == 1 and rng.random() < .5: break
-            if bestc: A = bestc[2]; changed = True
-        if A.dim() != w - 1: continue
-        inside = [pool[i] for i in range(len(pool)) if A.has(PU[i][0]) and A.has(PU[i][1])]
-        S_all = span_of([e for z, a, b in inside for e in (el(z, a), el(z, b))] + [Vb for Vb in []])
-        # S must contain V: check span(inside) + V == V + A-lift, and that span(inside) itself contains V
-        if not all(S_all.has(v) for h, (v, c) in V.piv.items()):
-            continue
-        if S_all.dim() > best: best = S_all.dim()
-        if S_all.dim() == H.dim() - 1:
-            ch, dd = local_search(H, [], inside, rng, H.dim() - 1, iters=3000)
-            print(f'  try {tries}: hyperplane with {len(inside)} pairs inside spanning {S_all.dim()}; pair basis {dd}/{H.dim()-1} with {len(ch)} pairs', flush=True)
-            if dd == H.dim() - 1:
-                json.dump({'k': k, 'products': [[int(z), int(a), int(b)] for z, a, b in ch], 'dimS': dd}, open(outp, 'w'))
-                print(f'  FOUND r = {len(ch)} (frontier {len(prods)}) -> {outp}', flush=True); return ch
-    print(f'  none in {seconds} s ({tries} hyperplanes); best span containing V {best}'); return None
 
 if __name__ == '__main__':
     if sys.argv[4] == 'hyper':
