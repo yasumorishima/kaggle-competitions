@@ -1,0 +1,731 @@
+[
+ {
+  "task": "keypad",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "8 and 5",
+  "gold": "5 and 8",
+  "ok": true,
+  "cost": 0.00111
+ },
+ {
+  "task": "keypad",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "8 and 5",
+  "gold": "5 and 8",
+  "ok": true,
+  "cost": 0.00111
+ },
+ {
+  "task": "clock",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "8 and 4 are swapped - 8 should be at the 4 o'clock position and 4 should be at the 8 o'clock position.",
+  "gold": "4 and 8",
+  "ok": true,
+  "cost": 0.00179
+ },
+ {
+  "task": "keypad",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "8 and 5",
+  "gold": "5 and 8",
+  "ok": true,
+  "cost": 0.00111
+ },
+ {
+  "task": "clock",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "5 and 8 are swapped - normally 5 should be where 8 is and vice versa.\n\nLooking at the clock positions: 8 appears at the 5 o'clock position, and 5 appears at the 8 o'clock position.\n\n**5 and 8**",
+  "gold": "4 and 8",
+  "ok": false,
+  "cost": 0.00217
+ },
+ {
+  "task": "clock",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "**4 and 8**",
+  "gold": "4 and 8",
+  "ok": true,
+  "cost": 0.00438
+ },
+ {
+  "task": "keypad",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 0,
+  "answer": "5 and 8",
+  "gold": "5 and 8",
+  "ok": true,
+  "cost": 0.0013935
+ },
+ {
+  "task": "clock",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "4, 8",
+  "gold": "4 and 8",
+  "ok": true,
+  "cost": 0.002343
+ },
+ {
+  "task": "keypad",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "5, 8",
+  "gold": "5 and 8",
+  "ok": true,
+  "cost": 0.001623
+ },
+ {
+  "task": "keypad",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "5 and 8",
+  "gold": "5 and 8",
+  "ok": true,
+  "cost": 0.00170175
+ },
+ {
+  "task": "clock",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 0,
+  "answer": "4, 8",
+  "gold": "4 and 8",
+  "ok": true,
+  "cost": 0.002282
+ },
+ {
+  "task": "calendar",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "17 and 24",
+  "gold": "17 and 24",
+  "ok": true,
+  "cost": 0.001598
+ },
+ {
+  "task": "clock",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 2,
+  "answer": "4, 8",
+  "gold": "4 and 8",
+  "ok": true,
+  "cost": 0.002915
+ },
+ {
+  "task": "keypad",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "5 and 8",
+  "gold": "5 and 8",
+  "ok": true,
+  "cost": 0.00192675
+ },
+ {
+  "task": "clock",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "4, 8",
+  "gold": "4 and 8",
+  "ok": true,
+  "cost": 0.0027255
+ },
+ {
+  "task": "calendar",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "17 and 24",
+  "gold": "17 and 24",
+  "ok": true,
+  "cost": 0.001598
+ },
+ {
+  "task": "clock",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "4, 8",
+  "gold": "4 and 8",
+  "ok": true,
+  "cost": 0.0025905
+ },
+ {
+  "task": "calendar",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "24 and 17",
+  "gold": "17 and 24",
+  "ok": true,
+  "cost": 0.001598
+ },
+ {
+  "task": "keypad",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 1,
+  "answer": "5 and 8",
+  "gold": "5 and 8",
+  "ok": true,
+  "cost": 0.0024375
+ },
+ {
+  "task": "clock",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 1,
+  "answer": "4, 8",
+  "gold": "4 and 8",
+  "ok": true,
+  "cost": 0.002624
+ },
+ {
+  "task": "tape",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "9 and 6",
+  "gold": "6 and 9",
+  "ok": true,
+  "cost": 0.001024
+ },
+ {
+  "task": "tape",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "9 and 6",
+  "gold": "6 and 9",
+  "ok": true,
+  "cost": 0.001024
+ },
+ {
+  "task": "tape",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "9 and 6",
+  "gold": "6 and 9",
+  "ok": true,
+  "cost": 0.001024
+ },
+ {
+  "task": "keypad",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 2,
+  "answer": "5 and 8",
+  "gold": "5 and 8",
+  "ok": true,
+  "cost": 0.0020265
+ },
+ {
+  "task": "calendar",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 0,
+  "answer": "17, 24",
+  "gold": "17 and 24",
+  "ok": true,
+  "cost": 0.001938
+ },
+ {
+  "task": "calendar",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "17 and 24",
+  "gold": "17 and 24",
+  "ok": true,
+  "cost": 0.00212475
+ },
+ {
+  "task": "calendar",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "17 and 24",
+  "gold": "17 and 24",
+  "ok": true,
+  "cost": 0.00203475
+ },
+ {
+  "task": "calendar",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 1,
+  "answer": "17, 24",
+  "gold": "17 and 24",
+  "ok": true,
+  "cost": 0.002433
+ },
+ {
+  "task": "calendar",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 2,
+  "answer": "17, 24",
+  "gold": "17 and 24",
+  "ok": true,
+  "cost": 0.002487
+ },
+ {
+  "task": "calendar",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "17 and 24",
+  "gold": "17 and 24",
+  "ok": true,
+  "cost": 0.00199725
+ },
+ {
+  "task": "tape",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 0,
+  "answer": "6, 9",
+  "gold": "6 and 9",
+  "ok": true,
+  "cost": 0.001847
+ },
+ {
+  "task": "ruler",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "8",
+  "gold": "8.5 cm",
+  "ok": false,
+  "cost": 0.001434
+ },
+ {
+  "task": "tape",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "6 and 9",
+  "gold": "6 and 9",
+  "ok": true,
+  "cost": 0.0019725
+ },
+ {
+  "task": "tape",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 2,
+  "answer": "6, 9",
+  "gold": "6 and 9",
+  "ok": true,
+  "cost": 0.001478
+ },
+ {
+  "task": "ruler",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "8",
+  "gold": "8.5 cm",
+  "ok": false,
+  "cost": 0.001404
+ },
+ {
+  "task": "ruler",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "8",
+  "gold": "8.5 cm",
+  "ok": false,
+  "cost": 0.001404
+ },
+ {
+  "task": "tape",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "6 and 9",
+  "gold": "6 and 9",
+  "ok": true,
+  "cost": 0.00192
+ },
+ {
+  "task": "tape",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "6 and 9",
+  "gold": "6 and 9",
+  "ok": true,
+  "cost": 0.002145
+ },
+ {
+  "task": "ruler",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 0,
+  "answer": "8.5",
+  "gold": "8.5 cm",
+  "ok": true,
+  "cost": 0.0014135
+ },
+ {
+  "task": "ruler",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 2,
+  "answer": "8.5",
+  "gold": "8.5 cm",
+  "ok": true,
+  "cost": 0.0013955
+ },
+ {
+  "task": "tape",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 1,
+  "answer": "6 and 9",
+  "gold": "6 and 9",
+  "ok": true,
+  "cost": 0.003983
+ },
+ {
+  "task": "ruler",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 1,
+  "answer": "8.5",
+  "gold": "8.5 cm",
+  "ok": true,
+  "cost": 0.0024755
+ },
+ {
+  "task": "cords",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 0,
+  "answer": "1",
+  "gold": "1",
+  "ok": true,
+  "cost": 0.001368
+ },
+ {
+  "task": "cords",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "4",
+  "gold": "1",
+  "ok": false,
+  "cost": 0.006626
+ },
+ {
+  "task": "cords",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 2,
+  "answer": "1",
+  "gold": "1",
+  "ok": true,
+  "cost": 0.001485
+ },
+ {
+  "task": "cords",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 1,
+  "answer": "1",
+  "gold": "1",
+  "ok": true,
+  "cost": 0.001977
+ },
+ {
+  "task": "pile",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "Red",
+  "gold": "green",
+  "ok": false,
+  "cost": 0.003258
+ },
+ {
+  "task": "ruler",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "8",
+  "gold": "8.5 cm",
+  "ok": false,
+  "cost": 0.00428025
+ },
+ {
+  "task": "cords",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "1",
+  "gold": "1",
+  "ok": true,
+  "cost": 0.005496
+ },
+ {
+  "task": "cords",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "1",
+  "gold": "1",
+  "ok": true,
+  "cost": 0.00380475
+ },
+ {
+  "task": "cords",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "1",
+  "gold": "1",
+  "ok": true,
+  "cost": 0.0038085
+ },
+ {
+  "task": "cords",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "**1**",
+  "gold": "1",
+  "ok": false,
+  "cost": 0.011956
+ },
+ {
+  "task": "pile",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "Green",
+  "gold": "green",
+  "ok": true,
+  "cost": 0.005498
+ },
+ {
+  "task": "pile",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "Green",
+  "gold": "green",
+  "ok": true,
+  "cost": 0.006388
+ },
+ {
+  "task": "shelf",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "Pink",
+  "gold": "pink",
+  "ok": true,
+  "cost": 0.003082
+ },
+ {
+  "task": "shelf",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "Pink",
+  "gold": "pink",
+  "ok": true,
+  "cost": 0.003092
+ },
+ {
+  "task": "ruler",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "8",
+  "gold": "8.5 cm",
+  "ok": false,
+  "cost": 0.00751275
+ },
+ {
+  "task": "shelf",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "Pink",
+  "gold": "pink",
+  "ok": true,
+  "cost": 0.0012128
+ },
+ {
+  "task": "shelf",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 0,
+  "answer": "Pink",
+  "gold": "pink",
+  "ok": true,
+  "cost": 0.0015075
+ },
+ {
+  "task": "ruler",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "8",
+  "gold": "8.5 cm",
+  "ok": false,
+  "cost": 0.011274
+ },
+ {
+  "task": "shelf",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 1,
+  "answer": "Pink",
+  "gold": "pink",
+  "ok": true,
+  "cost": 0.0016845
+ },
+ {
+  "task": "shelf",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 2,
+  "answer": "Pink",
+  "gold": "pink",
+  "ok": true,
+  "cost": 0.0014355
+ },
+ {
+  "task": "shelf",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "Pink",
+  "gold": "pink",
+  "ok": true,
+  "cost": 0.003825
+ },
+ {
+  "task": "tally",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "**34**",
+  "gold": "34",
+  "ok": true,
+  "cost": 0.001682
+ },
+ {
+  "task": "shelf",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "Pink",
+  "gold": "pink",
+  "ok": true,
+  "cost": 0.00382875
+ },
+ {
+  "task": "tally",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 2,
+  "answer": "34",
+  "gold": "34",
+  "ok": true,
+  "cost": 0.001662
+ },
+ {
+  "task": "tally",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 1,
+  "answer": "**34**\n\nGroups of tally marks: 5+5+4+5+3+5+5+2 = **34**",
+  "gold": "34",
+  "ok": true,
+  "cost": 0.001992
+ },
+ {
+  "task": "shelf",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "Pink",
+  "gold": "pink",
+  "ok": true,
+  "cost": 0.0045525
+ },
+ {
+  "task": "tally",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 0,
+  "answer": "34",
+  "gold": "34",
+  "ok": true,
+  "cost": 0.002326
+ },
+ {
+  "task": "tally",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 1,
+  "answer": "34",
+  "gold": "34",
+  "ok": true,
+  "cost": 0.002917
+ },
+ {
+  "task": "tally",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "34",
+  "gold": "34",
+  "ok": true,
+  "cost": 0.00356925
+ },
+ {
+  "task": "tally",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 2,
+  "answer": "34",
+  "gold": "34",
+  "ok": true,
+  "cost": 0.002227
+ },
+ {
+  "task": "tally",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "34",
+  "gold": "34",
+  "ok": true,
+  "cost": 0.00429675
+ },
+ {
+  "task": "tally",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "34",
+  "gold": "34",
+  "ok": true,
+  "cost": 0.004233
+ },
+ {
+  "task": "pile",
+  "model": "google/gemini-3.6-flash",
+  "draw": 2,
+  "answer": "green",
+  "gold": "green",
+  "ok": true,
+  "cost": 0.01119075
+ },
+ {
+  "task": "cords",
+  "model": "anthropic/claude-sonnet-5@default",
+  "draw": 0,
+  "answer": "**1**",
+  "gold": "1",
+  "ok": false,
+  "cost": 0.025686
+ },
+ {
+  "task": "pile",
+  "model": "google/gemini-3.6-flash",
+  "draw": 1,
+  "answer": "green",
+  "gold": "green",
+  "ok": true,
+  "cost": 0.013812
+ },
+ {
+  "task": "pile",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 2,
+  "answer": "Green",
+  "gold": "green",
+  "ok": true,
+  "cost": 0.017824
+ },
+ {
+  "task": "pile",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 1,
+  "answer": "Green",
+  "gold": "green",
+  "ok": true,
+  "cost": 0.017836
+ },
+ {
+  "task": "pile",
+  "model": "google/gemini-3-flash-preview",
+  "draw": 0,
+  "answer": "red",
+  "gold": "green",
+  "ok": false,
+  "cost": 0.017824
+ },
+ {
+  "task": "pile",
+  "model": "google/gemini-3.6-flash",
+  "draw": 0,
+  "answer": "green",
+  "gold": "green",
+  "ok": true,
+  "cost": 0.022437
+ }
+]
