@@ -1,6 +1,6 @@
 {
-  "id": "yasunorim/casmi26-e3k522mcey-1",
-  "title": "casmi26 e3k522mcey-1",
+  "id": "yasunorim/casmi26-e3k521an2stspdn-1",
+  "title": "casmi26 e3k521an2stspdn-1",
   "code_file": "main.ipynb",
   "language": "python",
   "kernel_type": "notebook",
@@ -29,15 +29,14 @@
     "ishankarnick/casmi26-vtlp",
     "ishankarnick/casmi26-vtpid",
     "sanpier/casmi-spectrum-model-v1",
-    "dmitriigluzdov/casmi26-fold-safe-fpnet"
+    "dmitriigluzdov/casmi26-fold-safe-fpnet",
+    "aideesis/casmi26-dn-model-v1"
   ],
   "competition_sources": [
     "enveda-CASMI26-molecule-id-mass-spectra"
   ],
   "kernel_sources": [
-    "popwenman/casmi26-scorer-train-v80",
-    "easonyanyan/casmi26-v50-multice-rank1-rescue",
-    "yulongpeng1/casmi26-train-multice"
+    "popwenman/casmi26-scorer-train-v80"
   ],
   "model_sources": []
 }
