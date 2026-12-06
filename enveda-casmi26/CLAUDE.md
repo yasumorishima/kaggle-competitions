@@ -1239,3 +1239,11 @@ Kaggle `enveda-CASMI26-molecule-id-mass-spectra`（Featured・$50k・**締切 20
   - e3k521an2stspdnmce-1：上＋MultiCE。対 spdn。0〜+2（notebook が 1,007,019 バイトで上限に近い）。
   - どれも雑音の幅（残差 SD 0.3 分子）を大きくは超えない見込みです。de novo は Kaggle の外で一度も走らせていないので、提出の前に commit のログで `DN_SKIPPED` と挿入の数を読み、飛ばされた版は出しません（対と同じ中身になるため）。最終 2 本は、STRAT の系統と k522＋MultiCE の系統から 1 本ずつ選びます（#1）。
 - 12-06 08:2x：**TPU に de novo モデルの検証 kernel を入れました**（`kernels/dnv/`・`yasunorim/casmi26-dnv-tpu`・提出なし・08:2x は順番待ち）。正解つきの 400 分子（e3v-tpu400 の検証台）で、有効な SMILES の率・組成式の一致・完全一致・「当方の上位 25 に無い正解」の数・挿入の規則での MRR の差（弱い群とそれ以外）を `dnv_result.json` に出します。重みが `weights_only=True` で読めなければ `DN_SKIPPED` で終わり、その場合 12-07 の DN 入りの 3 版は列から外します。試走なしの初回です。見張りの script 2 本は 08:05 ごろ止まっていたので 08:17 に起動し直しました（二重 push なし）。
+- 12-06 11:3x **MultiCE は今まで一度も動いていませんでした（重み `multice_v2.pt` が未公開）。12-07 の列を組み直しました**（#1）。
+  - commit のログ（e3k522mcedn-1・e3k522mce-1）で、MultiCE の 2 セルが `StopIteration`（重みが入力に無い）で黙って飛ばされていました。easonyanyan の kernel の出力に重みは無く、公開の torrreeesss v5 も同じく飛ばしています。**e3k522mce-1（0.522）は e3k522-1 と同じ中身、e3t522-1 も MultiCE なし**でした（`eval/lb_parts.csv` の 2 行を直しました）。
+  - Spectral Parallax の段（sp524）は、当方の土台の上では commit で変更 0（候補なし）でした。e3k521an2stsp-1 は 0.524 の版と同じ中身なので出しません。
+  - de novo の挿入は動きました（e3k522mcedn-1：弱い群 270 分子のうち 56 分子に挿入・1 位は固定・21 分）。
+  - 新しい部品：yulongpeng1 が作り直して公開した重み（`casmi26-train-multice`・出典つき）を入力に足し、MultiCE の並べ替え（2〜40 位）を実際に動かす `mcey=1` を `build.py` に足しました。NP の索引は無いので、候補を足す段は飛ばされたままです。
+  - 12-07 の列（提出の順）：e3k521an2stmcey-1（0.524 の版＋動く MultiCE・対 e3k521an2st-1）、e3k521an2stspdn-1（実質 0.524 の版＋de novo・対 同）、e3k522mcedn-1（実質 k522＋de novo・対 e3k522-1）、e3k522mcey-1（k522＋動く MultiCE・対 e3k522-1）、e3k521an2stdnmcey-1（de novo＋MultiCE）。見込み：de novo は +0.1〜1 分子相当、MultiCE は −1〜+2（作り直しの重みで未検証・1 位を動かしうる）。
+  - 📊 統計解析（`tools/stats/out_2026-12-06.txt`）：残差 SD 0.30 分子で変わらず。strat の対 3 つの平均 +0.001（+0.1 分子）、an2・acr・sdr は 0、dualfp −0.002。どれも雑音の内です。
+  - 見張りの script 2 本は 10:07 ごろ止まっていたので、11:2x に起動し直しました（二重 push なし）。GPU は順番待ちが長く、e3k521an2stmce-1（中身なし・取り消せない）と e3k521an2stspdn-1 が待ち行列にいます。
