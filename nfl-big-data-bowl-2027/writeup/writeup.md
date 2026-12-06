@@ -79,7 +79,7 @@ Opponents are not tracked, so get-off measures the player's own first movement; 
 - **Draft board.** Use tracked hoop time as a get-off and pressure prior for defensive linemen. It adds what the stopwatch drills and draft slot miss, including on an unseen class.
 - **In season.** Compare a rookie's observed get-off with the expectation from his drill. A gap that persists inside the same situations points to technique or assignment, not athleticism.
 - **Which drill to trust.** Trust the tracked 40 as a game-speed prior for receivers, corners, edge rushers and tackles, not composite, safety or offensive-line drill scores (Figure 8).
-- **Interior rushers.** For defensive tackles, the tracked first second of the 40, not the split, is a pressure prior: the top third pressures 1.35 times as often as the bottom third.
+- **Interior rushers.** For defensive tackles, the tracked first second of the 40 is a tentative pressure prior (top third 1.35 times the bottom third) that the 2025 class did not repeat.
 
 ## Figures
 
