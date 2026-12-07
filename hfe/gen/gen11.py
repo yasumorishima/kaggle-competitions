@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen6  # noqa: E402  (interpreter path, camera spec)
 
 LAST_META = {}
+DRY = False  # True: build the scene and run only the checks (LAST_META), no render; returns None
 COL = dict(red=(0.72, 0.03, 0.03), orange=(0.95, 0.32, 0.02), pink=(0.95, 0.4, 0.55), yellow=(0.9, 0.72, 0.03),
            green=(0.05, 0.42, 0.1), blue=(0.03, 0.12, 0.6), lightblue=(0.3, 0.55, 0.85), purple=(0.3, 0.06, 0.45),
            white=(0.86, 0.86, 0.84), cream=(0.85, 0.78, 0.6), grey=(0.4, 0.4, 0.42), black=(0.03, 0.03, 0.03),
@@ -32,6 +33,7 @@ NONRED = ["orange", "pink", "yellow", "green", "blue", "lightblue", "purple", "w
 def _render(spec):
     from PIL import Image
     global LAST_META
+    spec = dict(spec, dry=DRY)
     with tempfile.TemporaryDirectory() as td:
         sp, out = os.path.join(td, "spec.json"), os.path.join(td, "out.png")
         json.dump(spec, open(sp, "w"))
@@ -39,6 +41,8 @@ def _render(spec):
         if r.returncode or not os.path.exists(out + ".json"):
             raise RuntimeError("render failed:\n" + r.stdout[-2000:] + r.stderr[-2000:])
         LAST_META = json.load(open(out + ".json"))
+        if DRY:
+            return None
         im = Image.open(out).convert("RGB"); im.load()
     return im
 
@@ -168,7 +172,7 @@ def scissors(n, covered, n_clutter=40, n_papers=6, seed=0, samples=64, el=50.0, 
 SHELF_NAMES = ["top", "second", "third", "bottom"]
 
 
-def shelf(reds, others, seed=0, samples=64, el=6.0, dist=2.6, lens=35, near=True):
+def shelf(reds, others, seed=0, samples=64, el=6.0, dist=2.25, lens=35, near=True):
     """A bookcase with 4 shelves (top to bottom); shelf s holds reds[s] red toys and others[s] toys of
     other colours (orange / pink included when near=True), shuffled along the shelf, some in a second row.
     Gold = name of the shelf with the unique most red items."""
@@ -419,21 +423,25 @@ def _bl_main(spec, out):
     co = bpy.data.objects.new("cam", cd); coll.objects.link(co); co.location = cpos
     co.rotation_euler = (look - cpos).to_track_quat("-Z", "Y").to_euler(); sc.camera = co
 
-    # ---- soft light: a large area light (window) + weak sun + world ----
-    ad = bpy.data.lights.new("win", "AREA"); ad.energy = 900; ad.size = 2.5
+    # ---- soft light: a large area light (window) + a weak soft sun + world ----
+    ad = bpy.data.lights.new("win", "AREA"); ad.size = 2.0
     ao = bpy.data.objects.new("win", ad); coll.objects.link(ao)
-    ao.location = (-1.8, -1.2, 2.4); ao.rotation_euler = (look - ao.location).to_track_quat("-Z", "Y").to_euler()
-    ad2 = bpy.data.lights.new("fill", "AREA"); ad2.energy = 260; ad2.size = 3
+    ao.location = look + Vector((-1.6, -1.0, 2.0)); ao.rotation_euler = (look - ao.location).to_track_quat("-Z", "Y").to_euler()
+    ad.energy = 8 * (ao.location - look).length ** 2
+    sd = bpy.data.lights.new("sun", "SUN"); sd.energy = 0.9; sd.angle = D2R(14)
+    so = bpy.data.objects.new("sun", sd); coll.objects.link(so); so.rotation_euler = (D2R(38), D2R(6), D2R(cam["az"] + 135))
+    ad2 = bpy.data.lights.new("fill", "AREA"); ad2.size = 2.5
     ao2 = bpy.data.objects.new("fill", ad2); coll.objects.link(ao2)
-    ao2.location = cpos + Vector((0.8, 0, 1.0)); ao2.rotation_euler = (look - ao2.location).to_track_quat("-Z", "Y").to_euler()
+    ao2.location = cpos + Vector((0.6, 0, 0.8)); ao2.rotation_euler = (look - ao2.location).to_track_quat("-Z", "Y").to_euler()
+    ad2.energy = 2.5 * (ao2.location - look).length ** 2
     w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
     w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.85, 0.85, 0.88, 1)
-    w.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.4
+    w.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.3
 
     kind = spec["kind"]; meta = dict(kind=kind)
     surf = spec["surface"]
     if surf == "counter":
-        box((3, 3, 0.02), (0, 0, -0.02), mat((0.78, 0.76, 0.72), 0.3, noise=0.6, nscale=90))
+        box((3, 3, 0.02), (0, 0, -0.02), mat((0.42, 0.4, 0.37), 0.3, noise=0.8, nscale=90))
         box((3, 0.01, 2), (0, 0.62, 1.0), mat((0.9, 0.9, 0.88), 0.4, noise=0.2, nscale=10))  # tiled wall
     elif surf == "desk":
         box((3, 3, 0.02), (0, 0, -0.02), mat((0.5, 0.33, 0.18), 0.4, noise=0.9, nscale=6))
@@ -483,7 +491,7 @@ def _bl_main(spec, out):
             if pull:
                 # drawer box behind the front: sides visible over the pulled length
                 for sx in (-1, 1):
-                    box((0.004, pull / 2 + 0.01, h / 2 - 0.012), (sx * (Wc / 2 - 0.045), yf + 0.008 + pull / 2, zc - 0.006), inner, gid=g)
+                    box((0.004, pull / 2 + 0.01, h / 2 - 0.012), (sx * (Wc / 2 - 0.039), yf + 0.008 + pull / 2, zc - 0.006), dm, gid=g)
                 box((Wc / 2 - 0.045, pull / 2 + 0.01, 0.003), (0, yf + 0.008 + pull / 2, zc + h / 2 - 0.02), inner, gid=g)
             box((Wc / 2 * 0.55, 0.008, 0.006), (0, yf - 0.02, zc + h * 0.15), hm, bevel=0.003)
             for sx in (-1, 1):
@@ -551,8 +559,9 @@ def _bl_main(spec, out):
         a = world_to_camera_view(sc, co, Vector(d["c"])); b = world_to_camera_view(sc, co, Vector(d["hnd"]))
         pj[g] = dict(dir=d["dir"], dx=round((b.x - a.x) * W, 1), dy=round((a.y - b.y) * H, 1))
     meta["proj"] = pj
-    sc.render.filepath = out
-    bpy.ops.render.render(write_still=True)
+    if not spec.get("dry"):
+        sc.render.filepath = out
+        bpy.ops.render.render(write_still=True)
     json.dump(meta, open(out + ".json", "w"))
 
 
