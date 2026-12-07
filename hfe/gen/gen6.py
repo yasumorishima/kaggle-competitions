@@ -312,7 +312,7 @@ def _bl_main(spec, out):
             sx = -span / 2 + s_ * 0.5 + rnd.uniform(-0.03, 0.03); sy = rnd.uniform(-0.12, 0.12) * (1 if s_ % 2 else -1)
             prev = None
             for c in range(cnt):
-                col = rnd.choice([q for q in spec["colors"] if q != prev]); prev = col
+                col = rnd.choice([q for q in spec["colors"] if q != prev] or list(spec["colors"])); prev = col  # one colour only: all chips the same
                 x, y = sx + rnd.uniform(-1, 1) * spec["jitter"], sy + rnd.uniform(-1, 1) * spec["jitter"]
                 z = T / 2 + c * T
                 gid = f"chip{c}" if s_ == tall else None
