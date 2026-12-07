@@ -109,8 +109,8 @@ def chips(counts, seed=0, el=16.0, samples=64, W=900, H=1200):
     hs = [sum(x["t"] for x in s) for s in stacks]
     k = counts.index(max(counts))
     assert len(counts) == 1 or sorted(counts)[-1] > sorted(counts)[-2] and all(hs[k] > hs[j] + 0.06 for j in range(len(counts)) if j != k), hs
-    width = 0.5 * len(counts)
-    cam = _frame(max(hs), width, el=el, W=W, H=H)
+    width = 0.5 * (len(counts) - 1) + 0.4
+    cam = _frame(max(hs), width, el=el, W=W, H=H, margin=1.2)
     return _render(dict(kind="chips", stacks=stacks, tall=k, seed=seed, samples=samples, cam=cam)), str(max(counts))
 
 

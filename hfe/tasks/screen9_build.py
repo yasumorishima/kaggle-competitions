@@ -42,7 +42,7 @@ add("t0", "towels", gen9.towels, 9, seed=97)        # control
 add("c1", "coins", gen9.coins, 26, seed=98)
 add("c0", "coins", gen9.coins, 10, seed=99)         # control
 add("k1", "chips", gen9.chips, (27,), seed=100)     # one stack, thin and thick chips
-add("k2", "chipsT", gen9.chips, (18, 25, 21, 15), seed=101, W=1100, H=800)  # candidate-1 wording, mixed thickness
+add("k2", "chipsT", gen9.chips, (17, 25, 20), seed=101, W=1200, H=900)  # candidate-1 wording, mixed thickness
 add("k0", "chips", gen9.chips, (9,), seed=102)      # control
 
 n = int(sys.argv[1]) if len(sys.argv) > 1 else 1; slug = sys.argv[2] if len(sys.argv) > 2 else "hfe-screen-9a"

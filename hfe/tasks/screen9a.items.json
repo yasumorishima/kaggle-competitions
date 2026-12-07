@@ -1,0 +1,50 @@
+{
+ "b1": {
+  "prompt": "How many books are in this pile? Answer briefly with a number.",
+  "gold": "23"
+ },
+ "b2": {
+  "prompt": "How many books are in this pile? Answer briefly with a number.",
+  "gold": "28"
+ },
+ "b0": {
+  "prompt": "How many books are in this pile? Answer briefly with a number.",
+  "gold": "9"
+ },
+ "p1": {
+  "prompt": "How many plates are in this stack? Answer briefly with a number.",
+  "gold": "24"
+ },
+ "p0": {
+  "prompt": "How many plates are in this stack? Answer briefly with a number.",
+  "gold": "8"
+ },
+ "t1": {
+  "prompt": "How many towels are in this stack? Answer briefly with a number.",
+  "gold": "21"
+ },
+ "t0": {
+  "prompt": "How many towels are in this stack? Answer briefly with a number.",
+  "gold": "9"
+ },
+ "c1": {
+  "prompt": "How many coins are in this stack? Answer briefly with a number.",
+  "gold": "26"
+ },
+ "c0": {
+  "prompt": "How many coins are in this stack? Answer briefly with a number.",
+  "gold": "10"
+ },
+ "k1": {
+  "prompt": "How many poker chips are in this stack? Answer briefly with a number.",
+  "gold": "27"
+ },
+ "k2": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "25"
+ },
+ "k0": {
+  "prompt": "How many poker chips are in this stack? Answer briefly with a number.",
+  "gold": "9"
+ }
+}
