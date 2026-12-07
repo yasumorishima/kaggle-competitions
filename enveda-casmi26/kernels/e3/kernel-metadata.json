@@ -1,12 +1,13 @@
 {
-  "id": "yasunorim/casmi26-e3k521an2stdnci-1",
-  "title": "casmi26 e3k521an2stdnci-1",
+  "id": "yasunorim/casmi26-e3z527-1",
+  "title": "casmi26 e3z527-1",
   "code_file": "main.ipynb",
   "language": "python",
   "kernel_type": "notebook",
   "is_private": "true",
-  "enable_gpu": "false",
+  "enable_gpu": "true",
   "enable_tpu": "false",
+  "machine_shape": "NvidiaTeslaT4",
   "enable_internet": "false",
   "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
   "dataset_sources": [
@@ -26,10 +27,16 @@
     "ishankarnick/casmi-scorer-x1full",
     "ishankarnick/casmi26-vt0",
     "ishankarnick/casmi26-vtlp",
+    "jnliang/casmi26-scorer-v10-fwdfrag",
+    "jnliang/casmi26-scorer-v11-isomercross",
+    "jnliang/casmi26-scorer-v7-crossphys",
+    "jnliang/casmi26-scorer-v7-xinst",
+    "jnliang/casmi26-scorer-v9-fwdfrag",
+    "ahmedberatozer/casmi26-glacier",
+    "ahmedberatozer/casmi26-iceberg",
     "ishankarnick/casmi26-vtpid",
     "sanpier/casmi-spectrum-model-v1",
-    "dmitriigluzdov/casmi26-fold-safe-fpnet",
-    "aideesis/casmi26-dn-model-v1"
+    "dmitriigluzdov/casmi26-fold-safe-fpnet"
   ],
   "competition_sources": [
     "enveda-CASMI26-molecule-id-mass-spectra"
