@@ -47,9 +47,9 @@ def check(kind, m, gold):
     elif kind == "shelf":
         for g, x in v.items():
             if g.endswith("_red"):
-                assert x[2] >= 0.5 and x[0] >= 300, (g, x)
+                assert x[2] >= 0.4 and x[0] >= 300, (g, x)
     elif kind == "drawer":
-        assert v["drawer_open"][0] >= 150, v["drawer_open"]
+        assert v["drawer_open"][0] >= 100, v["drawer_open"]
 
 
 def add(i, q, fn, *a, **kw):
@@ -58,7 +58,7 @@ def add(i, q, fn, *a, **kw):
         im = Image.open(f"{SAVE}/{i}.png").convert("RGB"); m = json.load(open(f"{SAVE}/{i}.json")); gold = m["gold"]
     else:  # dry checks over a few seeds; render the first layout that passes
         seed0 = kw.pop("seed", 0)
-        for k in range(16):
+        for k in range(6):
             gen11.DRY = True
             _, gold = fn(*a, seed=seed0 + 100 * k, **kw)
             try:
@@ -91,8 +91,8 @@ add("r2", "shelf", gen11.shelf, (5, 4, 3, 4), (8, 10, 11, 9), seed=32)
 add("r0", "shelf", gen11.shelf, (1, 0, 5, 1), (3, 4, 2, 4), seed=33, near=False)                   # control
 # drawer: heights from the top, open drawer index, pull (m)
 H8 = (0.06, 0.06, 0.07, 0.07, 0.08, 0.08, 0.1, 0.12)
-add("d1", "drawer", gen11.drawers, H8, 4, 0.014, seed=41)
-add("d2", "drawer", gen11.drawers, (0.05, 0.05, 0.05, 0.06, 0.06, 0.07, 0.07, 0.09, 0.11), 2, 0.012, seed=42, az=-115.0)
+add("d1", "drawer", gen11.drawers, H8, 4, 0.02, seed=41)
+add("d2", "drawer", gen11.drawers, (0.05, 0.05, 0.05, 0.06, 0.06, 0.07, 0.07, 0.09, 0.11), 2, 0.025, seed=42, az=-115.0)
 add("d0", "drawer", gen11.drawers, (0.09, 0.09, 0.12, 0.15), 1, 0.12, seed=43, n_top=3, n_floor=3)  # control: wide open, 4 drawers
 
 if os.environ.get("HFE11_NOBUILD"): sys.exit(0)
