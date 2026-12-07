@@ -1,0 +1,7 @@
+{
+ "id": "trim-tpu-1",
+ "memo": "Search only, no submission. Hypothesis: loaders k1/k5/k7 (96 products each) admit a 95-product decomposition like the public k11 trim (95 -> 94, maoxin123, credited); counting says one likely exists. Our own planting solver (qcc/tools/loader_direct.c) runs 8 h on the TPU machine's CPU cores, half the workers from scratch and half from the frontier planting with 1-3 products dropped. Self-test first: re-close k11 at 94. Honest odds of a hit about 5%; a hit still needs the circuit emitter. Effect if it lands: +0.0017 per loader. kaggle-notes #3.",
+ "action": "kernel",
+ "dir": "kernels/trim_tpu",
+ "wait": "no"
+}
