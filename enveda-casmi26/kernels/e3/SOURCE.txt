@@ -127,3 +127,21 @@ pub_sp524.py (12-06): cell 41 of https://www.kaggle.com/code/romantamrazov/casmi
 unchanged (sha256 7e87701f99561fb1e9479b682d3a7b9a027a5c8472fcfbff24d045b62cc5b6a1); build.py wraps only its last call line.
 ours_dn.py (12-06) is ours, built on the last cell of https://www.kaggle.com/code/aideesis/casmi26-522-dn-insert version 2 and on
 the files of the dataset aideesis/casmi26-dn-model-v1 (model_defs.py, merge_lib.py, bpe.json, dnv1_best.pt; read, not copied).
+
+outer_z527.ipynb (12-07): https://www.kaggle.com/code/kozykappa/casmi26-lb-0-527-6-scorer-fusion-analog-n12, version 36 (title "CASMI26 LB[0.527]
+6-Scorer Fusion + Analog N12"; author kozykappa, display name Kydyrbek Kozykorpesh; kernel id 149217843 = the same kernel whose version 21 is
+outer_k522), pulled 2026-12-07 via the Kaggle API (kernels/pull). sha256 of the pulled blob.source: cc4a041c7318537685e791dfc1236085f6d72e1c413f74f1146819493bd8acc8.
+Licence: Apache-2.0 (Kaggle notebook default; no other licence stated); jnliang's scorer datasets are CC0 as stated in his notebook; the other
+inputs keep their own licences. Public LB 0.527 as stated in its title (not verified by us).
+= jnliang "casmi-e160-0524-strat-keep1-6p-h1n1" (https://www.kaggle.com/code/jnliang/casmi-e160-0524-strat-keep1-6p-h1n1, LB 0.526; alexchilton's
+"CASMI26 0.526 | What Moved the Board: 79 Arms" v19 runs it unchanged) with one change: the analog channel's TOP_NEIGHBOURS 8 -> 12 (yunlong
+casmi26-v111-v524-nb12). Against outer_k522: header markdown, AGREE_TOWER True -> False (VT x analog cell, as k521), the analog cell (= our
+pub_an2_analog.py up to comments and the N12 lines), and the overlay + fw cells replaced by five cells: STRAT's snapshot (= pub_strat_snap.py),
+one zlib-packed fused cell "e160_0524_strat_k1_6p_h1n1" (vanilla formula consensus + AN2 rank-2 insert + a rank-1-locked same-formula isomer
+fusion of ICEBERG, GLACIER H1N1 and jnliang's V10 / V9 / V7 CrossPhys / V11 scorers; sha256 of the cell dd260020...), STRAT's weak helper and
+STRAT (= pub_strat_weak.py / pub_strat.py) and a V66AG proof cell. Inputs: k522's + jnliang/casmi26-scorer-{v10-fwdfrag,v11-isomercross,
+v7-crossphys,v7-xinst,v9-fwdfrag} + ahmedberatozer/casmi26-{iceberg,glacier}; same image (fc720c15) and T4.
+Changed by us exactly as for k522: packed upstream cells 5, 6 and 12 unpacked (bodies checked against their sha256; identical to outer_k522's
+unpacked cells), outputs stripped. Our parts on it (build.py outer=z527): the bundle inside the frozen pipeline, mce/mcey and sdr around the
+fused cell before STRAT, dn after STRAT with a session-time helper (k522's _fw_left); an2 / strat / sp524 / dualfp are refused (already in
+it, or they need k52x's fw cell).
