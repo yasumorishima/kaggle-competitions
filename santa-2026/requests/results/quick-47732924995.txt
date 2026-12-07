@@ -1,0 +1,7 @@
+run: 47732924995 quick merge
+quick pool score: 125080 (previous pool 125083)
+best submitted: 125083, pool: 125080, submissions today: 2 of 24
+Upload successful: gha_pub.pem (625B)
+Dataset version is being created. Please check progress at https://www.kaggle.com/datasets/yasunorim/santa26-work
+  0%|          | 0.00/1.91M [00:00<?, ?B/s] 88%|████████▊ | 1.67M/1.91M [00:00<00:00, 13.3MB/s]100%|██████████| 1.91M/1.91M [00:00<00:00, 3.51MB/s]
+Successfully submitted to Santa 2026 - The Elf Calculator
