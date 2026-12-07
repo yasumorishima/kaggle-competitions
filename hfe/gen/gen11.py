@@ -118,7 +118,7 @@ def mugs(dirs, n_clutter=36, seed=0, samples=64, el=38.0, dist=1.55, spread=(0.6
     sx, sy = spread
     for i, d in enumerate(dirs):
         r = rnd.uniform(0.038, 0.045)
-        base = dict(L=180.0, R=0.0, B=90.0)[d] + rnd.uniform(-22, 22)
+        base = dict(L=180.0, R=0.0, B=90.0)[d] + (rnd.uniform(-22, 22) if d != "B" else rnd.uniform(-6, 6))
         o = dict(t="mug", r=r, h=rnd.uniform(0.085, 0.1), col=rnd.choice(["white", "red", "blue", "yellow", "green", "cream", "teal", "grey", "black", "orange"]),
                  yaw=base, gid=f"mug{i}", dir=d, rad=r + 0.035)
         for _ in range(500):
@@ -127,6 +127,9 @@ def mugs(dirs, n_clutter=36, seed=0, samples=64, el=38.0, dist=1.55, spread=(0.6
                 o["x"], o["y"] = x, y; objs.append(o); break
         else:
             raise RuntimeError("no mug spot")
+        if d == "B":  # straight away from the camera (ground-plane direction from the camera), +-4 deg
+            cy = 0.02 - dist * math.cos(math.radians(el))
+            o["yaw"] = math.degrees(math.atan2(o["y"] - cy, o["x"])) + rnd.uniform(-4, 4)
     kinds = ["can", "jar", "bottle", "box", "fruit", "plate", "bowl", "cup", "jar", "bottle", "fruit"]
     _place(rnd, objs, n_clutter, (-sx - 0.08, sx + 0.08, -sy - 0.06, sy + 0.12), kinds)
     spec = dict(kind="mugs", objs=objs, seed=seed, samples=samples, surface="counter",

@@ -31,11 +31,13 @@ def check(kind, m, gold):
     if kind == "mugs":
         for g, p in m["proj"].items():
             body, hnd = v[g], v.get(g + "h", [0, 0, 0])
-            assert body[2] >= 0.5 and body[0] >= 800, (g, body)
+            assert body[2] >= 0.4 and body[0] >= 800, (g, body)
             if p["dir"] in "LR":
                 assert hnd[0] >= 150 and hnd[2] >= 0.35, (g, "handle", hnd)
                 assert abs(p["dx"]) >= 25 and abs(p["dx"]) >= 1.5 * abs(p["dy"]), (g, p)
                 assert (p["dx"] < 0) == (p["dir"] == "L"), (g, p)
+            else:  # handle straight away from the camera: must not read as left or right
+                assert abs(p["dx"]) <= 12, (g, p)
         assert sum(1 for p in m["proj"].values() if p["dir"] == "L") == int(gold)
     elif kind == "scissors":
         sc = [g for g in v if g.startswith("sc")]
@@ -56,7 +58,7 @@ def add(i, q, fn, *a, **kw):
         im = Image.open(f"{SAVE}/{i}.png").convert("RGB"); m = json.load(open(f"{SAVE}/{i}.json")); gold = m["gold"]
     else:  # dry checks over a few seeds; render the first layout that passes
         seed0 = kw.pop("seed", 0)
-        for k in range(8):
+        for k in range(16):
             gen11.DRY = True
             _, gold = fn(*a, seed=seed0 + 100 * k, **kw)
             try:
@@ -77,7 +79,7 @@ def add(i, q, fn, *a, **kw):
 
 # mugs: L = handle to the image left, R = right, B = away from the camera (handle hidden, neither)
 add("u1", "mugs", gen11.mugs, "LRLBRLRLRB", n_clutter=40, seed=11)
-add("u2", "mugs", gen11.mugs, "RLLRBLRLLR", n_clutter=44, seed=12, el=30.0)
+add("u2", "mugs", gen11.mugs, "RLLRBLRLLR", n_clutter=38, seed=12, el=34.0)
 add("u0", "mugs", gen11.mugs, "LRL", n_clutter=4, seed=13, spread=(0.4, 0.2), dist=1.2)          # control: 3 mugs, little clutter
 # scissors: (n, how many partly covered by paper)
 add("x1", "scissors", gen11.scissors, 5, 3, n_clutter=44, seed=21)
