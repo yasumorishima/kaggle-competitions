@@ -1,0 +1,9 @@
+request: e3z527mlibs-1-run
+run: 47811516678  status: failure  action: kernel  dir: enveda-casmi26/kernels/e3  submit: no
+kernel: yasunorim/casmi26-e3z527mlibs-1  version: 
+memo: Commit run only (12-08 slot or later). z527 (kozykappa 'CASMI26 LB[0.527] 6-Scorer Fusion + Analog N12' v36, credited) + our bundle (own COCONUT, lfrag, onp) + ours_mlibs: strict-gate library match on the weak group only (our re-implementation of the idea of Rishabh Bafna's MergedLib v11, credited), right after STRAT. Gate: score >= 0.7, matched fragments >= 6, margin over the runner-up library structure >= 0.2, >= 2 agreeing library spectra, margin over the current rank 1 >= 0.10; rank-1 promotion only, no rank-2 insert; fail closed, restored on any change outside the weak group. Measured (tools/mlib_gate_sim.py + mlib_gate_analyze.py, gate chosen among 180 on the search half by structure): confirm-half false promotion 0.050 (structure absent), true promotion 0.412 and wrong-on-present 0 (structure in the library, own timsTOF spectra held out). Expected +0.28 [-0.03, +0.57] molecules under the low assumption (12% of weak molecules have their structure in the library), +1.10 [+0.73, +1.46] under the high one (23%); depends on P(current rank 1 already right) (0.8 assumed). Did NOT pass our own +0.5 rule: an explicit bet (risk allowed). Pair = e3z527-1. Commit ~52 min T4 (+1 min).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel push error: Maximum batch GPU session count of 2 reached.
+
+output files:
