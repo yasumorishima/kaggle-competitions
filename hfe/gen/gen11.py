@@ -157,8 +157,10 @@ def scissors(n, covered, n_clutter=40, n_papers=6, seed=0, samples=64, el=50.0, 
     papers = []
     for i in range(covered):  # a sheet whose edge crosses the scissors' middle
         s = objs[i]; a = rnd.uniform(0, 2 * math.pi); off = rnd.uniform(0.1, 0.13)
-        papers.append(dict(t="paper", x=s["x"] + off * math.cos(a), y=s["y"] + off * math.sin(a), rz=math.degrees(a) + rnd.uniform(-20, 20),
-                           z=0.0075 + 0.001 * i, col=rnd.choice(["white", "white", "cream", "lightblue"]), rad=0.0))
+        # the sheet rests on the scissors (1.6 cm up at the scissors' centre) and slopes down to the desk at its far edge
+        hz = 0.016; tilt = math.degrees(math.atan2(hz, off + 0.105))
+        papers.append(dict(t="paper", x=s["x"] + off * math.cos(a), y=s["y"] + off * math.sin(a), rz=math.degrees(a),
+                           z=hz * 0.105 / (off + 0.105) + 0.001 * i, tilt=tilt, col=rnd.choice(["white", "white", "cream", "lightblue"]), rad=0.0))
     for i in range(n_papers - covered):
         papers.append(dict(t="paper", x=rnd.uniform(-sx, sx), y=rnd.uniform(-sy, sy), rz=rnd.uniform(0, 360), z=0.0005 + 0.0008 * i,
                            col=rnd.choice(["white", "cream", "white"]), rad=0.0, under=True))
@@ -189,12 +191,11 @@ def shelf(reds, others, seed=0, samples=64, el=6.0, dist=2.25, lens=35, near=Tru
         rnd.shuffle(cols)
         # positions: front row and back row, left to right
         xs = []
-        n = len(cols); fr = (n + 1) // 2
+        n = len(cols); fr = n // 2 + 1  # back-row items stand in the gaps between front-row items
         for j in range(n):
             row = 0 if j < fr else 1
-            k = fr if row == 0 else n - fr
             jj = j if row == 0 else j - fr
-            x = -Wd / 2 + 0.07 + (Wd - 0.14) * (jj + 0.5) / k + (0.035 if row else 0) + rnd.uniform(-0.015, 0.015)
+            x = -Wd / 2 + 0.07 + (Wd - 0.14) * (jj + (0.5 if row == 0 else 1.0)) / fr + rnd.uniform(-0.012, 0.012)
             xs.append((x, -0.07 if row == 0 else 0.07))
         for j, col in enumerate(cols):
             o = _clutter(rnd, rnd.choice(kinds)); o["col"] = col
@@ -395,7 +396,7 @@ def _bl_main(spec, out):
             cyl(0.0035, L * 0.6, (L * 0.2, 0, 0.012), mat(C("steel"), 0.25, metal=1.0), rot=Y, parent=e, gid=g, seg=12)
         elif t == "paper":
             box((0.105, 0.1485, 0.0003), (0, 0, 0.0003), mat(C(o["col"]), 0.85, noise=0.1, nscale=300), parent=e, gid=g,
-                rot=(D2R(rnd.uniform(-1.0, 1.0)), D2R(rnd.uniform(-1.0, 1.0)), 0))
+                rot=(0, D2R(o.get("tilt", 0.0)), 0))
         elif t == "mug":
             r, h = o["r"], o["h"]; m = mat(col, 0.22, coat=0.6)
             e.rotation_euler = (0, 0, D2R(o["yaw"]))
