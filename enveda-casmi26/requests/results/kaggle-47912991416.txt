@@ -1,0 +1,9 @@
+request: e3s531-1-run
+run: 47912991416  status: success  action: kernel  dir: enveda-casmi26/kernels/e3  submit: no
+kernel: yasunorim/casmi26-e3s531-1  version: 1
+memo: Commit run only (12-08 slot). Base switch to s531 (sanpier 'CASMI26 LB 0.531 | Neural Rank-1 Swap' v2 = kozykappa 0.527 v36 / jnliang e160 + a neural rank-1 swap on ICE-blind lists: 4/4 agreement of jnliang's V10/V9/V7 CrossPhys/V11, top 15 lists, library-matched lists skipped; credited) + our bundle (own COCONUT, lfrag, onp; changes no output row in the smoke diff) inside the same frozen pipeline (sha256 d1e757c2). Hypothesis: the base switch (the only part type with a positive coefficient, tools/stats) lifts the frontier candidate from 0.527 to the title score 0.531. Pair with e3z527-1. Effect estimate: +0.004 (title 0.531 vs 0.527, about +0.5 molecule on the public board; the author reports +0.004 net). Commit ~50 min T4 (the swap cell adds seconds).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3s531-1
+
+output files:
