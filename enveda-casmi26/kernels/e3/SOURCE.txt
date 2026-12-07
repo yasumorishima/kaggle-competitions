@@ -161,3 +161,21 @@ library structure to rank 1. Our gate (score >= 0.7, matched fragments >= 6, run
 spectra, margin over the current rank 1 >= 0.10; no rank-2 insert) was chosen on our measurement (tools/mlib_gate_sim.py,
 tools/mlib_gate_analyze.py; unit test tools/mlibs_gate_test.py: 948/948 confirm-half rows give the same decision). build.py mlibs=1 (outer z527
 only, refused with mlib) inserts the cell right after STRAT. Inputs: the competition's train.parquet / test.parquet only.
+
+outer_s531.ipynb (12-07): https://www.kaggle.com/code/sanpier/casmi26-lb-0-531-neural-rank-1-swap, version 2 (title "🚀 CASMI26 LB 0.531 | Neural Rank-1 Swap";
+author sanpier, display name Saner Turhaner; kernel id 150134277), pulled 2026-12-07 via the Kaggle API (kernels/pull). sha256 of the pulled
+blob.source: 266918c6cc6284dadb3c9c4c7dc36ff913508ca76e2efc615a132f3aef06d5e9. Licence: Apache-2.0 (Kaggle notebook default; no other licence
+stated); the inputs keep their own licences (the same 23 datasets + popwenman/casmi26-scorer-train-v80 as outer_z527). Public LB 0.531 as stated
+in its title and header ("Version 1 of this notebook scored 0.531"; not verified by us). It is the original: jnliang's
+casmi-e167-verbatim-sanpier-0531-r1swap v2 (id 150232516) and haomingyang0629's casmi26-0531-verbatim-20261207 v1 (id 150249601; same blob
+sha256) say so and carry its 40 code cells byte for byte; ferchichiwassim's casmi26-lb-0-531-neural-rank-1-swap v2 (id 150236536) has the
+same code cells under a different header.
+Against kozykappa's 0.527 v36 (outer_z527): header markdown (+ an "upstream notes" markdown), the published-files cell (the packed
+analog_core.py now has TOP_NEIGHBOURS = 12 itself), the analog cell (its two N12 set/print lines dropped: same value), one added line in
+the packed fused e160 cell that exports the member scores as _C2_E160_STATE (cell sha256 e6ba0361...), and a markdown + one code cell after
+STRAT, the "neural rank-1 swap" (cell sha256 d89dd232...): on ICE-blind lists (neither ICEBERG nor GLACIER scored any candidate), a same-
+formula candidate with another InChIKey-14 that jnliang's V10, V9, V7 CrossPhys and V11 all score above the leader takes rank 1 (the leader
+goes to rank 2), only on the 15 lists with the largest agreed z-margin, lists with library_max >= 0.825 skipped, fail closed. Nothing is
+recomputed. Changed by us exactly as for z527: packed upstream cells 5, 6 and 12 unpacked (identical to outer_z527's unpacked cells),
+outputs stripped. build.py outer=s531: our bundle inside the frozen pipeline (same anchors as z527) and mlibs after the swap cell; every
+other late part is refused.
