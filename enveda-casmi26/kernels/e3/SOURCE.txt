@@ -145,3 +145,11 @@ Changed by us exactly as for k522: packed upstream cells 5, 6 and 12 unpacked (b
 unpacked cells), outputs stripped. Our parts on it (build.py outer=z527): the bundle inside the frozen pipeline, mce/mcey and sdr around the
 fused cell before STRAT, dn after STRAT with a session-time helper (k522's _fw_left); an2 / strat / sp524 / dualfp are refused (already in
 it, or they need k52x's fw cell).
+
+pub_mlib.py (12-07): code cell 41 (notebook cell 49) "MergedLib (v11)" of https://www.kaggle.com/code/rishabhbafnaiiitd/casmi26-skip-weak-sims-guard-the-leader
+version 11 (author Rishabh Bafna, Apache-2.0 as stated in its Credits), pulled 2026-12-07 via the Kaggle API (kernels/pull); sha256 of the pulled
+blob.source ebffcf0f3be6d520d96fc38501dafbd69a79be2fc1832759902b1ec21cc4e40a. The file is our 4-line credit header + that cell unchanged (sha256 of
+the cell 089fb8d580f291ed516fae64a414b1b96d1d02f5c6c24ab33cf8ee35be3a3590, asserted in build.py). build.py mlib=1 (outer z527 only) replaces
+only its last call block with ours_mlib_call.py (ours: a load_weak_group() shim onto z527's _weak_group(), fail-closed restore of submission.csv,
+restore on any change outside the weak group, an audit line) and inserts the cell right after STRAT. Inputs: the competition's train.parquet /
+test.parquet only (no dataset added).

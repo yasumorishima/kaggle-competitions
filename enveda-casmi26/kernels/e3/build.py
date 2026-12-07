@@ -145,6 +145,7 @@ strat = _arg("strat", 0, int)   # 12-05: STRAT (omerfarukmerey "CASMI26 LB 0.524
 mcey = _arg("mcey", 0, int)   # 12-06 (ours): with mce=1, also attach yulongpeng1/casmi26-train-multice (a public retraining of multice_v2.pt), so the B-suite cell runs instead of falling back
 mce = _arg("mce", 0, int)   # 12-05: MultiCE V2 parts of torrreeesss "casmi26-0522-multice-fusion." v5 (cells 34 / 36, pub_mce_expand.py / pub_mce_bsuite.py, unchanged; easonyanyan's casmi26-v50-multice-rank1-rescue kernel output): Stage-1 expansion from the MultiCE natural-product index before the ICE+GL cell, B-suite (MultiCE + negative-mode forward model rerank of ranks 2-40, guarded leader change, k14 dedup, cut to 25) after it; outer k522
 sp524 = _arg("sp524", 0, int)   # 12-07: Spectral Parallax's last cell (romantamrazov "CASMI 2026 | Spectral Parallax" v31 = ozertuu "0.524+ CASMI26 Dual-Neural & Physical Isomer" v226, cell 41, pub_sp524.py, unchanged + our fail-closed wrapper on its call): weak-group molecules only, an analog / VT challenger verified by ICEBERG + GLACIER against same-formula references goes to ranks 2-5 (rank 1 locked), after STRAT; outer k521 with an2 + strat
+mlib = _arg("mlib", 0, int)   # 12-07: MergedLib (Rishabh Bafna "CASMI26 | Skip Weak Sims, Guard the Leader" v11, code cell 41, pub_mlib.py, unchanged + our fail-closed audited call): weak-group molecules only, library search of train.parquet (self-calibrated on held-out enveda-np-examples) that may promote a library structure to rank 1 or insert it at rank 2; outer z527 only, right after STRAT
 dn = _arg("dn", 0, int)   # 12-07, ours (ours_dn.py): aideesis "casmi26 522 dn insert" v2's de novo candidate insertion (dataset aideesis/casmi26-dn-model-v1) for the weak group only, 5 ppm, checkpoint read with weights_only=True only (else DN_SKIPPED), rank 1 kept; last ranking step; outer k521 (after STRAT / SP524) or k522 (with the weak-group helper cell)
 nbr = _arg("nbr", 0, int)   # 12-01: mathleteutd's linked-neighbour analogue cell (CASMI26 | Dual-neural stack + linked-neighbour analogues v4, pub_neighbour.py, unchanged) before our cleanup cell; rank 3 only
 cg = _arg("cg", 0, int)   # 11-30: kozykappa's CONGENER cell (via jtheyogi "Apex Sovereign Congener 0522" v1, pub_congener.py, unchanged) before our cleanup cell; ranks 2-3 only
@@ -1963,6 +1964,19 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
         _iwk = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== Ours: the weak group (helper)")]
         assert len(_iwk) == 1, _iwk
         _oc.insert(_iwk[0], code_cell(open(os.path.join(HERE, "pub_sdr.py"), encoding="utf-8").read()))
+    if mlib:   # 12-07: MergedLib (public, unchanged) right after STRAT: it acts on the weak group only, which STRAT has just given its
+        # pre-overlay list, so the fused 6-scorer cell, its rank-1 lock and STRAT stay as they are for every other molecule. Its own
+        # audit decides whether it acts; our call block restores submission.csv byte for byte on any error or on a change outside the weak group.
+        assert outer == "z527" and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
+        _ist = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== Ours (STRAT): the late stages by molecule group")]
+        assert len(_ist) == 1, _ist
+        _mls = open(os.path.join(HERE, "pub_mlib.py"), encoding="utf-8").read()
+        _mlb = _mls.split("\n", 4)[4]   # after our 4-line credit header
+        assert __import__("hashlib").sha256(_mlb.encode("utf-8")).hexdigest() == "089fb8d580f291ed516fae64a414b1b96d1d02f5c6c24ab33cf8ee35be3a3590", "not MergedLib v11"
+        _mlc = ("if MERGEDLIB_ON:\n    try:\n        run_mergedlib()\n    except Exception:\n        import traceback\n        traceback.print_exc()\n"
+                "        if not globals().get('IS_RERUN'):\n            raise\n        print('[mergedlib] failed in the scoring rerun: submission.csv kept', flush=True)\n")
+        assert _mls.endswith("\n\n\n" + _mlc)
+        _oc.insert(_ist[0] + 1, code_cell(_mls[:-len(_mlc)] + open(os.path.join(HERE, "ours_mlib_call.py"), encoding="utf-8").read()))
     if sp524:   # 12-07: Spectral Parallax's last cell after STRAT (reads _weak_group, the fw cell's ICE / GL interfaces, analog_cands.json, vt_lists.json)
         assert outer == "k521" and an2 and strat and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
         _sps = open(os.path.join(HERE, "pub_sp524.py"), encoding="utf-8").read()
@@ -2175,6 +2189,11 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
                       "changes), as published in [CASMI 2026 | Spectral Parallax](https://www.kaggle.com/code/romantamrazov/casmi-2026-spectral-parallax) "
                       "by romantamrazov, version 31 (the same cell in [0.524+ CASMI26 Dual-Neural & Physical Isomer](https://www.kaggle.com/code/ozertuu/0-524-casmi26-dual-neural-physical-isomer) "
                       "by ozertuu, version 226), unchanged apart from our fail-closed wrapper on its call. " if sp524 else "")
+                   + ("Public cell right after STRAT (12-07): MergedLib, a library search of the competition's train.parquet for weak-group "
+                      "molecules only (fragment + neutral-loss cosine, single-spectrum or collision-energy-merged library spectra, whichever wins its "
+                      "own check on the held-out enveda-np-examples; that check also sets the thresholds for a rank-1 promotion or a rank-2 insert), "
+                      "as published in [CASMI26 | Skip Weak Sims, Guard the Leader](https://www.kaggle.com/code/rishabhbafnaiiitd/casmi26-skip-weak-sims-guard-the-leader) "
+                      "by Rishabh Bafna, version 11, unchanged apart from our call block (fail closed, audit line, no change outside the weak group). " if mlib else "")
                    + ("Ours, last ranking step (12-07): de novo candidate insertion built on [casmi26 522 dn insert](https://www.kaggle.com/code/aideesis/casmi26-522-dn-insert) "
                       "by aideesis, version 2, with its model and helpers (dataset [casmi26 dn model v1](https://www.kaggle.com/datasets/aideesis/casmi26-dn-model-v1) by aideesis). "
                       "Our changes: weak-group molecules only (and only their spectra decoded), formula check at 5 ppm, the checkpoint read with "
@@ -2278,4 +2297,4 @@ if icew:
     meta["dataset_sources"].append(icew)
 json.dump(meta, open(os.path.join(HERE, "kernel-metadata.json"), "w"), indent=2)
 print("wrote main.ipynb", meta["id"], "denovo", denovo, "dns", dns, "dnmin", dnmin, "dnforms", dnforms, "dnlib", dnlib,
-      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "nlc", nlc, "fw", fw, "cc", cc, "fc", fc, "agree", agree, "agw", agw, "ps", ps, "an2", an2, "acr", acr, "sdr", sdr, "dualfp", dualfp, "strat", strat, "mce", mce, "sp524", sp524, "dn", dn, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
+      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "nlc", nlc, "fw", fw, "cc", cc, "fc", fc, "agree", agree, "agw", agw, "ps", ps, "an2", an2, "acr", acr, "sdr", sdr, "dualfp", dualfp, "strat", strat, "mce", mce, "sp524", sp524, "dn", dn, "mlib", mlib, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
