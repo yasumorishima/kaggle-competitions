@@ -1,0 +1,9 @@
+request: trim-cpu-k1
+run: 47750129059  status: failure  action: kernel  dir: qcc/kernels/trim_cpu1  submit: no
+kernel: yasunorim/qcc-trim-cpu-k1  version: 
+memo: Search only, no submission. Same solver as trim-tpu-1 (still queued on the TPU), one loader (k1) on a 4-core CPU kernel for 8 h, so idle CPU sessions work while the TPU queue waits; also checks that the organizer kickmix imports and the k11 self-test closes on Kaggle. Odds of a hit about 1%. kaggle-notes #3.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel push error: Maximum batch CPU session count of 5 reached.
+
+output files:
