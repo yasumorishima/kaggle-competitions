@@ -1,0 +1,25 @@
+{
+ "src": "../e3/main.ipynb",
+ "src_sha256": "e1f8fa5ce7d4efc59fe464a2ecc5fb8316c22ff5694c9ad0b4c4a928d9c04bf2",
+ "out_sha256": "07f193f1039df1cef85cea6cd372bee224211b86cf50b589c6660fe2c0272588",
+ "bytes": 995188,
+ "cells": 48,
+ "added_cells": 5,
+ "changed_src_cells": [
+  0,
+  7
+ ],
+ "frozen_cells_changed": [
+  26,
+  28
+ ],
+ "frozen_edits": [
+  "F1",
+  "F2"
+ ],
+ "frozen_sha256_new": "681fd7b77d9da4142b3ec9de5b8b81c2b06e22434d53a07415accb40d0a577b5",
+ "frozen_sha256_src": "d8cea9d4acb85f47432547eee4b82b1664448cf0e9adcc3fd1a7a88a74ce4900",
+ "nnp": 175,
+ "no": 175,
+ "seed": 0
+}
