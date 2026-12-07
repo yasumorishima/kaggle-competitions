@@ -1,0 +1,50 @@
+{
+ "m0": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "8"
+ },
+ "m1": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "15"
+ },
+ "m2": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "17"
+ },
+ "m3": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "19"
+ },
+ "m4": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "18"
+ },
+ "m5": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "16"
+ },
+ "m6": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "21"
+ },
+ "h1": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "24"
+ },
+ "h2": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "26"
+ },
+ "h3": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "28"
+ },
+ "h4": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "25"
+ },
+ "h5": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "27"
+ }
+}
