@@ -157,12 +157,11 @@ def scissors(n, covered, n_clutter=40, n_papers=6, seed=0, samples=64, el=50.0, 
     papers = []
     for i in range(covered):  # a sheet whose edge crosses the scissors' middle
         s = objs[i]; a = rnd.uniform(0, 2 * math.pi); off = rnd.uniform(0.1, 0.13)
-        # the sheet rests on the scissors (1.6 cm up at the scissors' centre) and slopes down to the desk at its far edge
-        hz = 0.016; tilt = math.degrees(math.atan2(hz, off + 0.105))
-        papers.append(dict(t="paper", x=s["x"] + off * math.cos(a), y=s["y"] + off * math.sin(a), rz=math.degrees(a),
-                           z=hz * 0.105 / (off + 0.105) + 0.001 * i, tilt=tilt, col=rnd.choice(["white", "white", "cream", "lightblue"]), rad=0.0))
+        # the sheet lies flat on top of the scissors (just above their thickest part)
+        papers.append(dict(t="paper", x=s["x"] + off * math.cos(a), y=s["y"] + off * math.sin(a), rz=math.degrees(a) + rnd.uniform(-20, 20),
+                           z=0.0098 + 0.0003 * i, col=rnd.choice(["white", "white", "cream", "lightblue"]), rad=0.0))
     for i in range(n_papers - covered):
-        papers.append(dict(t="paper", x=rnd.uniform(-sx, sx), y=rnd.uniform(-sy, sy), rz=rnd.uniform(0, 360), z=0.0005 + 0.0008 * i,
+        papers.append(dict(t="paper", x=rnd.uniform(-sx, sx), y=rnd.uniform(-sy, sy), rz=rnd.uniform(0, 360), z=0.0001 + 0.00025 * i,
                            col=rnd.choice(["white", "cream", "white"]), rad=0.0, under=True))
     kinds = ["pen", "pen", "pen", "book", "pad", "tape", "stapler", "cup", "box", "pen", "pad", "book"]
     keep = [(s["x"], s["y"], 0.11) for s in objs] + [(p["x"], p["y"], 0.05) for p in papers if not p.get("under")]
@@ -395,7 +394,7 @@ def _bl_main(spec, out):
             cyl(0.012, L * 0.4, (-L * 0.3, 0, 0.012), mat(col, 0.4, coat=0.3), rot=Y, parent=e, gid=g, seg=16)
             cyl(0.0035, L * 0.6, (L * 0.2, 0, 0.012), mat(C("steel"), 0.25, metal=1.0), rot=Y, parent=e, gid=g, seg=12)
         elif t == "paper":
-            box((0.105, 0.1485, 0.0003), (0, 0, 0.0003), mat(C(o["col"]), 0.85, noise=0.1, nscale=300), parent=e, gid=g,
+            box((0.105, 0.1485, 0.0001), (0, 0, 0.0001), mat(C(o["col"]), 0.85, noise=0.1, nscale=300), parent=e, gid=g,
                 rot=(0, D2R(o.get("tilt", 0.0)), 0))
         elif t == "mug":
             r, h = o["r"], o["h"]; m = mat(col, 0.22, coat=0.6)
@@ -405,6 +404,7 @@ def _bl_main(spec, out):
             # handle: a ring in the vertical plane through the radial (+x local) direction
             torus(0.027, 0.0065, (r + 0.012, 0, h * 0.52), m, rot=(D2R(90), 0, 0), parent=e, gid=g + "h", scale=(0.85, 1.25, 1))
         elif t == "scissors":
+            e.location.z += 0.0022
             L = o["L"]; op = D2R(o["open"]) / 2; steel = mat(C("steel"), 0.22, metal=1.0); pm = mat(col, 0.35, coat=0.4)
             for sgn in (-1, 1):
                 a = sgn * op
@@ -413,7 +413,7 @@ def _bl_main(spec, out):
                          rot=(0, 0, a), parent=e, gid=g)
                 ha = -sgn * op + math.pi
                 hx, hy = 0.075 * math.cos(ha), 0.075 * math.sin(ha)
-                torus(0.024, 0.0055, (hx, hy, 0.0055), pm, parent=e, gid=g, scale=(1.25, 0.85, 1), rot=(0, 0, ha))
+                torus(0.024, 0.0055, (hx, hy, 0.0033), pm, parent=e, gid=g, scale=(1.25, 0.85, 0.6), rot=(0, 0, ha))
                 box((0.02, 0.004, 0.003), (0.03 * math.cos(ha), 0.03 * math.sin(ha), 0.0045), pm, rot=(0, 0, ha), parent=e, gid=g)
             cyl(0.005, 0.009, (0, 0, 0.005), steel, parent=e, gid=g)
         else:

@@ -55,15 +55,34 @@ benchmark item to the author's knowledge; the images are new renders.
 
 ## Evidence (model answers at temperature 1.0)
 
-See the results section below (filled in from run `hfe-family-1a`, 6 draws per image).
+Run `hfe-family-1a` (2026-12-07, temperature 1.0, 6 draws per image, seeds 0-5, max_tokens 12000). Final number
+of each answer; "-" = empty answer (Gemini spent the token cap on thinking; counted as wrong).
 
-RESULTS_PLACEHOLDER
+| Item | gold | gpt-6.2-sol | claude-sonnet-5-5 | gemini-4-hydrogen |
+|---|---|---|---|---|
+| f1 chips, tallest of 4, blue/white | 26 | 26 26 26 26 26 26 (6/6) | 13 23 26 24 22 13 (1/6) | 20 20 22 18 20 20 (0/6) |
+| f2 one red stack | 26 | 26 x6 (6/6) | 26 25 26 26 27 26 (4/6) | 23 - - - 24 23 (0/6) |
+| f3 chips, tallest of 3, black/yellow | 28 | 28 x6 (6/6) | 24 24 26 26 28 24 (1/6) | 24 26 - 24 24 24 (0/6) |
+| f4 nested plates | 24 | 24 x6 (6/6) | 25 26 24 25 25 27 (1/6) | 24 x6 (6/6) |
+| control c1: 9 red chips | 9 | 6/6 | 5/6 (one 8) | 6/6 |
+| control c2: 9 plates | 9 | 6/6 | 3/6 (three 10) | 3/6 (three 10) |
+
+Family pass (all four right on the same draw index): GPT 6/6 draws, Sonnet 0/6, Gemini 0/6. So the family scores
+0 for two of the three frontier models and 1.0 for GPT-6.2-sol. The automatic weak model (gemini-3.8-flash) was
+wrong on all 24 family draws.
+
+Caveat from the controls: the 9-plate control is missed by Sonnet and Gemini half the time (they say 10), so
+the plate render itself is somewhat ambiguous (see Known risks); the chip control is fine.
 
 ## Known risks
 
 - Familiarity of the plate item (f4): the plates show both the front and the back of each rim, so the rims
   read as two lines each in the upper part of the stack; counting them by eye from the downscaled view the
-  author got 24-26. The construction gold is exact, but an organizer's 3-of-4 adults test is less certain
-  for f4 than for the chip items. A cleaner plate render (rims edge-on, fewer plates) is the obvious fix if
+  author got 24-26, and the 9-plate control is misread as 10 by two models half the time. The construction
+  gold is exact, but an organizer's 3-of-4 adults test is less certain for f4 than for the chip items, and f4
+  adds nothing (Gemini gets it right 6/6). Recommendation: replace f4 by a fourth chip-like item (e.g. a stack
+  of coins of one size, or of draughts/checkers pieces) or a cleaner plate render before submitting. A cleaner plate render (rims edge-on, fewer plates) is the obvious fix if
   this item is kept.
+- GPT-6.2-sol counts all of these right (also in rounds 7-9: 0 errors in 100+ draws), so the family is not
+  robust against the strongest model.
 - f1 has the smallest chips (12 px bands at 1100x800); a human needs to zoom in.
