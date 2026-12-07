@@ -9,7 +9,7 @@
    (matroid parity heuristic: greedy + plateau swaps) is searched among the zero-waste pairs, starting from the planted
    products. Every restart is deterministic in (seed, restart index). A solution with r <= rmax is written at once to
    <outprefix>_<restart>.json.
-   Input (stdin): "target rmax nfam nstart drop k" ; 245 lines "o c hex94" (images of e_o (x) e_c in Full/V);
+   Input (stdin): "target rmax nfam nstart drop k" (drop < 0: drop a random 1..|drop| start products per restart) ; 245 lines "o c hex94" (images of e_o (x) e_c in Full/V);
    nfam lines "a b d z1 z2 ... (d pairs, hex)" ; nstart lines "z a b" (optional start, perturbed by dropping `drop`).
    Output (stdout): "R <restart> <deficit> <m> <waste> <t>" per restart, "SOL <restart> <r> <file>" per solution.
    build: gcc -O3 -march=native -o loader_direct loader_direct.c ; run: ./loader_direct seed seconds outprefix < in */
@@ -67,14 +67,14 @@ static int ered(const espan *S, u64 *x) { int h; while ((h = topb(x)) >= 0 && S-
 static int eadd_vec(espan *S, u64 *x) { int h = ered(S, x); if (h < 0) return 0; memcpy(S->piv[h].v, x, 32); S->has[h] = 1; S->rank++; return 1; }
 static int eadd(espan *S, u64 z, int q) { if (!z || !q) return 0; u64 x[4]; elem(z, q, x); return eadd_vec(S, x); }
 static int PA[3000], PB[3000], NP;
-static espan ES;
+static espan ES; static int POOLK, SUMKD;
 static int deficit(const prod *P, int m) {   /* after rebuild(P, m) */
     memset(&ES, 0, sizeof ES);
     for (int i = 0; i < m; i++) { eadd(&ES, P[i].z, P[i].a); eadd(&ES, P[i].z, P[i].b); }
-    u64 ker[NO];
+    u64 ker[NO]; POOLK = 0; SUMKD = 0; for (int q = 1; q < NQ; q++) SUMKD += KD[q];
     for (int p = 0; p < NP; p++) {
         int a = PA[p], b = PB[p]; if (!KD[a] || !KD[b]) continue;
-        int nk = kernel_g(IM[a], IM[b], ker);
+        int nk = kernel_g(IM[a], IM[b], ker); POOLK += nk;
         for (int t = 0; t < nk; t++) { eadd(&ES, ker[t], a); eadd(&ES, ker[t], b); }
     }
     return 151 + W - ES.rank;
@@ -168,17 +168,21 @@ int main(int argc, char **argv) {
     while (now() < tend && nsol < 5) {
         seed_rng(seed, restart); double t0 = now(); int m = 0;
         for (int i = 0; i < nstart; i++) P[m++] = S0[i];
-        for (int t = 0; t < drop && m > 0; t++) { int i = rnd() % m; P[i] = P[--m]; }
+        int nd = drop >= 0 ? drop : 1 + (int)(rnd() % (u64)(-drop));   /* drop < 0: random 1..|drop| per restart */
+        for (int t = 0; t < nd && m > 0; t++) { int i = rnd() % m; P[i] = P[--m]; }
         rebuild(P, m); while (W > target && m > 0) { int i = rnd() % m; P[i] = P[--m]; rebuild(P, m); }
         int d = deficit(P, m);
         while (W < target && m < 90 && now() < tend) {           /* greedy growth: best pool span among 48 candidates */
-            int room = target - W; prod bp; int bd = 1 << 30, bw = 1 << 30, found = 0;
+            int room = target - W, W0 = W; prod bp; int found = 0; double bsc = 1e300;
             for (int t = 0; t < 48; t++) {
                 prod c; if (!gen(room, &c)) continue;
                 memcpy(C, P, m * sizeof(prod)); C[m] = c; rebuild(C, m + 1);
-                if (W > target) continue;
+                if (W > target || W == W0) continue;   /* growth must add waste */
                 int dd = deficit(C, m + 1), ww = W;
-                if (dd < bd || (dd == bd && ww < bw) || (dd == bd && ww == bw && (rnd() & 1))) { bd = dd; bw = ww; bp = c; found = 1; }
+                /* score: deficit first; below percolation (no signal) the number of zero-waste pairs and of rank-1
+                   elements of H per waste dimension */
+                double sc = dd * 1e6 - (POOLK * 64.0 + SUMKD) / (ww - W0);
+                if (sc < bsc || (sc == bsc && (rnd() & 1))) { bsc = sc; bp = c; found = 1; }
             }
             if (!found) break;
             P[m++] = bp; rebuild(P, m); d = deficit(P, m);
@@ -196,6 +200,7 @@ int main(int argc, char **argv) {
         printf("R %ld %d %d %d %.2f\n", restart, d, m, W, now() - t0); fflush(stdout);
         if (W == target && d == 0) {
             build_pool(P, m); int need = 151 + W;
+            printf("DEF0 %ld", restart); for (int i = 0; i < m; i++) printf(" %lx %d %d", P[i].z, P[i].a, P[i].b); printf("\n");
             { espan Sp; memset(&Sp, 0, sizeof Sp); for (int i = 0; i < NPOOL; i++) { u64 x[4]; memcpy(x, PE[i][0], 32); eadd_vec(&Sp, x); memcpy(x, PE[i][1], 32); eadd_vec(&Sp, x); }
               printf("POOL %ld pairs %d span %d/%d\n", restart, NPOOL, Sp.rank, need); fflush(stdout); }
             for (int rep = 0; rep < 6; rep++) {
