@@ -1,0 +1,21 @@
+{
+  "id": "yasunorim/qcc-trim-tpu-1",
+  "title": "qcc trim tpu 1",
+  "code_file": "main.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_tpu": "true",
+  "machine_shape": "TpuV5E8",
+  "enable_internet": "false",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "dataset_sources": [],
+  "competition_sources": [
+    "google-verifiable-quantum-circuit-compilation"
+  ],
+  "kernel_sources": [
+    "goodpjw2008/qcc-past-the-one-norm-kink-lb-33-62521"
+  ],
+  "model_sources": []
+}
