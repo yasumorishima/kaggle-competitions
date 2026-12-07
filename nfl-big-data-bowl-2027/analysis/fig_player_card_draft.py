@@ -1,6 +1,8 @@
-"""DRAFT figure (2026-12-07, not in the write-up): the player card, expected vs actual get-off for the 2025 class.
+"""DRAFT figure (2026-12-07): the player card, expected vs actual get-off for the 2025 class.
 
-Candidate to replace Figure 7 before the 12-21 review. Same computation as the notebook's forward check of Result 1
+Superseded the same day: the figure now lives in the public notebook (`notebook/bdb27_public.py`, section 8b,
+`fig9_player_card.png`, Figure 9 of the write-up), which is the single source of figures. Kept as the exploratory
+script (it also prints the "thirds" diagnostics that were left out of the figure). Same computation as the notebook's forward check of Result 1
 (`notebook/bdb27_public.py`, section 3, "Forward check"): the hoop-only ridge model and the shrunken get-off target are
 fitted on the 2023-24 classes only, then each 2025 rookie gets an expectation from his hoop time alone ("what a club
 could have written on draft day") and is compared with his shrunken game get-off.
