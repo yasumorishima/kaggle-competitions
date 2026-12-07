@@ -153,3 +153,11 @@ the cell 089fb8d580f291ed516fae64a414b1b96d1d02f5c6c24ab33cf8ee35be3a3590, asser
 only its last call block with ours_mlib_call.py (ours: a load_weak_group() shim onto z527's _weak_group(), fail-closed restore of submission.csv,
 restore on any change outside the weak group, an audit line) and inserts the cell right after STRAT. Inputs: the competition's train.parquet /
 test.parquet only (no dataset added).
+
+ours_mlibs.py (12-07): ours. Our own re-implementation (no public code) of the idea of MergedLib in Rishabh Bafna's "CASMI26 | Skip Weak Sims,
+Guard the Leader" version 11 (https://www.kaggle.com/code/rishabhbafnaiiitd/casmi26-skip-weak-sims-guard-the-leader, Apache-2.0): match
+weak-group molecules against the competition's train.parquet spectra (0.5 fragment cosine + 0.5 neutral-loss cosine, 0.02 Da) and promote a
+library structure to rank 1. Our gate (score >= 0.7, matched fragments >= 6, runner-up library structure margin >= 0.2, >= 2 agreeing library
+spectra, margin over the current rank 1 >= 0.10; no rank-2 insert) was chosen on our measurement (tools/mlib_gate_sim.py,
+tools/mlib_gate_analyze.py; unit test tools/mlibs_gate_test.py: 948/948 confirm-half rows give the same decision). build.py mlibs=1 (outer z527
+only, refused with mlib) inserts the cell right after STRAT. Inputs: the competition's train.parquet / test.parquet only.
