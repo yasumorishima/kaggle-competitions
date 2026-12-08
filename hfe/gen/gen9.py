@@ -25,6 +25,7 @@ PLATE = [(0.9, 0.9, 0.88), (0.04, 0.1, 0.4), (0.75, 0.55, 0.1), (0.2, 0.5, 0.25)
 TOWEL = [(0.8, 0.1, 0.1), (0.9, 0.88, 0.82), (0.05, 0.2, 0.55), (0.9, 0.7, 0.1), (0.1, 0.45, 0.2), (0.25, 0.25, 0.27),
          (0.85, 0.4, 0.55), (0.1, 0.5, 0.6)]
 METAL = dict(gold=(0.85, 0.62, 0.25), silver=(0.8, 0.8, 0.78), copper=(0.75, 0.38, 0.22))
+CHECKER = [(0.55, 0.03, 0.02), (0.025, 0.025, 0.025), (0.85, 0.75, 0.55), (0.35, 0.17, 0.07)]  # red, black, cream, brown
 CHIP = [(0.7, 0.04, 0.04), (0.04, 0.12, 0.6), (0.88, 0.88, 0.85), (0.05, 0.45, 0.12), (0.03, 0.03, 0.03), (0.9, 0.7, 0.05)]
 
 
@@ -114,6 +115,16 @@ def chips(counts, seed=0, el=16.0, samples=64, W=900, H=1200):
     return _render(dict(kind="chips", stacks=stacks, tall=k, seed=seed, samples=samples, cam=cam)), str(max(counts))
 
 
+def checkers(n, colors=(0, 1), seed=0, el=10.0, W=900, H=1300, margin=1.15, samples=64):
+    """One stack of n draughts / checkers pieces (all the same size: 33 mm across, 8 mm thick, rounded edges),
+    colours alternating in the given order (indices into CHECKER), on a light wooden table. Gold = n."""
+    rnd = random.Random(seed)
+    it = [dict(t=0.008, col=colors[i % len(colors)], dx=rnd.uniform(-0.0012, 0.0012), dy=rnd.uniform(-0.0006, 0.0006), rot=0.0)
+          for i in range(n)]
+    h = sum(x["t"] for x in it)
+    return _render(dict(kind="checkers", items=it, seed=seed, samples=samples, cam=_frame(h, 0.036, el=el, lens=60, W=W, H=H, margin=margin))), str(n)
+
+
 # =====================================================================================
 # Blender side
 # =====================================================================================
@@ -195,7 +206,7 @@ def _bl_main(spec, out):
     w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.8, 0.8, 0.82, 1)
     w.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.35
     kind = spec["kind"]
-    tablec = dict(books=(0.45, 0.28, 0.15), plates=(0.55, 0.42, 0.3), towels=(0.5, 0.35, 0.22), coins=(0.12, 0.2, 0.15), chips=(0.03, 0.25, 0.1))[kind]
+    tablec = dict(books=(0.45, 0.28, 0.15), plates=(0.55, 0.42, 0.3), towels=(0.5, 0.35, 0.22), coins=(0.12, 0.2, 0.15), chips=(0.03, 0.25, 0.1), checkers=(0.62, 0.45, 0.26))[kind]
     box("table", (30, 30, 0.01), (0, 0, -0.01), mat("table", tablec, 0.6, noise=0.2, nscale=30))
     box("wall", (30, 0.01, 30), (0, 3.0 + cam["dist"] * 0.2, 0), mat("wall", (0.78, 0.76, 0.72), 0.9))
     meta = dict(kind=kind)
@@ -247,6 +258,16 @@ def _bl_main(spec, out):
             m = mat(f"coin{i}", list(METAL.values())[c["col"]], 0.32, metal=1.0)
             cone("coin", 0.1, 0.1, t * 0.97, (x, y, z + t / 2), m, rotz=rnd.uniform(0, 6.28), bevel=0.0012, gid=g)
             front_band(g, x, y, z, z + t, 0.1)
+            z += t
+    elif kind == "checkers":
+        # flat cylinders with rounded edges: the seam between two pieces shows as a dark groove
+        R = 0.0165; z = 0.0
+        for i, c in enumerate(spec["items"]):
+            g = f"item{i}"; t = c["t"]; x, y = c["dx"], c["dy"]
+            m = mat(f"chk{i}", CHECKER[c["col"]], 0.35, coat=0.4)
+            cone("chk", R, R, t * 0.99, (x, y, z + t / 2), m, rotz=rnd.uniform(0, 6.28), bevel=0.0011, gid=g)
+            cone("face", R * 0.72, R * 0.72, t * 0.99 + 0.0004, (x, y, z + t / 2), m, gid=g)  # shallow raised ring on the faces
+            front_band(g, x, y, z, z + t, R)
             z += t
     elif kind == "chips":
         R = 0.19; inlay = mat("inlay", (0.9, 0.87, 0.78), 0.5)
