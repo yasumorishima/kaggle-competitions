@@ -1,0 +1,9 @@
+request: s531e1pval-1-run
+run: 48009386985  status: success  action: kernel  dir: enveda-casmi26/kernels/e3v/s531e1pval  submit: no
+kernel: yasunorim/casmi26-s531e1-pval  version: 1
+memo: VALIDATION only, no submission (never submit this kernel). Measures the E1 gate (ours_e1_gate.py, on s531 = sanpier 0.531 v2) and sanpier's neural rank-1 swap on held-out molecules with known answers. Kernel yasunorim/casmi26-s531e1-pval = e3s531e1-1 (s531 + bundle + E1 public cell in diagnosis mode + our gate, cap 15; notebook taken from git a9a266b) under the z527pval harness (kernels/e3v/build_s531e1pval.py: same 350 queries, 175 enveda-np-examples + 175 enveda-180 structures with other-instrument spectra, seed 0; their timsTOF rows removed from train.parquet for the whole run). The per-spectrum score cache E1 needs (e1_frozen/outsider_spectra.parquet) is written by the pipeline's own neural_scores step on the held-out test. Added cells: lists before / after the swap, weak flag, library_max; after the E1 cell the gate's own _e1_gate replayed on copies of its inputs at caps 0/5/10/15/25/unlimited (cap 15 checked against the live file) plus the public rule without our filters; outputs val_e1.csv, val_e1_summary.json (per arm: changed, made correct, broken, top-1 net, MRR with a paired bootstrap). Leak: frozen models saw the held-out spectra (as z527pval). Positive-mode queries only. T4, expected 5-6 h.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-s531e1-pval
+
+output files:
