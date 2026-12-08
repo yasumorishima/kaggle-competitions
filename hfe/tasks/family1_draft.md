@@ -1,6 +1,7 @@
 # Family 1 draft: counting the items in a tall stack seen from the side
 
-Status: FINAL CANDIDATE for our first submission (not submitted; the team has 2 submissions in total).
+Status: candidate for our first submission, NOT final (not submitted; the team has 2 submissions in total).
+The 1b run (below) shows that f2 and f4 no longer make any model fail; see "Known risks" for the proposed fix.
 Images are the author's own Blender renders (`hfe/gen/gen6.py`, `hfe/gen/gen9.py` via `hfe/tasks/family1_build.py`,
 version 1b); the PNGs stay in the working area (`data/hfe/candidates/family1b/`), not in this repository.
 
@@ -84,7 +85,29 @@ benchmark item to the author's knowledge; the images are new renders.
 
 ## Evidence (model answers at temperature 1.0)
 
-RESULTS_1B
+Run `hfe-family-1b` (2026-12-08, the four items and two controls above, temperature 1.0, 6 draws per image,
+seeds 0-5, max_tokens 12000). Final number of each answer; "-" = empty answer (Gemini spent the token cap on
+thinking; counted as wrong).
+
+| Item | gold | gpt-6.2-sol | claude-sonnet-5-5 | gemini-4-hydrogen | gemini-3.8-flash (automatic weak model) |
+|---|---|---|---|---|---|
+| f1 chips, tallest of 3, blue/white (25.6 px) | 26 | 26 x6 (6/6) | 25 24 24 24 24 24 (0/6) | 12 12 12 12 24 12 (0/6) | 20 16 22 20 11 12 (0/6) |
+| f2 one stack, red/green/white (42.7 px) | 26 | 26 x6 (6/6) | 26 x6 (6/6) | 26 x6 (6/6) | 26 x6 (6/6) |
+| f3 chips, taller of 2, black/yellow (25.5 px) | 28 | 28 x6 (6/6) | 27 28 28 24 24 26 (2/6) | - - - - 24 22 (0/6) | 20 20 20 22 22 20 (0/6) |
+| f4 one stack of checkers, red/black (38.3 px) | 27 | 27 x6 (6/6) | 27 x6 (6/6) | 27 x6 (6/6) | 27 x6 (6/6) |
+| control c1: 9 red chips | 9 | 6/6 | 6/6 | 6/6 | 0/6 (8 8 8 7 8 8) |
+| control c4: 9 checkers | 9 | 6/6 | 6/6 | 6/6 | 6/6 |
+
+Family pass per draw index (all four right on the same draw): GPT YYYYYY (6/6), Sonnet nnnnnn (0/6),
+Gemini nnnnnn (0/6), weak model 0/6. Family pass^4: GPT 1.0, Sonnet 0, Gemini 0.
+
+Reading: the family score is 0 for Sonnet and Gemini, but only because of f1 and f3. The two single-stack items
+with large, clean bands (f2 three colours at 42 px, f4 checkers at 38 px) are counted right by every model in
+every draw, so in 1b only two of the four variants reproduce the failure. In 1a the single red stack at 32 px
+still broke Gemini 6/6 and Sonnet 2/6. What breaks the models is the scene with several stacks and chips at about
+25 px (f1, f3), not counting a stack as such. Sonnet says outright that it estimates from height / chip
+thickness ("I got the number by dividing its height by the roughly constant spacing"). Cost of the 1b run: GPT
+$0.04, Sonnet $0.26, weak model $0.27, Gemini not yet billed (1a: $1.28), so about $1.9 in total.
 
 ### Earlier evidence (version 1a, 2026-12-07)
 
@@ -107,8 +130,12 @@ Family pass 1a: GPT 6/6 draws, Sonnet 0/6, Gemini 0/6.
 
 - GPT-6.2-sol counts all of these right (also in rounds 7-9 and 1a: 0 errors in 100+ draws), so the family does
   not fail the strongest model; it fails two of the three frontier models.
-- Larger, cleaner pieces (1b) are easier for people and may also be easier for models than in 1a; the 1b run
-  above is the evidence that counts.
+- Reproducibility across variants (1b): f2 and f4 are solved 6/6 by all three frontier models. Submitted as is,
+  the family still scores 0 for Sonnet and Gemini (pass^4 needs all four items), but a reviewer re-running the
+  variants sees the failure on only 2 of 4. Proposed fix, not yet tested: make f2 and f4 the same kind of scene
+  as f1/f3 (several stacks, ask for the tallest, about 25 px per piece), e.g. f2 = tallest of three
+  red/green/white stacks, f4 = tallest of three checker stacks on the wooden table. This keeps the >= 24 px and
+  "taller by >= 3 pieces" rules. It needs one more 6-draw run (about $1.9).
 - Uniqueness is scored after the deadline against other submissions; "count a stack" is a simple idea that
   other teams may also have used.
 
