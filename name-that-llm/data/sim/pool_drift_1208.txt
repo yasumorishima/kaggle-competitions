@@ -1,0 +1,9 @@
+Open Pool drift (crtproduction/name-that-llm-open-pool), checked 2026-12-08 on the dataset files (versions 19, 20, 22):
+- version 19 (11-25): 238,750 rows = what the 0.730 runs drew with (dennis6886 restores the same 238,750-row projection and weights).
+- version 20 (11-30, mounted by our ntl1-rel / ntl2-cover / ntl3-guard): +6,836 gemini-3.7/3.8 rows, 27,100 gemini weights changed.
+  Matched draw (1500/model stand-in, RandomState(0), by match_weight): 69% of gemini-3.7 and 90% of gemini-3.8 rows differ from v19; other models same.
+- version 22 (12-08, what a push mounts now): +109,273 rows (mostly Claude / GPT), 238,171 of the 238,750 v19 weights changed.
+  Matched draw differs from v19 for 86% of rows on average (60-94% per model).
+- The first 238,750 rows' text/model/flag_train_prompt_regen/prompt_group are identical in v20 and v22 (sha 65d64906...), so v19 is rebuilt
+  from any later version: kernels/ntl4/ours_pool.py (+ pool_v19_weights.b64, equal to dennis6886's embedded array). Rebuilt-from-v22
+  frame equals the v19 file (pandas equals, matched draw identical). 4.4 s on CPU.
