@@ -1,0 +1,25 @@
+gga/kernels/gpu15 (v15gpu)
+
+Base: "GGA Agent 0.429+" by ozertuu (team llmcini: amonstream, nuridudak, ozertuu)
+  https://www.kaggle.com/code/ozertuu/gga-agent-0-429
+  version 22 (last run 2026-12-05 UTC); the team's public LB is 0.429 (2026-12-08 board).
+  Kaggle public notebook (Apache-2.0). Saved unchanged (outputs stripped) with a credit cell in base_429.ipynb.
+  It is kindasomethin's Turn Mode line (the base of our gpu14) plus: TURN_SETTLE_S and a turn/grid HUD tip (kozykappa),
+  ctl_trial() dry-run + lead() aiming + ctl resend fix (lightningv08), ctl_motion_mask (dennis6886), grid cache,
+  Point/Blob helpers, scroll/clear verbs (dosjannazirbayev), bounded ctl_view (evgendvorkin), stale-coach guard
+  (areebbb), 8-stream weight precache, 1024 px actor warm-up, FULL_COMMIT = True, SERVE_AT_S = 13.5 min.
+  Its own credits: dfranzen, nihilisticneuralnet, b05204047elias, alexchilton, huikang. Inputs and docker image digest:
+  as in the notebook's metadata, plus the FP8-PLE model below.
+
+Ours (lines marked [ours]; one version):
+  F. read fewer weights: load dfranzen's mirror of albucino's Qwen3.8-Flash-Next-W4A16-FP8PLE
+     (dfranzen/albucino-qwen3.8-flash-next-w4a16-fp8ple, 124.8 GB) instead of the BF16-PLE Intel checkpoint (181.2 GB).
+     Same AutoRound INT4 weights; tokenizer.json sha256 equals the base's FR-Spec TOKENIZER_SHA (checked 12-08);
+     config.json text_config.ple_embedding_dtype = float8_e4m3fn, quant auto-round 4 bit (passes the base's assert).
+     The BF16 checkpoint stays attached as the fallback when the FP8 one is not mounted.
+     Idea of the swap: zhitaozou's "GGA v5 0.429" (https://www.kaggle.com/code/zhitaozou/gga-v5-0-429).
+  S. start-up part of v12gpu (../gpu12/patch12.py): weight precache first (8 streams), then wheels; a monitor logs
+     memory and bytes read every 30 s until the server is healthy.
+  G. commit guard: the commit run stops with an error when the model is not ready at serving time (no submission).
+
+Rebuild: sh build.sh rebuild   (python3 -I patch15.py base_429.ipynb main.ipynb)
