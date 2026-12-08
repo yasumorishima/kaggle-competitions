@@ -148,6 +148,8 @@ sp524 = _arg("sp524", 0, int)   # 12-07: Spectral Parallax's last cell (romantam
 mlib = _arg("mlib", 0, int)   # 12-07: MergedLib (Rishabh Bafna "CASMI26 | Skip Weak Sims, Guard the Leader" v11, code cell 41, pub_mlib.py, unchanged + our fail-closed audited call): weak-group molecules only, library search of train.parquet (self-calibrated on held-out enveda-np-examples) that may promote a library structure to rank 1 or insert it at rank 2; outer z527 only, right after STRAT
 mlibs = _arg("mlibs", 0, int)   # 12-07, ours (ours_mlibs.py): strict library-match gate on the weak group (idea: Rishabh Bafna MergedLib v11; own re-implementation): promote a train.parquet library structure to rank 1 only when score >= 0.7, matched fragments >= 6, margin over the runner-up library structure >= 0.2, >= 2 agreeing library spectra, margin over the current rank 1 >= 0.10; no rank-2 insert; outer z527 only, right after STRAT; refused with mlib
 e1 = _arg("e1", 0, int)   # 12-08, ours: E1 multi-spectrum adjudication (swx7ppj "CASMI26 E1 multispectrum adjudication 541" v1, public cells unchanged, run in diagnosis mode) + our gate ours_e1_gate.py after sanpier's neural rank-1 swap: lists the swap left alone, library_max < 0.825, same two leaders, at most e1 swaps (value = cap); outer s531 only
+drl = _arg("drl", 0, int)   # 12-08, ours: DreaMS (pluskal-lab DreaMS SSL backbone + n10705013 align adapter / pool vectors, via the public "DreaMS block-cosine reorder v4" cell of coder057 exp498, byte for byte in pub_dreams_v4.py) used as a mid-list signal only: ours_drl.py replaces its list loop; rank 1 locked, no new structure, ranks 2-25 permuted among pool-known slots; outer s531 only, after the neural rank-1 swap
+armc = _arg("armc", 0, int)   # 12-08: banany338 "CASMI26 0.522 explained" v27 swap cell (sanpier's audit-only arm c made real: undo a rank-1 change of the VT x analog merge when all 4 neural scorers prefer the old leader; arm a unchanged and wins overlaps), byte for byte in pub_armc_swap.py; outer s531 only
 dn = _arg("dn", 0, int)   # 12-07, ours (ours_dn.py): aideesis "casmi26 522 dn insert" v2's de novo candidate insertion (dataset aideesis/casmi26-dn-model-v1) for the weak group only, 5 ppm, checkpoint read with weights_only=True only (else DN_SKIPPED), rank 1 kept; last ranking step; outer k521 (after STRAT / SP524) or k522 (with the weak-group helper cell)
 nbr = _arg("nbr", 0, int)   # 12-01: mathleteutd's linked-neighbour analogue cell (CASMI26 | Dual-neural stack + linked-neighbour analogues v4, pub_neighbour.py, unchanged) before our cleanup cell; rank 3 only
 cg = _arg("cg", 0, int)   # 11-30: kozykappa's CONGENER cell (via jtheyogi "Apex Sovereign Congener 0522" v1, pub_congener.py, unchanged) before our cleanup cell; ranks 2-3 only
@@ -1902,7 +1904,7 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
         for _k, _f in (("snap", "pub_strat_snap.py"), ("weak", "pub_strat_weak.py"), ("strat", "pub_strat.py")):
             assert "".join(_oc[_iz[_k][0]]["source"]) == open(os.path.join(HERE, _f), encoding="utf-8").read(), ("z527 cell differs from", _f)
     if outer == "s531":   # 12-07, ours: anchors of the 0.531 late stage (z527 + state export + sanpier's neural rank-1 swap), all asserted; only mlibs is allowed
-        assert not (an2 or acr or strat or dualfp or sp524 or fc or fcoff or fw or cc or mce or mcey or sdr or dn or mlib), "s531: only mlibs is placed on it (other late parts are not checked against its rank-1 swap)"
+        assert not (an2 or acr or strat or dualfp or sp524 or fc or fcoff or fw or cc or mce or mcey or sdr or dn or mlib), "s531: only mlibs / e1 / drl / armc are placed on it (other late parts are not checked against its rank-1 swap)"
         _iz = {k: [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith(p)] for k, p in (
             ("snap", "# ours: snapshot of the answer lists right before the overlay"), ("e160", "# Cell 36: e160_0524_strat_k1_6p_h1n1"),
             ("weak", "# ===== Ours: the weak group (helper)"), ("strat", "# ===== Ours (STRAT): the late stages by molecule group"),
@@ -1914,6 +1916,30 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
             assert hashlib.sha256("".join(_oc[_iz[_k][0]]["source"]).encode("utf-8")).hexdigest().startswith(_h), ("s531 cell changed", _k)
         for _k, _f in (("snap", "pub_strat_snap.py"), ("weak", "pub_strat_weak.py"), ("strat", "pub_strat.py")):
             assert "".join(_oc[_iz[_k][0]]["source"]) == open(os.path.join(HERE, _f), encoding="utf-8").read(), ("s531 cell differs from", _f)
+        if armc:   # 12-08: banany338 v27's swap cell replaces sanpier's (only its arm-c lines differ; asserted by both hashes)
+            assert hashlib.sha256("".join(_oc[_iz["swap"][0]]["source"]).encode("utf-8")).hexdigest().startswith("d89dd232")
+            _acs = open(os.path.join(HERE, "pub_armc_swap.py"), encoding="utf-8").read()
+            assert hashlib.sha256(_acs.encode("utf-8")).hexdigest() == "dd986c3db0040bb585ae941c9eb12af5d4d7b39a81504aab35ba74bf62452810", "not banany338 v27 swap cell"
+            _oc[_iz["swap"][0]]["source"] = _acs
+        if drl:   # 12-08: DreaMS mid-list cell right after the swap cell (before the V66AG proof cell); runs after mlibs / e1 are refused
+            assert not (mlibs or e1 or cpu), "drl: alone on s531 (GPU)"
+            _drs = open(os.path.join(HERE, "pub_dreams_v4.py"), encoding="utf-8").read()
+            assert hashlib.sha256(_drs.encode("utf-8")).hexdigest() == "81f8c67843418f35122a63d0464b9301864b8beb537b19e51bd736449b84aafb", "not the public DreaMS v4 cell (coder057 exp498)"
+            _l0 = "    _rows_changed = 0; _scored_rows = 0; _hit = 0; _miss = 0\n"; _l1 = "    _tmp = _SUB.with_name('submission.dreamscos.tmp.csv')\n"
+            assert _drs.count(_l0) == 1 and _drs.count(_l1) == 1
+            _drs = _drs[:_drs.index(_l0)] + open(os.path.join(HERE, "ours_drl.py"), encoding="utf-8").read() + _drs[_drs.index(_l1):]
+            _t0l = "try:\n    import base64, os, sys, json, math, shutil, time, importlib.util\n"
+            assert _drs.count(_t0l) == 1
+            _drs = _drs.replace(_t0l, "try:\n    import time as _drl_t\n    assert not (isinstance(globals().get('NB_T0'), (int, float)) and _drl_t.time() - float(NB_T0) > 8.0 * 3600), 'drl: session time guard (8 h)'\n" + _t0l[5:])
+            _drs = "# ours (12-08, drl): public DreaMS v4 cell (coder057 exp498 cell 42) with its list loop replaced by ours_drl.py (rank 1 locked, no union)\n" + _drs
+            _bl = __import__("re").findall(r"_BKP\.write_text\(base64\.b64decode\('([A-Za-z0-9+/=]{1000,})'\)\.decode\('utf-8'\)\)", _drs)
+            assert len(_bl) == 1 and _drs.count(_bl[0]) == 1   # notebook size (< 1 MB): the DreaMS backbone source goes in zlib form, same text
+            _drs = _drs.replace("base64.b64decode('" + _bl[0] + "').decode('utf-8')", "__import__('zlib').decompress(base64.b64decode('" + base64.b64encode(__import__("zlib").compress(base64.b64decode(_bl[0]), 9)).decode("ascii") + "')).decode('utf-8')")
+            compile(_drs, "ours_drl_cell.py", "exec")
+            _drz = base64.b64encode(__import__("zlib").compress(_drs.encode("utf-8"), 9)).decode("ascii")
+            _oc.insert(_iz["swap"][0] + 1, code_cell("# ours (12-08, drl): DreaMS mid-list cell, zlib + base64 for the 1 MB notebook limit (public DreaMS v4 cell of coder057 exp498 + ours_drl.py)\n"
+                                                    "import base64 as _drl_b64, zlib as _drl_z\n_DRL_Z = '" + _drz + "'\n"
+                                                    "exec(compile(_drl_z.decompress(_drl_b64.b64decode(_DRL_Z)).decode('utf-8'), 'ours_drl_cell.py', 'exec'), globals())\n"))
     if an2 or acr or (sdr and outer != "z527"):   # 12-04: parts from the public 0.521 lineage (V66AG outers only: analog cell + fw cell as in kozykappa 0.520 / 0.521)
         assert outer in ("k520", "k521", "k522") and not (an2 and acr) and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
         _ifw = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== Forward MS/MS Isomer Fusion v2 (guarded)")]
@@ -2355,6 +2381,8 @@ if base == "p477":   # busyaprime's inputs and image, + our own COCONUT table
                 meta["kernel_sources"] = meta["kernel_sources"] + ["easonyanyan/casmi26-v50-multice-rank1-rescue"]
             if mcey:   # 12-06: that kernel's output holds no multice_v2.pt (never published; the public cells fall back). yulongpeng1's public retraining does
                 meta["kernel_sources"] = meta["kernel_sources"] + ["yulongpeng1/casmi26-train-multice"]
+            if drl:   # 12-08: DreaMS checkpoint, align adapter, pool table / masses (CC BY 4.0) and the pool vectors (train-inputs; mol_vectors.npy + ids)
+                meta["dataset_sources"] += ["n10705013/casmi26-align-weights-1011", "n10705013/casmi26-align-train-inputs-1014"]
             if dn:   # 12-07: aideesis's de novo model and helpers (dnv1_best.pt, bpe.json, model_defs.py, merge_lib.py)
                 meta["dataset_sources"] += ["aideesis/casmi26-dn-model-v1"]
             if outer == "t522":   # torrreeesss v5 also lists ozertuu's analog channel and easonyanyan's MultiCE V2 kernel output (multice_v2.pt, neg_fwd_v2.pt, np index)
