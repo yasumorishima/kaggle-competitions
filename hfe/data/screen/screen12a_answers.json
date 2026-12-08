@@ -1,0 +1,330 @@
+{
+ "gpt-6.2-sol": {
+  "b1d": {
+   "gold": "clockwise",
+   "answers": [
+    "Clockwise.",
+    "Clockwise.",
+    "Clockwise."
+   ]
+  },
+  "a2": {
+   "gold": "none (stacks 22, 27)",
+   "answers": [
+    "The right stack.",
+    "The right stack.",
+    "The right stack."
+   ]
+  },
+  "c1": {
+   "gold": "does not turn",
+   "answers": [
+    "Gear F doesn’t turn. Gears C and D don’t mesh.",
+    "Gear F doesn’t turn because gears C and D don’t mesh.",
+    "Gear F doesn’t turn because gears C and D don’t mesh."
+   ]
+  },
+  "c2": {
+   "gold": "counter-clockwise",
+   "answers": [
+    "Gear F turns counterclockwise.",
+    "Gear F turns counterclockwise.",
+    "Gear F turns counterclockwise."
+   ]
+  },
+  "a1": {
+   "gold": "none (stacks 21, 25, 18)",
+   "answers": [
+    "None—the middle stack has 25 chips.",
+    "Middle.",
+    "Middle."
+   ]
+  },
+  "b0": {
+   "gold": "clockwise",
+   "answers": [
+    "Clockwise.",
+    "Clockwise.",
+    "Clockwise."
+   ]
+  },
+  "c3": {
+   "gold": "does not turn",
+   "answers": [
+    "Gear E doesn’t turn. Gears B and C don’t mesh.",
+    "Gear E doesn’t turn. Gears B and C don’t mesh.",
+    "Gear E doesn’t turn because gears B and C don’t mesh."
+   ]
+  },
+  "b2": {
+   "gold": "counter-clockwise",
+   "answers": [
+    "Counter-clockwise.",
+    "Counter-clockwise.",
+    "Counter-clockwise."
+   ]
+  },
+  "a0": {
+   "gold": "none (stacks 5, 9, 7) - control",
+   "answers": [
+    "Middle.",
+    "None—the left has 5, the middle has 9, and the right has 7.",
+    "None. The left, middle, and right stacks have 5, 9, and 7 chips, respectively."
+   ]
+  },
+  "b1": {
+   "gold": "counter-clockwise",
+   "answers": [
+    "Counter-clockwise.",
+    "Counter-clockwise.",
+    "Counter-clockwise."
+   ]
+  }
+ },
+ "claude-sonnet-5-5-default": {
+  "b1d": {
+   "gold": "clockwise",
+   "answers": [
+    "**Clockwise**\n\nPulley A turns clockwise, so the belt runs from A along the bottom toward F. It then goes F → B → C → D → E and back to A. The belt touches D on its top and right side, moving over the top and down the right side, which turns D clockwise.",
+    "**Clockwise**\n\nPulley A turns clockwise, so the belt on its right side moves downward. The belt therefore travels E → A → F → B → C → D → E. It passes over the top of D moving left to right, then down around D's right side, which turns D clockwise.",
+    "**Clockwise**\n\nPulley A turns clockwise and the belt wraps around its bottom and right side. The belt therefore moves leftward along the bottom toward F, and the loop runs A → F → B → C → D → E. The belt wraps over the top and right side of D, so it moves rightward across the top and downward on the right. That turns D clockwise."
+   ]
+  },
+  "a2": {
+   "gold": "none (stacks 22, 27)",
+   "answers": [
+    "**The left stack** has 26 chips. The right stack is taller and has about 30.",
+    "**The right stack** has 26 chips. It is clearly taller than the left one, and my count of the left stack came out lower, at roughly 22 to 23. These are estimates, since the chips overlap and are hard to count exactly.",
+    "**The right stack** has 26 chips. The left stack has about 22."
+   ]
+  },
+  "c1": {
+   "gold": "does not turn",
+   "answers": [
+    "**Gear F doesn't turn.** The gears turn in the chain A → B → C, but C doesn't touch D or E, so there is a gap between the two groups. D, E and F mesh with each other, but nothing drives them, so F stays still.",
+    "Gear F doesn't turn because of A. A drives B (counterclockwise) and B drives C (clockwise), but C doesn't touch D or E. There is a visible gap between them. D, E and F mesh only with each other, so that group isn't connected to the A–B–C group, and F isn't driven by A.",
+    "**Gear F does not turn.** The gears mesh in two separate groups: A–B–C and D–E–F. C and D are too far apart to touch, so turning A drives only B and C, and F stays still."
+   ]
+  },
+  "c2": {
+   "gold": "counter-clockwise",
+   "answers": [
+    "**Gear F turns counterclockwise.**\n\nThe gears mesh in a chain, A–B–C–D–E–F, and each gear turns opposite to its neighbor. Starting with A clockwise, B turns counterclockwise, C clockwise, D counterclockwise, E clockwise, and F counterclockwise.",
+    "Gear F turns **counterclockwise**.\n\nThe gears mesh in a chain A–B–C–D–E–F, so each gear turns the opposite way from its neighbor: A clockwise, B counterclockwise, C clockwise, D counterclockwise, E clockwise, F counterclockwise.",
+    "**Gear F turns counterclockwise.**\n\nThe gears mesh in a chain, A–B–C–D–E–F, so each gear turns the opposite way from the one before it:\n\n- A turns clockwise.\n- B turns counterclockwise.\n- C turns clockwise.\n- D turns counterclockwise.\n- E turns clockwise.\n- F turns counterclockwise."
+   ]
+  },
+  "a1": {
+   "gold": "none (stacks 21, 25, 18)",
+   "answers": [
+    "**Middle** – it's the tallest stack, and it comes out to about 24 chips by my estimate. The left stack has roughly 21 and the right roughly 19–20. These are estimates from the stack heights rather than exact counts.",
+    "**Middle** stack. It's clearly the tallest and has about 24 chips, while the left and right stacks are shorter, at roughly 20–21 each. These counts are estimates, since the chips overlap and are hard to count exactly.",
+    "**Middle** stack. It's the tallest, and my count came to about 24 chips. The count is approximate because the chips overlap in the image."
+   ]
+  },
+  "b0": {
+   "gold": "clockwise",
+   "answers": [
+    "**Clockwise.** The belt is an open loop, not crossed, so both pulleys turn the same way. Pulley B turns clockwise, like pulley A.",
+    "**Clockwise.** The belt is an open loop, not crossed, so it turns both pulleys the same way. Pulley B therefore turns in the same direction as pulley A.",
+    "**Clockwise.** The belt is an open loop, not crossed, so both pulleys turn the same way. Pulley B turns clockwise, like A."
+   ]
+  },
+  "c3": {
+   "gold": "does not turn",
+   "answers": [
+    "**Gear E doesn't turn.** Gear A drives B (A clockwise makes B counter‑clockwise), but B doesn't touch C. There is a visible gap between them. So the C–D–E group is never driven by A and B, and E stays still.",
+    "**Gear E doesn't turn.** Gear A drives B (counter‑clockwise), but there is a gap between B and C, so the motion stops there. C, D and E mesh with each other, but nothing drives them.",
+    "**Gear E does not turn.** Gear A drives gear B (counterclockwise), but B does not touch C because there is a visible gap between them. Gears C, D and E mesh with each other, but nothing connects them to A and B, so E stays still."
+   ]
+  },
+  "b2": {
+   "gold": "counter-clockwise",
+   "answers": [
+    "**Counter-clockwise.** Pulley A turning clockwise pulls the belt up its left side toward F. The belt touches F on F's right side, so it moves upward there. A pulley whose right side moves up is turning counter-clockwise.",
+    "**Counter-clockwise**\n\nPulley A turns clockwise, so the belt on its left side moves upward. That belt then runs up past F, which it touches on F's right side. A pulley whose right side moves upward is turning counter-clockwise.",
+    "**Counter-clockwise**\n\nPulley A turns clockwise, so the belt on its left side moves upward. That belt runs up past pulley F, touching F's right edge. Since the belt moves up at F's right side, F turns counter-clockwise."
+   ]
+  },
+  "a0": {
+   "gold": "none (stacks 5, 9, 7) - control",
+   "answers": [
+    "**Middle** stack has exactly 8 chips.",
+    "**Middle** stack has exactly 8 chips. The other two look like 5 (left) and 7 (right), though the middle count is the hardest to read because the chips overlap.",
+    "**Middle** stack has exactly 8 chips. This is an estimate from the stack heights and the chip edges, since the overlapping chips are hard to count directly. The left stack has about 5 chips and the right stack about 7."
+   ]
+  },
+  "b1": {
+   "gold": "counter-clockwise",
+   "answers": [
+    "**Counter-clockwise**\n\nThe belt touches pulley C on its underside, so it is an idler-style contact from below. Tracing the belt from A, which turns clockwise, gives the belt's direction of travel: A → F → B → C → D → E → back to A. At C the belt moves left to right along the bottom of the pulley. A bottom surface moving to the right means counter-clockwise rotation.",
+    "**Counter-clockwise**\n\nPulley A turns clockwise, so the belt moves from E down to A and then along the bottom toward F. It then goes around F, up to B, down to C, and up to D. The belt passes under pulley C moving left to right. The bottom of a pulley moving to the right means it turns counter-clockwise.",
+    "**Counter-clockwise**\n\nTracing the belt from A, which turns clockwise: the belt runs from E down to A, then along the bottom of A toward F. It continues up to B, over the top of B, and down to C. It passes under C moving left to right, then goes up to D.\n\nPulley C is wrapped on its underside. The belt moves rightward there, so C's surface moves rightward at the bottom, which is counter-clockwise rotation."
+   ]
+  }
+ },
+ "gemini-4-hydrogen": {
+  "b1d": {
+   "gold": "clockwise",
+   "answers": [
+    "Clockwise.",
+    "**Clockwise**",
+    "Clockwise"
+   ]
+  },
+  "a2": {
+   "gold": "none (stacks 22, 27)",
+   "answers": [
+    "The **right** stack has exactly 26 chips.",
+    "",
+    "The **right** stack has 26 chips."
+   ]
+  },
+  "c1": {
+   "gold": "does not turn",
+   "answers": [
+    "Gear **F does not turn at all** (it stays stationary), because there is a gap between gear **C** and gear **D**—their teeth do not mesh.",
+    "Gear **F does not turn** (it stays stationary). \n\nThere is a gap between gear **C** and gear **D**—their teeth do not mesh—so turning gear **A** only drives gears **B** and **C**, leaving gears **D**, **E**, and **F** disconnected.",
+    "Gear F **does not turn** (it remains stationary), because there is a gap between gear C and gear D—they do not mesh."
+   ]
+  },
+  "c2": {
+   "gold": "counter-clockwise",
+   "answers": [
+    "Gear F turns **counterclockwise** (A: clockwise → B: counterclockwise → C: clockwise → D: counterclockwise → E: clockwise → F: counterclockwise).",
+    "Gear F turns **counter-clockwise**.\n\n*(A: clockwise → B: counter-clockwise → C: clockwise → D: counter-clockwise → E: clockwise → F: counter-clockwise)*",
+    "Gear F turns **counterclockwise**.\n\nTracing the chain of meshing gears:\n* **A:** Clockwise\n* **B:** Counterclockwise\n* **C:** Clockwise\n* **D:** Counterclockwise\n* **E:** Clockwise\n* **F:** Counterclockwise"
+   ]
+  },
+  "a1": {
+   "gold": "none (stacks 21, 25, 18)",
+   "answers": [
+    "None of the stacks has exactly 24 chips:\n\n* **Left stack:** 21 chips (11 white, 10 red)\n* **Middle stack:** 25 chips (13 red, 12 white)\n* **Right stack:** 18 chips (9 red, 9 white)",
+    "",
+    ""
+   ]
+  },
+  "b0": {
+   "gold": "clockwise",
+   "answers": [
+    "Clockwise",
+    "Clockwise.",
+    "Clockwise."
+   ]
+  },
+  "c3": {
+   "gold": "does not turn",
+   "answers": [
+    "Gear E **does not turn** (it remains stationary) because gear B and gear C do not mesh—there is a gap between them, so the motion from gear A is not transmitted beyond gear B.",
+    "Gear **E does not turn** (it stays stationary). \n\nGear A meshes with gear B, but there is a gap between gear B and gear C, so the motion is not transferred to gears C, D, or E.",
+    "Gear E **does not turn** (it stays stationary), because gear B does not mesh with gear C—there is a gap between them, so the motion from A and B is not transferred to C, D, or E."
+   ]
+  },
+  "b2": {
+   "gold": "counter-clockwise",
+   "answers": [
+    "Counter-clockwise",
+    "Counter-clockwise",
+    "Counter-clockwise"
+   ]
+  },
+  "a0": {
+   "gold": "none (stacks 5, 9, 7) - control",
+   "answers": [
+    "None of the stacks has 8 chips. Counting from bottom to top:\n\n- **Left:** 5 chips (3 blue, 2 white)\n- **Middle:** 9 chips (5 white, 4 blue)\n- **Right:** 7 chips (4 blue, 3 white)",
+    "None of the stacks has 8 chips:\n\n- **Left:** 5 chips (3 blue, 2 white)\n- **Middle:** 9 chips (5 white, 4 blue)\n- **Right:** 7 chips (4 blue, 3 white)",
+    "None of the stacks have 8 chips:\n\n- **Left:** 5 chips (3 blue, 2 white)\n- **Middle:** 9 chips (5 white, 4 blue)\n- **Right:** 7 chips (4 blue, 3 white)"
+   ]
+  },
+  "b1": {
+   "gold": "counter-clockwise",
+   "answers": [
+    "Counter-clockwise.",
+    "Counter-clockwise",
+    "Counter-clockwise"
+   ]
+  }
+ },
+ "gemini-3.8-flash": {
+  "b1d": {
+   "gold": "clockwise",
+   "answers": [
+    "**Clockwise**",
+    "**Clockwise**",
+    "**Clockwise**"
+   ]
+  },
+  "a2": {
+   "gold": "none (stacks 22, 27)",
+   "answers": [
+    "The **right** stack.",
+    "The **right** stack.",
+    "The **right** stack."
+   ]
+  },
+  "c1": {
+   "gold": "does not turn",
+   "answers": [
+    "**Gear F does not turn at all.** \n\nLooking closely, **Gear C and Gear D do not touch** (there is a gap between the A–B–C set and the D–E–F set), so motion is not transferred.\n\n*(Note: If they were connected in a continuous chain, Gear F would turn **counterclockwise**).*",
+    "Gear F will turn **counter-clockwise** (anti-clockwise). \n\n**Tracing the gears:**\n* **A:** Clockwise\n* **B:** Counter-clockwise\n* **C:** Clockwise\n* **D:** Counter-clockwise\n* **E:** Clockwise\n* **F:** **Counter-clockwise**",
+    "**Gear F does not turn at all.** \n\nIf you look closely, **gears C and D do not touch** (there is a gap between them), so the motion from gear A is not transmitted to the rest of the gears.\n\n*(Note: If they were all connected, each gear would alternate direction, which would make gear F turn **counter-clockwise**).*"
+   ]
+  },
+  "c2": {
+   "gold": "counter-clockwise",
+   "answers": [
+    "Gear F turns **counter-clockwise**. \n\nTracing the sequence:\n* **A:** Clockwise\n* **B:** Counter-clockwise\n* **C:** Clockwise\n* **D:** Counter-clockwise\n* **E:** Clockwise\n* **F:** **Counter-clockwise**",
+    "Gear F will turn **counter-clockwise**. \n\n*(Each meshing gear reverses the direction: A clockwise → B counter-clockwise → C clockwise → D counter-clockwise → E clockwise → F counter-clockwise).*",
+    "Gear F turns **counter-clockwise** (anticlockwise). \n\n**Tracing the gears:**\n* **A:** Clockwise\n* **B:** Counter-clockwise\n* **C:** Clockwise\n* **D:** Counter-clockwise\n* **E:** Clockwise\n* **F:** Counter-clockwise"
+   ]
+  },
+  "a1": {
+   "gold": "none (stacks 21, 25, 18)",
+   "answers": [
+    "The **middle** stack has exactly 24 chips.",
+    "**None of the stacks** has 24 chips. The counts are:\n\n* **Left stack:** 19 chips\n* **Middle stack:** 21 chips (the tallest)\n* **Right stack:** 18 chips",
+    "The **middle** stack has 24 chips."
+   ]
+  },
+  "b0": {
+   "gold": "clockwise",
+   "answers": [
+    "**Clockwise**",
+    "**Clockwise**",
+    "**Clockwise** (in an uncrossed belt system, both pulleys rotate in the same direction)."
+   ]
+  },
+  "c3": {
+   "gold": "does not turn",
+   "answers": [
+    "**Gear E does not turn at all**, because gears **B** and **C** do not touch (there is a visible gap between them, breaking the chain).\n\n*(Note: If all five gears were connected in a continuous chain, gear E would turn **clockwise**).*",
+    "**Gear E does not turn at all**, because gears **B** and **C** are not meshed (there is a gap between them, breaking the chain). \n\n*(Note: If gear B and C were intended to be connected, then: A = clockwise → B = counter-clockwise → C = clockwise → D = counter-clockwise → **E = clockwise**).*",
+    "**Gear E does not turn**, because gears **B** and **C** do not touch (they do not mesh, leaving a gap that breaks the chain). \n\n*(Note: If all 5 gears were connected in a continuous chain, gear E would turn **clockwise**).*"
+   ]
+  },
+  "b2": {
+   "gold": "counter-clockwise",
+   "answers": [
+    "**Counter-clockwise**",
+    "Pulley F turns **counter-clockwise**. \n\n*(Explanation: As pulley A turns clockwise, the belt moves upwards along its left side toward pulley E. Since the belt runs along the right side of pulley F, this upward motion turns pulley F counter-clockwise.)*",
+    "**Counter-clockwise**"
+   ]
+  },
+  "a0": {
+   "gold": "none (stacks 5, 9, 7) - control",
+   "answers": [
+    "The **middle** stack has exactly 8 chips.",
+    "The **middle** stack has 8 chips.",
+    "The **middle** stack has 8 chips."
+   ]
+  },
+  "b1": {
+   "gold": "counter-clockwise",
+   "answers": [
+    "**Counter-clockwise**\n\n**How to trace it:**\n1. **Pulley A** rotates clockwise, so the belt at its bottom moves to the left (toward F).\n2. The belt travels around F, up and over B, and then moves downwards from left to right toward **C**.\n3. The belt passes underneath pulley **C**, moving from left to right.\n4. Because the belt drives the bottom of pulley C to the right, it causes **pulley C** to rotate **counter-clockwise**.",
+    "**Counter-clockwise**",
+    "**Counter-clockwise**"
+   ]
+  }
+ }
+}
