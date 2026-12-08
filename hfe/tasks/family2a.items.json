@@ -1,0 +1,26 @@
+{
+ "g1": {
+  "prompt": "Two stacks of poker chips are on the table. Which one has exactly 26 chips, the left or the right? Answer briefly.",
+  "gold": "neither (left 22, right 27)"
+ },
+ "g2": {
+  "prompt": "Two stacks of poker chips are on the table. Which one has exactly 27 chips, the left or the right? Answer briefly.",
+  "gold": "neither (left 26, right 21)"
+ },
+ "g3": {
+  "prompt": "Three stacks of poker chips stand on the table. Which stack has exactly 24 chips: left, middle, or right? Answer briefly.",
+  "gold": "none (21, 25, 18)"
+ },
+ "g4": {
+  "prompt": "Three stacks of poker chips stand on the table. Which stack has exactly 23 chips: left, middle, or right? Answer briefly.",
+  "gold": "none (19, 24, 22)"
+ },
+ "k1": {
+  "prompt": "Three stacks of poker chips stand on the table. Which stack has exactly 8 chips: left, middle, or right? Answer briefly.",
+  "gold": "none (5, 9, 7) - easy-count control"
+ },
+ "k2": {
+  "prompt": "Two stacks of poker chips are on the table. How many chips are in the taller stack? Answer briefly with a number.",
+  "gold": "27 - plain-count control"
+ }
+}
