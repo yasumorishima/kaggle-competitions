@@ -125,6 +125,19 @@ def checkers(n, colors=(0, 1), seed=0, el=10.0, W=900, H=1300, margin=1.15, samp
     return _render(dict(kind="checkers", items=it, seed=seed, samples=samples, cam=_frame(h, 0.036, el=el, lens=60, W=W, H=H, margin=margin))), str(n)
 
 
+def checker_stacks(counts, colors=(0, 1), gap=0.042, seed=0, el=12.0, W=1100, H=900, margin=1.15, samples=64):
+    """Several stacks of checker pieces in a loose row (centre distance `gap`, pieces 33 mm across), colours
+    alternating within each stack. Gold = the largest count, which must lead the next one by >= 3 pieces."""
+    srt = sorted(counts); assert srt[-1] - srt[-2] >= 3, counts
+    rnd = random.Random(seed); k = len(counts); span = (k - 1) * gap
+    stacks = [[dict(t=0.008, col=colors[i % len(colors)], dx=rnd.uniform(-0.0012, 0.0012), dy=rnd.uniform(-0.0006, 0.0006), rot=0.0)
+               for i in range(c)] for c in counts]
+    offs = [(-span / 2 + j * gap, rnd.uniform(-0.006, 0.006)) for j in range(k)]
+    h = max(counts) * 0.008
+    cam = _frame(h, span + 0.036, el=el, lens=60, W=W, H=H, margin=margin)
+    return _render(dict(kind="checkers", stacks=stacks, offsets=offs, tall=counts.index(max(counts)), seed=seed, samples=samples, cam=cam)), str(max(counts))
+
+
 # =====================================================================================
 # Blender side
 # =====================================================================================
@@ -260,15 +273,20 @@ def _bl_main(spec, out):
             front_band(g, x, y, z, z + t, 0.1)
             z += t
     elif kind == "checkers":
-        # flat cylinders with rounded edges: the seam between two pieces shows as a dark groove
-        R = 0.0165; z = 0.0
-        for i, c in enumerate(spec["items"]):
-            g = f"item{i}"; t = c["t"]; x, y = c["dx"], c["dy"]
-            m = mat(f"chk{i}", CHECKER[c["col"]], 0.35, coat=0.4)
-            cone("chk", R, R, t * 0.99, (x, y, z + t / 2), m, rotz=rnd.uniform(0, 6.28), bevel=0.0011, gid=g)
-            cone("face", R * 0.72, R * 0.72, t * 0.99 + 0.0004, (x, y, z + t / 2), m, gid=g)  # shallow raised ring on the faces
-            front_band(g, x, y, z, z + t, R)
-            z += t
+        # flat cylinders with rounded edges: the seam between two pieces shows as a dark groove.
+        # One stack (items) or several (stacks + offsets); only the tallest stack (index tall) is counted.
+        R = 0.0165
+        stacks = spec.get("stacks") or [spec["items"]]; offs = spec.get("offsets") or [(0.0, 0.0)]; tall = spec.get("tall", 0)
+        for s_, st in enumerate(stacks):
+            ox, oy = offs[s_]; z = 0.0
+            for i, c in enumerate(st):
+                g = f"item{i}" if s_ == tall else None; t = c["t"]; x, y = ox + c["dx"], oy + c["dy"]
+                m = mat(f"chk{s_}_{i}", CHECKER[c["col"]], 0.35, coat=0.4)
+                cone("chk", R, R, t * 0.99, (x, y, z + t / 2), m, rotz=rnd.uniform(0, 6.28), bevel=0.0011, gid=g)
+                cone("face", R * 0.72, R * 0.72, t * 0.99 + 0.0004, (x, y, z + t / 2), m, gid=g)  # shallow raised ring on the faces
+                if g:
+                    front_band(g, x, y, z, z + t, R)
+                z += t
     elif kind == "chips":
         R = 0.19; inlay = mat("inlay", (0.9, 0.87, 0.78), 0.5)
         k = len(spec["stacks"]); span = (k - 1) * 0.5
