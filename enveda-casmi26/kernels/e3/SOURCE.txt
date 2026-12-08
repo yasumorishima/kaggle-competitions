@@ -192,3 +192,21 @@ other late part is refused.
   Ours: E1 runs in diagnosis mode (E1_MULTISPEC_ADJUDICATE = False, writes e1_diag.json only); ours_e1_gate.py then swaps
   ranks 1 and 2 only on lists sanpier's neural rank-1 swap left alone (ours_e1_snap.py snapshot before it), with
   library_max < 0.825, the same two leaders as diagnosed, at most CAP lists by agreement; fail-safe (bytes kept) and audit line.
+
+2026-12-08 arm c real (build.py armc=1, outer s531 only) -> pub_armc_swap.py
+  Source: banany338, "CASMI26 0.522 explained | ICE/GL rank-1 lock" (title kept from v1), version 27, pulled 2026-12-08 18:5x UTC
+  via kernels/pull. Licence: Apache-2.0 (Kaggle notebook default). Its swap cell, byte for byte (sha256 dd986c3d...), replaces
+  sanpier's (d89dd232...); the two differ only in the arm-c lines (C2_C_REAL; arm c fires appended after arm a, arm a wins
+  overlaps). Arm c itself is sanpier's audit-only arm in the same cell. All other code cells of v27 equal sanpier v2. Score: "pending"
+  in its own table at pull time.
+
+2026-12-08 DreaMS mid-list (build.py drl=1, outer s531 only) -> pub_dreams_v4.py + ours_drl.py
+  Source cell: coder057, "casmi26 exp498 super v531 dr80 frag" v1, cell 42 "DreaMS block-cosine reorder v4 (guarded)" (the same cell
+  with W 0.7 / TOPN 25 is in hanzalatafzeel23 exp493 and adityaraj0612 exp491), byte for byte (sha256 81f8c678...), Apache-2.0
+  notebook default. It embeds the DreaMS backbone ported from pluskal-lab/DreaMS (MIT; weights Zenodo 10997887, CC BY 4.0) and reads
+  n10705013/casmi26-align-weights-1011 (CC BY 4.0: ckpt/embedding_model.ckpt, runs/dreams__control/model.pt, pool_table.parquet,
+  pool_masses.npy) and n10705013/casmi26-align-train-inputs-1014 (mol_vectors.npy + ids). No public score for any v531 + DreaMS
+  notebook at pull time.
+  Ours: the list loop (union of DreaMS-window structures, rank 1 open) is replaced by ours_drl.py: rank 1 locked, no new structure,
+  only pool-known candidates at ranks 2-25 permuted among their own slots by 1/(K+rank) + W/(KC+cosine rank) with the public
+  constants; 8 h session guard; the backbone source is stored zlib-compressed and the whole cell zlib + base64 for the 1 MB limit.
