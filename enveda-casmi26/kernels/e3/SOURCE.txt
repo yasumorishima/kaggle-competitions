@@ -179,3 +179,16 @@ goes to rank 2), only on the 15 lists with the largest agreed z-margin, lists wi
 recomputed. Changed by us exactly as for z527: packed upstream cells 5, 6 and 12 unpacked (identical to outer_z527's unpacked cells),
 outputs stripped. build.py outer=s531: our bundle inside the frozen pipeline (same anchors as z527) and mlibs after the swap cell; every
 other late part is refused.
+
+2026-12-08 E1 multi-spectrum adjudication (build.py e1=CAP, outer s531 only)
+  Source: swx7ppj, "CASMI26 E1 multispectrum adjudication 541", version 1, kernel id 150323872,
+  https://www.kaggle.com/code/swx7ppj/casmi26-e1-multispectrum-adjudication-541 (pulled 2026-12-08 03:21 UTC).
+  Licence: Apache-2.0 (Kaggle notebook default). The author gives no further source for E1. The "541" is in the title only
+  (no score in the notebook or the API); the notebook sits on the 0.527 base (z527), not on s531.
+  Taken byte for byte: its cell 39 (pub_e1_adjudicate.py: e1_head adjudicate, e1_pool, run_e1), the two lines of its pinned
+  neural_scores.py and that module's SHA-256 (pub_e1_neural_scores.json: an optional per-spectrum score cache; the module's
+  main output is unchanged), its 3 edits of the stage-machinery cell (pub_e1_stage.json) and its packed upstream cell 8
+  (pub_e1_cell8.py: the same cache path for the public outsider scorer).
+  Ours: E1 runs in diagnosis mode (E1_MULTISPEC_ADJUDICATE = False, writes e1_diag.json only); ours_e1_gate.py then swaps
+  ranks 1 and 2 only on lists sanpier's neural rank-1 swap left alone (ours_e1_snap.py snapshot before it), with
+  library_max < 0.825, the same two leaders as diagnosed, at most CAP lists by agreement; fail-safe (bytes kept) and audit line.
