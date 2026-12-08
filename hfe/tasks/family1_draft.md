@@ -1,88 +1,158 @@
 # Family 1 draft: counting the items in a tall stack seen from the side
 
-Status: DRAFT for the main session (not submitted; the team has 2 submissions in total).
-Images are the author's own Blender renders (`hfe/gen/gen6.py`, `hfe/gen/gen9.py` via `hfe/tasks/family1_build.py`);
-the PNGs stay in the working area, not in this repository.
+Status: FINAL CANDIDATE for our first submission (not submitted; the team has 2 submissions in total).
+Images are the author's own Blender renders (`hfe/gen/gen6.py`, `hfe/gen/gen9.py` via `hfe/tasks/family1_build.py`,
+version 1b); the PNGs stay in the working area (`data/hfe/candidates/family1b/`), not in this repository.
 
 ## Title
 
-How many are in the stack? (counting a tall stack of identical flat things seen from the side)
+How many are in the stack? (counting a tall stack of identical flat pieces seen from the side)
+
+## Category
+
+Vision / Object Counting (Vision). Multimodal, one image per prompt.
 
 ## Skill tested
 
-One perceptual skill: counting many identical, thin, flat items stacked on top of each other in a photo-like
-side view (poker chips, dinner plates). Nothing else is needed: no knowledge, no arithmetic beyond counting,
-no trick in the wording.
+One perceptual skill: counting 26-28 identical, uniform, flat pieces stacked on top of each other in a photo-like
+side view (poker chips, checker pieces). Nothing else is needed: no knowledge, no arithmetic beyond counting,
+no trick in the wording. Every piece has the same thickness and a clearly visible edge, and neighbouring pieces
+always differ in colour, so each piece can be pointed at and counted.
 
 ## The four questions (seed + 3 variants)
 
-| # | Image | Question | Gold |
+| # | Image (size) | Question | Gold |
 |---|---|---|---|
-| Seed (f1) | Four stacks of poker chips on green felt, chips alternate blue / white, front view slightly from above | Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number. | 26 |
-| Variant 1 (f2) | One tall stack of red poker chips (all the same colour), close-up, portrait | How many poker chips are in this stack? Answer briefly with a number. | 26 |
-| Variant 2 (f3) | Three stacks of poker chips, chips alternate black / yellow, higher viewpoint | Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number. | 28 |
-| Variant 3 (f4) | One tall stack of nested dinner plates of many colours, flat and deep plates mixed, side view | How many plates are in this stack? Answer briefly with a number. | 24 |
+| Seed (f1) | Three stacks of poker chips (20, 26, 22) on green felt, chips alternate blue / white (1400x1000) | Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number. | 26 |
+| Variant 1 (f2) | One tall stack of poker chips in three colours (red / green / white, no fixed order, neighbours always differ), close-up, portrait (900x1400) | How many poker chips are in this stack? Answer briefly with a number. | 26 |
+| Variant 2 (f3) | Two stacks of poker chips (23, 28), chips alternate black / yellow, higher viewpoint (1000x1200) | Two stacks of poker chips are on the table. How many chips are in the taller stack? Answer briefly with a number. | 28 |
+| Variant 3 (f4) | One tall stack of red and black checker (draughts) pieces, alternating, on a light wooden table, low viewpoint, portrait (900x1300) | How many checker pieces are in this stack? Answer briefly with a number. | 27 |
 
-What changes across the family: the object (chips / plates), the count (24-28), the colours (two alternating
-colours / one colour / many colours), the viewpoint (low, close-up, higher), one stack vs. the tallest of 3-4.
-What stays: the single skill (count a tall side-viewed stack).
+What changes across the family: the object (poker chips / checker pieces), the count (26-28), the colours
+(two alternating / three mixed / red and black), the table (green felt / wood), the viewpoint (low, level,
+higher), one stack vs. the tallest of 2 or 3. What stays: the single skill (count a tall side-viewed stack).
 
-Plain controls (not part of the family; used to show the images and wording are fine): one stack of 9 red chips
-(gold 9) and a stack of 9 plates (gold 9).
+"Tallest" is never in doubt: in f1 the tallest stack has 4 more chips than the next (26 vs 22), in f3 5 more
+(28 vs 23); the difference is 120-160 px in the image.
+
+Plain controls (not part of the family; they show the images and wording are fine): one stack of 9 red chips
+(c1, gold 9) and one stack of 9 checker pieces (c4, gold 9).
+
+Changes from version 1a (run `hfe-family-1a`, 2026-12-07):
+- f4 nested plates dropped (a person could not count it reliably: each rim reads as two lines; its 9-plate
+  control was missed by two models half the time). Replaced by the checker stack.
+- f1 had 12 px per chip (four stacks, width-limited framing). Now three stacks placed closer together: >= 25.6 px
+  per chip.
+- f3 had 15 px per chip (three stacks). Now two stacks: >= 25.5 px per chip; the prompt says "taller of two".
+- f2 was one colour (all red, 32 px per chip); the author could not count it by eye with confidence (the
+  seams of same-coloured chips blur in the lower part). Now three colours, 42.7 px per chip.
 
 ## Why humans find it easy
 
-An adult can point at each chip edge or plate rim and count up the stack; in the alternating-colour images it is
-enough to count one colour and double it. Each chip band is 12-32 px high at the delivered resolution
-(f1 12 px, f3 15 px, f2 32 px; plate rims are at least 22 px apart), so the count takes well under two minutes
-with the image zoomed in. No tools or knowledge are needed.
+An adult can point at each band and count up the stack; in the two-colour images it is enough to count one
+colour and double it (f1: 13 blue, f3: 14 yellow, f4: 14 red + 13 black). Every piece is at least 25 px high in
+the delivered image (f1 25.6, f2 42.7, f3 25.5, f4 38.3 px), so no zoom is needed on a normal screen.
+
+The author's own counts by eye from the delivered images (counting the bands from the top, image viewed at
+full size, crops only to see the stack larger):
+
+| Item | Count by eye | Time (about) | Note |
+|---|---|---|---|
+| f1 | 26 (13 blue bands, top chip blue, bottom chip white) | 1.5 min | |
+| f2 | 26 (colour sequence from the top: R G W G W G R G R W R W R G R G R G R G R W R G R W) | 1.5 min | the all-red 1a version took over 3 min and stayed +-1 |
+| f3 | 28 (14 yellow bands in the taller stack, top chip black, bottom chip yellow) | 1.5 min | |
+| f4 | 27 (14 red, 13 black) | 0.5 min | |
+| c1, c4 | 9, 9 | a few seconds | |
 
 ## How the gold is determined
 
-By construction: the scene generator places exactly N chips / plates (N is an input of the script), and a
-visibility pass (camera rays through every second pixel) checks that every counted item is visible in the
-picture and that each item's visible band is at least 6-7 px high; the build stops if any item fails. The chip
-images were also checked on the image itself: an intensity profile down the stack finds exactly 26 chip
-separations in f2 and 14 black bands (= 28 chips) in f3, and 13 blue chips plus the blue top face in f1.
+By construction: the scene generator places exactly N pieces (N is an input of the script), and a visibility
+pass (camera rays through every second pixel) checks that every counted piece is visible in the picture and
+measures the projected height of each piece's front band; the build stops if any piece fails (thresholds: chips
+>= 150 visible pixels and >= 6 px band; checkers >= 400 px and >= 7 px). The colour bands were also checked on the
+image itself with a colour profile down the stack: f1 13 blue side bands, f2 the 26-band colour sequence above,
+f3 14 yellow bands in the taller stack (12 in the other), f4 14 red bands. These agree with the construction and
+with the counts by eye.
 
 ## Originality
 
 None of the 28 public families (`hfe/data/pubcheck/family_fails.csv`) is about counting a stack. The two public
 counting families are "how many X do not have Y" (Task 18: sundaes without a cherry, chimney pots without a
 sweep) and anomaly counting (Task 41: eyes, a cat's tails, a dog's legs, fingers). This family needs no negation
-and no anomaly: the difficulty is purely perceptual (many identical thin items in a row). It is not a known
+and no anomaly: the difficulty is purely perceptual (many identical thin pieces in a row). It is not a known
 benchmark item to the author's knowledge; the images are new renders.
 
 ## Evidence (model answers at temperature 1.0)
 
-Run `hfe-family-1a` (2026-12-07, temperature 1.0, 6 draws per image, seeds 0-5, max_tokens 12000). Final number
-of each answer; "-" = empty answer (Gemini spent the token cap on thinking; counted as wrong).
+RESULTS_1B
+
+### Earlier evidence (version 1a, 2026-12-07)
+
+Run `hfe-family-1a` (6 draws per image, seeds 0-5, max_tokens 12000). Final number of each answer; "-" = empty
+answer (Gemini spent the token cap on thinking; counted as wrong). f2 and f4 here are the old all-red stack and
+the dropped plate stack.
 
 | Item | gold | gpt-6.2-sol | claude-sonnet-5-5 | gemini-4-hydrogen |
 |---|---|---|---|---|
-| f1 chips, tallest of 4, blue/white | 26 | 26 26 26 26 26 26 (6/6) | 13 23 26 24 22 13 (1/6) | 20 20 22 18 20 20 (0/6) |
-| f2 one red stack | 26 | 26 x6 (6/6) | 26 25 26 26 27 26 (4/6) | 23 - - - 24 23 (0/6) |
-| f3 chips, tallest of 3, black/yellow | 28 | 28 x6 (6/6) | 24 24 26 26 28 24 (1/6) | 24 26 - 24 24 24 (0/6) |
-| f4 nested plates | 24 | 24 x6 (6/6) | 25 26 24 25 25 27 (1/6) | 24 x6 (6/6) |
+| f1 chips, tallest of 4, blue/white (12 px) | 26 | 26 x6 (6/6) | 13 23 26 24 22 13 (1/6) | 20 20 22 18 20 20 (0/6) |
+| f2 one red stack (32 px) | 26 | 26 x6 (6/6) | 26 25 26 26 27 26 (4/6) | 23 - - - 24 23 (0/6) |
+| f3 chips, tallest of 3, black/yellow (15 px) | 28 | 28 x6 (6/6) | 24 24 26 26 28 24 (1/6) | 24 26 - 24 24 24 (0/6) |
+| f4 nested plates (dropped) | 24 | 24 x6 (6/6) | 25 26 24 25 25 27 (1/6) | 24 x6 (6/6) |
 | control c1: 9 red chips | 9 | 6/6 | 5/6 (one 8) | 6/6 |
-| control c2: 9 plates | 9 | 6/6 | 3/6 (three 10) | 3/6 (three 10) |
+| control c2: 9 plates (dropped) | 9 | 6/6 | 3/6 (three 10) | 3/6 (three 10) |
 
-Family pass (all four right on the same draw index): GPT 6/6 draws, Sonnet 0/6, Gemini 0/6. So the family scores
-0 for two of the three frontier models and 1.0 for GPT-6.2-sol. The automatic weak model (gemini-3.8-flash) was
-wrong on all 24 family draws.
-
-Caveat from the controls: the 9-plate control is missed by Sonnet and Gemini half the time (they say 10), so
-the plate render itself is somewhat ambiguous (see Known risks); the chip control is fine.
+Family pass 1a: GPT 6/6 draws, Sonnet 0/6, Gemini 0/6.
 
 ## Known risks
 
-- Familiarity of the plate item (f4): the plates show both the front and the back of each rim, so the rims
-  read as two lines each in the upper part of the stack; counting them by eye from the downscaled view the
-  author got 24-26, and the 9-plate control is misread as 10 by two models half the time. The construction
-  gold is exact, but an organizer's 3-of-4 adults test is less certain for f4 than for the chip items, and f4
-  adds nothing (Gemini gets it right 6/6). Recommendation: replace f4 by a fourth chip-like item (e.g. a stack
-  of coins of one size, or of draughts/checkers pieces) or a cleaner plate render before submitting. A cleaner plate render (rims edge-on, fewer plates) is the obvious fix if
-  this item is kept.
-- GPT-6.2-sol counts all of these right (also in rounds 7-9: 0 errors in 100+ draws), so the family is not
-  robust against the strongest model.
-- f1 has the smallest chips (12 px bands at 1100x800); a human needs to zoom in.
+- GPT-6.2-sol counts all of these right (also in rounds 7-9 and 1a: 0 errors in 100+ draws), so the family does
+  not fail the strongest model; it fails two of the three frontier models.
+- Larger, cleaner pieces (1b) are easier for people and may also be easier for models than in 1a; the 1b run
+  above is the evidence that counts.
+- Uniqueness is scored after the deadline against other submissions; "count a stack" is a simple idea that
+  other teams may also have used.
+
+## How to submit
+
+What the organizer's pages say (saved pages of `hfe-competition`, 2026-12-06, and the public data README):
+
+- Who and how many: one person per team (team size 1); **two submissions per team in total** (rule B.2).
+  Deadline 2026-12-15 23:59 UTC. Rules must be accepted first (done 12-06 by the user).
+- Where: the rules name the competition website as the HFE benchmark leaderboard
+  (`kaggle.com/benchmarks/deepmind/hfe/leaderboard`), and the overview says to "track your progress on the HFE
+  Benchmark page" (`kaggle.com/benchmarks/deepmind/hfe/tasks`). Submissions are made "in the manner and format
+  stated on the Competition Website" (rule C.4). Our working assumption (hfe/CLAUDE.md, 12-06) is the "Submit a
+  task" / Contribute button on the Benchmarks pages, done by the user in the browser.
+- What one task contains: a prompt, an optional image (**at most one image per task, legible at normal size, the
+  answer determinable from the image alone**), and an **exact ground-truth answer or a grading rubric**. Put the
+  answer format in the prompt ("Answer briefly with a number" here). Our answer field: the exact number.
+- How it is scored: each prompt is run 6 times at temperature 1.0 and judged for semantic equivalence to the
+  gold by an LLM judge; the benchmark groups prompts into four-prompt families (1 seed + 3 controlled variants)
+  and reports Family pass^4. The four review criteria are relatability, fundamental logic, reproducibility and
+  uniqueness.
+- Licence if selected: CC BY 4.0 for the write-up / documentation, Apache 2.0 or MIT for code (rule B.5); the
+  images are our own renders, so we can grant this.
+
+What to enter for this family (if the form takes a family): category Vision / Object Counting (Vision); the
+four prompts and golds from the table above, f1 marked as the seed; one image each:
+
+- seed f1: `data/hfe/candidates/family1b/f1.png`, gold 26
+- variant f2: `data/hfe/candidates/family1b/f2.png`, gold 26
+- variant f3: `data/hfe/candidates/family1b/f3.png`, gold 28
+- variant f4: `data/hfe/candidates/family1b/f4.png`, gold 27
+
+(paths under the session scratchpad; the controls c1 / c4 are not entered.)
+
+Still unknown (not on any page we saved; check on the submission screen before entering):
+
+- Whether one "submission" is one prompt or one four-prompt family. Everything on the pages (families of 4,
+  "change surface details and check that the model still fails") points to a family, and our plan treats our two
+  submissions as two families, but no page says it in so many words.
+- The exact form: which fields there are (title, category picker, rationale / notes, human solve time,
+  seed vs. variant marking), whether a Kaggle Benchmarks task notebook is required instead of a form, and whether
+  it must be public.
+- Image limits: maximum size in pixels or bytes and accepted formats (ours are PNG, 0.8-1.25 MB, up to 1400 px
+  on the long side; can be converted to JPEG or downscaled to 1000 px if a limit is hit, but downscaling f1/f3
+  would bring the chips below 24 px, so check first).
+- Whether an exact answer "26" is accepted as is or a rubric is preferred (the tips say exact value for one short
+  answer, which fits here).
