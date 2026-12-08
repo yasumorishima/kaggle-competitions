@@ -147,6 +147,7 @@ mce = _arg("mce", 0, int)   # 12-05: MultiCE V2 parts of torrreeesss "casmi26-05
 sp524 = _arg("sp524", 0, int)   # 12-07: Spectral Parallax's last cell (romantamrazov "CASMI 2026 | Spectral Parallax" v31 = ozertuu "0.524+ CASMI26 Dual-Neural & Physical Isomer" v226, cell 41, pub_sp524.py, unchanged + our fail-closed wrapper on its call): weak-group molecules only, an analog / VT challenger verified by ICEBERG + GLACIER against same-formula references goes to ranks 2-5 (rank 1 locked), after STRAT; outer k521 with an2 + strat
 mlib = _arg("mlib", 0, int)   # 12-07: MergedLib (Rishabh Bafna "CASMI26 | Skip Weak Sims, Guard the Leader" v11, code cell 41, pub_mlib.py, unchanged + our fail-closed audited call): weak-group molecules only, library search of train.parquet (self-calibrated on held-out enveda-np-examples) that may promote a library structure to rank 1 or insert it at rank 2; outer z527 only, right after STRAT
 mlibs = _arg("mlibs", 0, int)   # 12-07, ours (ours_mlibs.py): strict library-match gate on the weak group (idea: Rishabh Bafna MergedLib v11; own re-implementation): promote a train.parquet library structure to rank 1 only when score >= 0.7, matched fragments >= 6, margin over the runner-up library structure >= 0.2, >= 2 agreeing library spectra, margin over the current rank 1 >= 0.10; no rank-2 insert; outer z527 only, right after STRAT; refused with mlib
+e1 = _arg("e1", 0, int)   # 12-08, ours: E1 multi-spectrum adjudication (swx7ppj "CASMI26 E1 multispectrum adjudication 541" v1, public cells unchanged, run in diagnosis mode) + our gate ours_e1_gate.py after sanpier's neural rank-1 swap: lists the swap left alone, library_max < 0.825, same two leaders, at most e1 swaps (value = cap); outer s531 only
 dn = _arg("dn", 0, int)   # 12-07, ours (ours_dn.py): aideesis "casmi26 522 dn insert" v2's de novo candidate insertion (dataset aideesis/casmi26-dn-model-v1) for the weak group only, 5 ppm, checkpoint read with weights_only=True only (else DN_SKIPPED), rank 1 kept; last ranking step; outer k521 (after STRAT / SP524) or k522 (with the weak-group helper cell)
 nbr = _arg("nbr", 0, int)   # 12-01: mathleteutd's linked-neighbour analogue cell (CASMI26 | Dual-neural stack + linked-neighbour analogues v4, pub_neighbour.py, unchanged) before our cleanup cell; rank 3 only
 cg = _arg("cg", 0, int)   # 11-30: kozykappa's CONGENER cell (via jtheyogi "Apex Sovereign Congener 0522" v1, pub_congener.py, unchanged) before our cleanup cell; ranks 2-3 only
@@ -2009,6 +2010,35 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
             assert len(_isw) == 1 and _isw[0] == _ist[0] + 2 and _isw[0] + 1 == len(_oc) - 2, (_isw, _ist)
             _ist = _isw
         _oc.insert(_ist[0] + 1, code_cell(open(os.path.join(HERE, "ours_mlibs.py"), encoding="utf-8").read()))
+    if e1:   # 12-08, ours: E1 on s531 (public pieces byte for byte from swx7ppj v1; diagnosis mode; our gate decides)
+        assert outer == "s531" and not mlibs and not cpu and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), (outer, mlibs)
+        _ipin = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "MODULES['neural_scores.py'] = " in "".join(c["source"])]
+        assert len(_ipin) == 1, _ipin
+        _spin = "".join(_oc[_ipin[0]]["source"])
+        for _old, _new in json.load(open(os.path.join(HERE, "pub_e1_neural_scores.json"), encoding="utf-8")):   # the module (adds an optional per-spectrum cache) and its pinned SHA-256
+            assert _spin.count(_old) == 1, _old[:60]
+            _spin = _spin.replace(_old, _new)
+        _oc[_ipin[0]]["source"] = _spin
+        _ist8 = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# \u2500\u2500 Stage machinery")]
+        assert len(_ist8) == 1, _ist8
+        _sst = "".join(_oc[_ist8[0]]["source"])
+        for _old, _new in json.load(open(os.path.join(HERE, "pub_e1_stage.json"), encoding="utf-8")):   # swx7ppj's 3 edits of this cell (cache path for the public bundle)
+            assert _sst.count(_old) == 1, _old[:60]
+            _sst = _sst.replace(_old, _new)
+        _oc[_ist8[0]]["source"] = _sst
+        _iu8 = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# Upstream V66AG code cell 8, stored losslessly")]
+        assert len(_iu8) == 1 and hashlib.sha256("".join(_oc[_iu8[0]]["source"]).encode("utf-8")).hexdigest().startswith("3ddbda3b"), _iu8
+        _oc[_iu8[0]]["source"] = open(os.path.join(HERE, "pub_e1_cell8.py"), encoding="utf-8").read()   # outsiders (public): the same cache path
+        _isw = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== ours (7 Dec, real attempt from council branch C2, arm a): NEURAL RANK-1 SWAP")]
+        assert len(_isw) == 1 and _isw[0] + 1 == len(_oc) - 2, _isw
+        _e1pub = open(os.path.join(HERE, "pub_e1_adjudicate.py"), encoding="utf-8").read()
+        assert hashlib.sha256(_e1pub.encode("utf-8")).hexdigest().startswith("da531d8d1bd8"), "not E1 v1 cell 39"
+        _e1z = base64.b64encode(__import__("zlib").compress(_e1pub.encode("utf-8"), 9)).decode("ascii")
+        _e1g = open(os.path.join(HERE, "ours_e1_gate.py"), encoding="utf-8").read()
+        assert _e1g.count("__E1_CAP__") == 1
+        _e1g = _e1g.replace("__E1_CAP__", str(int(e1))).replace("_E1_PUBLIC_Z)", "_E1_PUBLIC_Z)", 1)
+        _oc.insert(_isw[0] + 1, code_cell("_E1_PUBLIC_Z = '" + _e1z + "'   # swx7ppj E1 v1 cell 39, byte for byte (zlib + base64)\n" + _e1g))
+        _oc.insert(_isw[0], code_cell(open(os.path.join(HERE, "ours_e1_snap.py"), encoding="utf-8").read()))
     if sp524:   # 12-07: Spectral Parallax's last cell after STRAT (reads _weak_group, the fw cell's ICE / GL interfaces, analog_cands.json, vt_lists.json)
         assert outer == "k521" and an2 and strat and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
         _sps = open(os.path.join(HERE, "pub_sp524.py"), encoding="utf-8").read()
