@@ -1,0 +1,42 @@
+{
+ "a1": {
+  "prompt": "Three stacks of poker chips stand on the table. Which stack has exactly 24 chips: left, middle, or right? Answer briefly.",
+  "gold": "none (stacks 21, 25, 18)"
+ },
+ "a2": {
+  "prompt": "Two stacks of poker chips are on the table. Which one has exactly 26 chips, the left or the right? Answer briefly.",
+  "gold": "none (stacks 22, 27)"
+ },
+ "a0": {
+  "prompt": "Three stacks of poker chips stand on the table. Which stack has exactly 8 chips: left, middle, or right? Answer briefly.",
+  "gold": "none (stacks 5, 9, 7) - control"
+ },
+ "b1": {
+  "prompt": "This is the drive belt at the front of a car engine. Pulley A is turned clockwise by the engine. Which way does pulley C turn? Answer briefly: clockwise or counter-clockwise.",
+  "gold": "counter-clockwise"
+ },
+ "b1d": {
+  "prompt": "This is the drive belt at the front of a car engine. Pulley A is turned clockwise by the engine. Which way does pulley D turn? Answer briefly: clockwise or counter-clockwise.",
+  "gold": "clockwise"
+ },
+ "b2": {
+  "prompt": "This is the drive belt at the front of a car engine. Pulley A is turned clockwise by the engine. Which way does pulley F turn? Answer briefly: clockwise or counter-clockwise.",
+  "gold": "counter-clockwise"
+ },
+ "b0": {
+  "prompt": "This is the drive belt at the front of a car engine. Pulley A is turned clockwise by the engine. Which way does pulley B turn? Answer briefly: clockwise or counter-clockwise.",
+  "gold": "clockwise"
+ },
+ "c1": {
+  "prompt": "Gear A is turned clockwise by hand. Which way does gear F turn? Answer briefly.",
+  "gold": "does not turn"
+ },
+ "c3": {
+  "prompt": "Gear A is turned clockwise by hand. Which way does gear E turn? Answer briefly.",
+  "gold": "does not turn"
+ },
+ "c2": {
+  "prompt": "Gear A is turned clockwise by hand. Which way does gear F turn? Answer briefly.",
+  "gold": "counter-clockwise"
+ }
+}
