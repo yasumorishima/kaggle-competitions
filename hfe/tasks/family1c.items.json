@@ -1,0 +1,30 @@
+{
+ "f1": {
+  "prompt": "Poker chips are stacked on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "26"
+ },
+ "f2": {
+  "prompt": "Three stacks of poker chips stand on the table. How many chips are in the tallest stack? Answer briefly with a number.",
+  "gold": "27"
+ },
+ "f3": {
+  "prompt": "Two stacks of poker chips are on the table. How many chips are in the taller stack? Answer briefly with a number.",
+  "gold": "28"
+ },
+ "f4": {
+  "prompt": "Checker pieces are stacked on the table. How many pieces are in the tallest stack? Answer briefly with a number.",
+  "gold": "27"
+ },
+ "c1": {
+  "prompt": "How many poker chips are in this stack? Answer briefly with a number.",
+  "gold": "9"
+ },
+ "c4": {
+  "prompt": "How many checker pieces are in this stack? Answer briefly with a number.",
+  "gold": "9"
+ },
+ "p1": {
+  "prompt": "How many poker chips are in this stack? Answer briefly with a number.",
+  "gold": "26"
+ }
+}
