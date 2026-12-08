@@ -1,0 +1,89 @@
+request: ntl4-pin-distinct-1
+run: 48011100995  status: success  action: kernel  dir: name-that-llm/kernels/ntl4  submit: yes
+kernel: yasunorim/ntl4-pin-distinct  version: 1
+memo: ntl4-pin-distinct: public 0.730 stack (lightningv08 '0.730 | Qwen3.8-27B + PB115 + 54-Feature GLM Vote' v34, credited, unchanged otherwise; same base and sources as ntl1/ntl2/ntl3) + (1) Open Pool pinned to dataset version 19 (kernels/ntl4/ours_pool.py; restoration idea and v19 weights as in dennis6886 'Name That LLM - GLM Review and Sibling Odds', credited): the pool is attached without a version; v20 (11-30, mounted by our ntl1-rel 0.724 / ntl2 0.716 / ntl3 0.699) changed 69-90% of the gemini-3.7/3.8 matched draw, v22 (12-08, what this push mounts) changes 86% of the whole draw; the cell rebuilds v19 from the mounted file (fingerprint checked; fails the saved version if it cannot). (2) own part, distinct pairs (kernels/ntl4/ours_distinct.py, fail-safe): the hidden test has 1-2 passages per prompt and two passages of one prompt are by different models; mutual-nearest-neighbour pairs (topic similarity >= 0.15) with the same final label move the cheaper close call (cost < ln 2) to its runner-up. Hypothesis under test: our three LB numbers sat on a drifted base; with the pin the stack returns to the 0.730 band. Estimate: pin 0 to +0.006 against our 0.724 (the drift touched 2 classes = 0.11 of the balanced accuracy); distinct pairs on the prompt-grouped OOF with v21/v22 distractors at 4,000 rows: -0.001 to +0.002, intervals +-0.01 (data/sim/distinct_sim2_1208.txt), i.e. 0 within noise. Read: >= 0.729 = drift confirmed and bronze line reached; 0.724 +- 0.004 = no drift effect, the gap to 0.730 is elsewhere. Public noise 0.0013-0.0053. kaggle-notes #26.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/ntl4-pin-distinct
+[{"stream_name":"stderr","time":7.858793547,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.858844486,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.85884943,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.8588521369999995,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":8.493464982,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.493494081,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.493498857,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.493502742,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":38.903415654,"data":"[POOL] Open Pool pinned to version 19: mounted 348023 rows -\u003e 238750 (dropped 109273 appended rows, reset 238171 re-weighted match weights) -\u003e /kaggle/temp/ntl-open-pool-v19/ntl_open_pool.parquet\n"}
+,{"stream_name":"stdout","time":38.988168513,"data":"inputs checked: 36 absent: [] | models missing: []\n"}
+,{"stream_name":"stdout","time":39.569471851,"data":"Writing pngy_residual.py\n"}
+,{"stream_name":"stdout","time":39.612178446,"data":"Writing pipe.py\n"}
+,{"stream_name":"stdout","time":39.650314339,"data":"Writing gauss.py\n"}
+,{"stream_name":"stdout","time":39.691686737,"data":"Writing atlas_infer.py\n"}
+,{"stream_name":"stdout","time":39.736541826,"data":"Writing native_q8.py\n"}
+,{"stream_name":"stdout","time":39.772938757,"data":"Writing ntl660_readout.py\n"}
+,{"stream_name":"stdout","time":39.810121955,"data":"Writing gsq_infer_model.py\n"}
+,{"stream_name":"stdout","time":39.844852638,"data":"Writing gsq_infer_layers.py\n"}
+,{"stream_name":"stdout","time":39.879518535,"data":"Writing delta_turing.py\n"}
+,{"stream_name":"stdout","time":39.914997818,"data":"Writing adapter.py\n"}
+,{"stream_name":"stdout","time":39.952676847,"data":"Writing gsq_infer.py\n"}
+,{"stream_name":"stdout","time":39.990252416,"data":"Writing gsq_stage.py\n"}
+,{"stream_name":"stdout","time":40.028719811,"data":"Writing qwen_groups.py\n"}
+,{"stream_name":"stdout","time":40.177727167,"data":"Writing infer.py\n"}
+,{"stream_name":"stdout","time":40.234283416,"data":"Writing comp_stack.py\n"}
+,{"stream_name":"stdout","time":40.423632988,"data":"Writing /kaggle/working/prefix_variant_stage.py\n"}
+,{"stream_name":"stdout","time":40.560372792,"data":"Writing prefix_decisions.py\n"}
+,{"stream_name":"stdout","time":40.603418502,"data":"Writing family_update.py\n"}
+,{"stream_name":"stdout","time":42.113671172,"data":"[DISTINCT] fast commit: synthetic self-test ok, [DISTINCT] rows 8, pairs 2, same-label pairs 2, moved 1 (max_loss 0.69); top moves [('m2-\u003em3', 1)]\n"}
+,{"stream_name":"stderr","time":53.002125016,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":53.002160008,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":53.16819335,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":53.168239273,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":53.953923742,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":54.076464925,"data":"[NbConvertApp] Writing 1095442 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":56.573301714,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":58.10222986,"data":"[NbConvertApp] Support files will be in __results___files/\n"}
+,{"stream_name":"stderr","time":58.102263407,"data":"[NbConvertApp] Making directory __results___files\n"}
+,{"stream_name":"stderr","time":58.102712419,"data":"[NbConvertApp] Writing 2569174 bytes to __results__.html\n"}
+]Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-12-08 07:32:07.867000,"ntl4-pin-distinct: public 0.730 stack (credited) + Open Pool pinned to v19 (dennis6886 idea, credited) + own distinct-pair rule (#26) [run 48011100995]",SubmissionStatus.PENDING,,
+submission.parquet,2026-12-07 18:45:43.543000,ntl3-guard: public 0.730 stack (credited) + own V1 guard (V1 may only move labels inside the GLM pair) (#26) [run 47894176133],SubmissionStatus.COMPLETE,0.699,
+submission.parquet,2026-12-05 22:24:40.253000,"ntl2-cover: public 0.730 stack (credited) + own pool-cover SVC refit, label clean-up, topic retrieval (#33) [run 47576618274]",SubmissionStatus.COMPLETE,0.716,
+
+output files:
+total 248
+drwxr-xr-x  2 runner runner  4096 Dec  8 07:32 .
+drwxrwxrwt 12 root   root    4096 Dec  8 07:32 ..
+-rw-r--r--  1 runner runner  2243 Dec  8 07:32 adapter.py
+-rw-r--r--  1 runner runner 13452 Dec  8 07:32 atlas_infer.py
+-rw-r--r--  1 runner runner 49908 Dec  8 07:32 comp_stack.py
+-rw-r--r--  1 runner runner  3572 Dec  8 07:32 delta_turing.py
+-rw-r--r--  1 runner runner  4230 Dec  8 07:32 family_update.py
+-rw-r--r--  1 runner runner  6249 Dec  8 07:32 gauss.py
+-rw-r--r--  1 runner runner  7036 Dec  8 07:32 gsq_infer.py
+-rw-r--r--  1 runner runner  3019 Dec  8 07:32 gsq_infer_layers.py
+-rw-r--r--  1 runner runner 10609 Dec  8 07:32 gsq_infer_model.py
+-rw-r--r--  1 runner runner  4433 Dec  8 07:32 gsq_stage.py
+-rw-r--r--  1 runner runner 33767 Dec  8 07:32 infer.py
+-rw-r--r--  1 runner runner 13821 Dec  8 07:32 native_q8.py
+-rw-r--r--  1 runner runner  4370 Dec  8 07:32 ntl4-pin-distinct.log
+-rw-r--r--  1 runner runner  6088 Dec  8 07:32 ntl660_readout.py
+-rw-r--r--  1 runner runner  3207 Dec  8 07:32 pipe.py
+-rw-r--r--  1 runner runner  3559 Dec  8 07:32 pngy_residual.py
+-rw-r--r--  1 runner runner   920 Dec  8 07:32 prefix_decisions.py
+-rw-r--r--  1 runner runner 19070 Dec  8 07:32 prefix_variant_stage.py
+-rw-r--r--  1 runner runner  4194 Dec  8 07:32 qwen_groups.py
+-rw-r--r--  1 runner runner  1743 Dec  8 07:32 submission.parquet
+-rw-r--r--  1 runner runner   142 Dec  8 07:32 variant-proof.json
+[{"stream_name":"stderr","time":7.858793547,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.858844486,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.85884943,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.8588521369999995,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":8.493464982,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.493494081,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.493498857,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.493502742,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":38.903415654,"data":"[POOL] Open Pool pinned to version 19: mounted 348023 rows -\u003e 238750 (dropped 109273 appended rows, reset 238171 re-weighted match weights) -\u003e /kaggle/temp/ntl-open-pool-v19/ntl_open_pool.parquet\n"}
+,{"stream_name":"stdout","time":38.988168513,"data":"inputs checked: 36 absent: [] | models missing: []\n"}
+,{"stream_name":"stdout","time":39.569471851,"data":"Writing pn
