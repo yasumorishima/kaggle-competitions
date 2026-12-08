@@ -18,16 +18,27 @@ SAVE = os.environ.get("HFEF1_SAVE")
 ONLY = set(filter(None, os.environ.get("HFEF1_ONLY", "").split(",")))
 Q = dict(chip1="How many poker chips are in this stack?",
          chipT="Poker chips are stacked on the table. How many chips are in the tallest stack?",
-         plates="How many plates are in this stack?")
+         chip2="Two stacks of poker chips are on the table. How many chips are in the taller stack?",
+         plates="How many plates are in this stack?",
+         checkers="How many checker pieces are in this stack?")
 
 
-def chips(counts, colors, el=18.0, W=1100, H=800, margin=1.3, seed=0, samples=64):
+def chips(counts, colors, el=18.0, W=1100, H=800, margin=1.3, seed=0, samples=64, gap=0.5):
     """gen6 poker chips (uniform 3.4 cm chips; with two colours neighbours always differ), camera framed so
-    the stacks fill the picture (chips larger on screen than in round 8)."""
-    h = max(counts) * 0.034; width = 0.5 * (len(counts) - 1) + 0.45
+    the stacks fill the picture (chips larger on screen than in round 8). gap = centre distance of stacks."""
+    h = max(counts) * 0.034; width = gap * (len(counts) - 1) + (0.45 if gap >= 0.5 else 0.42)
     cam = gen9._frame(h, width, el=el, lens=55, W=W, H=H, margin=margin)
-    im = gen6._render(dict(kind="chips", counts=list(counts), colors=list(colors), jitter=0.012, seed=seed, samples=samples, cam=cam))
+    spec = dict(kind="chips", counts=list(counts), colors=list(colors), jitter=0.012, seed=seed, samples=samples, cam=cam)
+    if gap != 0.5:
+        spec["gap"] = gap
+    im = gen6._render(spec)
     return im, str(max(counts)), gen6.LAST_META
+
+
+def checkers(n, seed=0, **kw):
+    """gen9 draughts / checkers pieces (uniform 8 mm, red and black alternating) on a light wooden table."""
+    im, g = gen9.checkers(n, seed=seed, **kw)
+    return im, g, gen9.LAST_META
 
 
 def plates(n, seed=0, col=None):
@@ -59,15 +70,22 @@ def add(i, q, fn, *a, **kw):
 
 
 # ---- the family (4 items) ----
-add("f1", "chipT", chips, (19, 26, 21, 16), ("blue", "white"), seed=111)                     # seed: tallest of four, two colours
-add("f2", "chip1", chips, (26,), ("red",), seed=112, W=900, H=1200, el=16.0, margin=1.25)     # one stack, one colour
-add("f3", "chipT", chips, (21, 28, 23), ("black", "yellow"), seed=113, el=22.0)               # tallest of three, other colours, higher view
-add("f4", "plates", plates, 24, seed=114)                                                     # nested plates, mixed colours and depths
-# ---- plain controls (one per object type) ----
+# 1b (2026-12-08): f4 nested plates replaced by a checkers stack (plates were not reliably countable by a person
+# and their 9-plate control failed); f1 re-rendered with three stacks closer together so every chip is >= 24 px
+# tall (was four stacks, 12 px); f3 re-rendered as two stacks for the same reason (was three stacks, 15 px).
+# f2 is now three colours (red / green / white, neighbours always differ) framed tighter (42 px per chip): the 1a
+# all-red stack (32 px) could not be counted reliably by eye. c1 is the 1a render.
+add("f1", "chipT", chips, (20, 26, 22), ("blue", "white"), seed=111, W=1400, H=1000, margin=1.1, gap=0.42)   # seed: tallest of three, two colours
+add("f2", "chip1", chips, (26,), ("red", "green", "white"), seed=112, W=900, H=1400, el=16.0, margin=1.08)   # one stack, three colours in no fixed order
+add("f3", "chip2", chips, (23, 28), ("black", "yellow"), seed=113, W=1000, H=1200, el=24.0, margin=1.12, gap=0.44)  # taller of two, other colours, higher view
+add("f4", "checkers", checkers, 27, seed=201)                                                                  # other object and table: checkers, red / black
+# ---- plain controls (one per object type; not part of the family) ----
 add("c1", "chip1", chips, (9,), ("red",), seed=115, W=900, H=1200, el=16.0, margin=1.6)
-add("c2", "plates", plates, 9, seed=116)
+add("c4", "checkers", checkers, 9, seed=202)
+if os.environ.get("HFEF1_PLATES"):  # the 1a plate items, kept for reference
+    add("f4p", "plates", plates, 24, seed=114); add("c2", "plates", plates, 9, seed=116)
 
 if os.environ.get("HFEF1_NOBUILD"): sys.exit(0)
-n = int(sys.argv[1]) if len(sys.argv) > 1 else 6; slug = sys.argv[2] if len(sys.argv) > 2 else "hfe-family-1a"
+n = int(sys.argv[1]) if len(sys.argv) > 1 else 6; slug = sys.argv[2] if len(sys.argv) > 2 else "hfe-family-1b"
 print(build.build(slug, f"Family test: counting the items in a tall side-viewed stack (seed + 3 variants + 2 controls, {n} draws per image).", T, n, slug.replace("hfe-", "").replace("-", "") + ".py", max_tokens=12000))
 for x in T: print(x["id"], x["gold"])
