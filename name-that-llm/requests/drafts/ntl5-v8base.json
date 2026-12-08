@@ -1,0 +1,8 @@
+{
+ "id": "ntl5-v8base-1",
+ "memo": "ntl5-v8base: base switched to the 0.730 GLM Queue Ramp code (mathleteutd v8, scored 0.730; text from haomingyang0629 'ntl-0731-quotemask-20261207' v2 = v8 with the GLM segments attached from jinghengwu's originals; its gap 0.6 and quote-mask pass undone so the code is v8's; credited) + the same two parts as ntl4, byte for byte: (1) Open Pool pinned to v19 (ours_pool.py, dennis6886 idea credited), (2) own distinct-pair rule (ours_distinct.py). Hypothesis: ntl1-ntl4 sat on lightningv08 v34, whose own text gives 0.723 (V25) / 0.725 (V26) for its corrected variants (only V22 = 0.730); our 0.724 / 0.722 equal that level, so the base, not our parts, held us under the line. Pair: ntl5 - ntl4 (0.722) = base effect, same parts. Estimate +0.004 to +0.008 (v8 line: mathleteutd, haomingyang0629, kozykappa, jane96ss teams all 0.730 with current mounts; public run-to-run SD 0.0013-0.0053). Read: >= 0.729 = bronze line reached, base hypothesis confirmed, re-test parts on this base; 0.722 +- 0.004 = base not the cause. Rejected before this request (12-08 CPU check, tools/famev_sim.py): pool-trained within-family evidence, +0.034 [0.019, 0.050] on a 0.39 stand-in but -0.004 [-0.011, +0.003] at 0.73 strength. kaggle-notes #26.",
+ "action": "kernel",
+ "dir": "kernels/ntl5",
+ "submit": "submit",
+ "message": "ntl5-v8base: 0.730 v8 GLM Queue Ramp code (mathleteutd, via haomingyang0629 mount fix; credited) + Open Pool v19 pin (dennis6886 idea) + own distinct-pair rule (#26)"
+}
