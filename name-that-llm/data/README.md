@@ -1,3 +1,6 @@
 # name-that-llm/data — our own data (no competition files, no public datasets)
 - `sim/distinct_sim2_1208.txt`: tools/distinct_sim2.py output (ntl4 distinct-pair rule on the prompt-grouped OOF, 4,000-row draws with open-pool v21/v22 distractors).
 - `sim/pool_drift_1208.txt`: how the Open Pool versions 20 / 22 differ from version 19 (the 0.730 runs' version), and the check of the ntl4 pin.
+- `sim/fresh_zero_cells_1208.txt`: tools/fresh_mask_audit.py — typographic zero cells of train (marker never used by a model in train), with prompt-grouped OOF violations and the violation rate on Open Pool v19 and on the 109k pool rows added after 11-25 (unseen by any public reader).
+- `sim/family_pool_check_1208.json`: tools/family_pool_check.py — within-family (claude/gpt/gemini/glm) balanced accuracy on train.csv of TF-IDF LinearSVC evidence trained on train (prompt-grouped OOF), on pool v19, on pool v19+fresh; paired differences with prompt-bootstrap 95% intervals.
+- `sim/famev_sim_1208.json`: tools/famev_sim.py — the pool within-family evidence added to a stand-in stack on close family calls; weak stand-in (0.39, half-split chosen/confirmed) and oracle-strengthened stand-ins at 0.55 / 0.65 / 0.73.
