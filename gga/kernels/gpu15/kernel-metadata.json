@@ -8,7 +8,7 @@
   "enable_gpu": true,
   "enable_tpu": false,
   "machine_shape": "NvidiaRtxPro6000",
-  "docker_image": "gcr.io/kaggle-images/python@sha256:17b2fc7f27c25c6c2fd4230ec8e66097ab2b89fc88e1e4d6f338b72e1ee0bc3e",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:9a6bcfda6d03b2cd9aa347ee8c1bae62043328ed0f4afe9bda014e4f8bbf9435",
   "enable_internet": false,
   "dataset_sources": ["dfranzen/pennyroyal-v253"],
   "competition_sources": ["generalist-gaming-agent"],
