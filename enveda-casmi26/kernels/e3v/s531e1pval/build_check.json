@@ -1,0 +1,34 @@
+{
+ "src_sha256": "8ae1d32eb88deee56230011eb1f231a794823853a05718d51da91027ec10743a",
+ "out_sha256": "f0d16978835d87d2fcba976fc9ca82a9a4d34f60af51fdea5bcce438323d8730",
+ "bytes": 995768,
+ "cells": 51,
+ "added_cells": 4,
+ "changed_src_cells": [
+  0,
+  1,
+  2,
+  8
+ ],
+ "frozen_cells_changed": [
+  26,
+  28
+ ],
+ "frozen_edits": [
+  "F1",
+  "F2"
+ ],
+ "frozen_sha256_new": "681fd7b77d9da4142b3ec9de5b8b81c2b06e22434d53a07415accb40d0a577b5",
+ "frozen_sha256_src": "d8cea9d4acb85f47432547eee4b82b1664448cf0e9adcc3fd1a7a88a74ce4900",
+ "nnp": 175,
+ "no": 175,
+ "seed": 0,
+ "caps": [
+  0,
+  5,
+  10,
+  15,
+  25,
+  "unlimited"
+ ]
+}
