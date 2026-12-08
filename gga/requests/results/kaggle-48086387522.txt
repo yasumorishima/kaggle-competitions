@@ -1,0 +1,25 @@
+request: v15gpu
+run: 48086387522  status: failure  action: kernel  dir: gga/kernels/gpu15  submit: yes
+kernel: yasunorim/gga-sub-gpu15  version: 1
+memo: 土台：ozertuu（チーム llmcini）の公開 notebook「GGA Agent 0.429+」版 22（Apache-2.0・出典は notebook の先頭と kernels/gpu15/SOURCE.txt）。v14gpu の土台（kindasomethin 0.399 の Turn Mode）に、kozykappa・lightningv08・dennis6886・dosjannazirbayev・evgendvorkin・areebbb の部品を束ねた系統で、チームの公開 LB は 0.429（12-08）。自前の部品は 1 つ：読む重みを減らす（計画監査の 1 番「起動を直す」の次の手）。PLE の表が FP8 の checkpoint（dfranzen が albucino の版を写したもの・124.8 GB）を使い、BF16 の Intel 版（181.2 GB）より 56 GB 少なく読む。INT4 の重みと tokenizer は同じ（tokenizer.json の sha256 が土台の FR-Spec の値と一致、config の ple_embedding_dtype＝float8_e4m3fn・auto-round 4 bit を 12-08 に確認）。BF16 版は付けたまま（FP8 版が無いときの代わり）。差し替えの着想は zhitaozou の「GGA v5 0.429」（サーバは動かしていない版）。あわせて v12 の起動の監視と、commit でモデルが立たなければエラーで止める守り（壊れた提出を出さない）。仮説：(1) 遅い回（約 300 MB/s）の起動 656〜743 秒が 450〜500 秒に縮み、採点の再実行での打ち切り（SERVE_AT_S 810 秒）の危険が消える。(2) 0.429 系の土台で銅の線（0.383）を越える。見込み：起動 −150〜−190 秒。LB は土台の移行で +0.02〜+0.04（0.429 は 1 本の読みで、SD 0.0164 から回帰を見て 0.40 前後）、FP8-PLE 自体は 0±0.01（PLE の量子化の劣化は未測定）。1 本では部品を判定しない（判定線 0.046）。判定は commit の起動の秒数（合格 500 秒以下）。
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/gga-sub-gpu15
+
+output files:
+total 20
+drwxr-xr-x  2 runner runner  4096 Dec  8 15:26 .
+drwxrwxrwt 13 root   root    4096 Dec  8 15:25 ..
+-rw-r--r--  1 runner runner 10813 Dec  8 15:26 gga-sub-gpu15.log
+[{"stream_name":"stderr","time":4.212933261,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":4.212958291,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":4.212960481,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":4.212961691,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":4.508925435,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":4.508946695,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":4.508948345,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":4.508949565,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":5.428316119,"data":"rerun=False\n"}
+,{"stream_name":"stdout","time":5.428336889,"data":"wheelhouse=/kaggle/input/datasets/dfranzen/pennyroyal-v253\n"}
+,{"stream_name":"stdout","time":5.428338669,"data":"flash=/kaggle/input/models/dfranzen/albucino-qwen3.8-flash-next-w4a16-fp8ple/transformers/default/1\n"}
+,{"stream_name":"stdout","time":5.428339999,"data":"draft=/kaggle/input/models/dfranzen/albucino-qwen
