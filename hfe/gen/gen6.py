@@ -303,13 +303,14 @@ def _bl_main(spec, out):
                    black=(0.03, 0.03, 0.03), yellow=(0.9, 0.7, 0.05))
         R, T = 0.19, 0.034
         counts = spec["counts"]; k = len(counts)
-        span = (k - 1) * 0.5
+        gap = spec.get("gap", 0.5)  # centre-to-centre distance of neighbouring stacks (chip diameter 0.38)
+        span = (k - 1) * gap
         mats = {c: mat("chip_" + c, COL[c], 0.45, coat=0.3) for c in spec["colors"]}
         inlay = mat("inlay", (0.9, 0.87, 0.78), 0.5)
         tall = counts.index(max(counts))
         band_px = []
         for s_, cnt in enumerate(counts):
-            sx = -span / 2 + s_ * 0.5 + rnd.uniform(-0.03, 0.03); sy = rnd.uniform(-0.12, 0.12) * (1 if s_ % 2 else -1)
+            sx = -span / 2 + s_ * gap + rnd.uniform(-0.03, 0.03) * (gap >= 0.5); sy = rnd.uniform(-0.12, 0.12) * (1 if s_ % 2 else -1)
             prev = None
             for c in range(cnt):
                 col = rnd.choice([q for q in spec["colors"] if q != prev] or list(spec["colors"])); prev = col  # one colour only: all chips the same
