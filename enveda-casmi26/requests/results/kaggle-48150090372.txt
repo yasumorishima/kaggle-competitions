@@ -1,0 +1,9 @@
+request: e3s531drl-1-run
+run: 48150090372  status: failure  action: kernel  dir: enveda-casmi26/kernels/e3  submit: no
+kernel: yasunorim/casmi26-e3s531drl-1  version: 
+memo: Commit run only (12-09 slot). s531 (sanpier 'CASMI26 LB 0.531 | Neural Rank-1 Swap' v2, credited) + our bundle (own COCONUT, lfrag, onp; changes no output row) + DreaMS mid-list (new information source: pluskal-lab DreaMS SSL backbone, MIT / Zenodo CC-BY, + n10705013's align adapter and pool vectors, CC BY 4.0, via the public 'DreaMS block-cosine reorder v4' cell of coder057 exp498 / hanzalatafzeel23 exp493, byte for byte, credited); ours: its list loop replaced (ours_drl.py): rank 1 never moves, no new structure enters, only the pool-known candidates at ranks 2-25 are re-ordered among their own slots by 1/(8+rank) + 0.8/(5+cosine rank) (public constants, not tuned); 8 h session guard; any error keeps submission.csv. Hypothesis: DreaMS embeddings (an evidence source none of the 0.531 scorers use) order the mid-list better; MRR partial credit only. Pair = e3s531-1. Effect estimate: 0 to +0.3 molecule-equivalents of MRR (range -0.3..+0.5); top-1 changes 0 by construction. Below 2 molecules: tested as bundle + one part (11-29 rule), bundled again in e3s531cdrl-1. Commit ~50-65 min T4.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel push error: Maximum weekly GPU quota of 30.00 hours reached.
+
+output files:
