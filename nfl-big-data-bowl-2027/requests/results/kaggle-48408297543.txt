@@ -1,0 +1,9 @@
+request: repro-2
+run: 48408297543  status: failure  action: kernel  dir: nfl-big-data-bowl-2027/kernels/repro  submit: no
+kernel: yasunorim/bdb27-repro-check  version: 
+memo: 12-09: push the 12-09 public-notebook draft (sections 1b permutation screen and 8c gap persistence added; local 142/142 numbers match) to the Kaggle kernel, so the version the user makes public on 12-15 is the current one, and check that Kaggle's library versions keep all 142 write-up numbers.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel push error: Maximum batch CPU session count of 5 reached.
+
+output files:
