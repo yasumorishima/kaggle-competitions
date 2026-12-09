@@ -15,6 +15,8 @@
 #   python3 -I loader_wsynth.py gate   <kmx> <base.npz> <k> <n> <seed>                 locked words, hub greedy -> P = (7nz-n)/2 ?
 #   python3 -I loader_wsynth.py planes <kmx> <base.npz> <k> <n> <seed> <iters> <dims e.g. 6,6,6> <out_prefix>
 #   python3 -I loader_wsynth.py real   <kmx> <base.npz> <k> <found.pkl>                  minimal cheap-row word changes per bank
+# 12-10 later: LOADER_CHEAP restricts the cheap rows; loader_wreal.py realises the words (b5/b6 forbidden) and
+#   loader_sched.py shows the 95 does not fit the original L1 schedule (needs a co-designed decoder window).
 # results (12-10): gate k1/k5/k7 P=96 (n=18) every seed; planes P=95 for k7 (maoxin's 95), k1 and k5 (public 96 -> 95);
 #   P=94 (k1/k7, n=22) and k11 93, k0 97 not reached (nu 40-52 / k0 nu = P-1).
 import sys, random, itertools, collections, time, pickle, subprocess, os
@@ -238,6 +240,7 @@ def complete(pr, Wc, Vs, seeds=3):
 # own code (12-10, #42 restart): free-bank (cheap-row) model. Bank b with cheap low positions E_b may change its slice by
 # sum_{e in E_b} delta_e (x) e; valid iff for every bank b: (W cap N_{E_b}) _|_ R_b  (N_E = duals vanishing on columns E).
 CHEAP=[7,14,23,25,27,30,37,38,39,42,46,52,55,62,63,71]
+if os.environ.get('LOADER_CHEAP'): CHEAP=[int(t) for t in os.environ['LOADER_CHEAP'].split(',')]   # 12-10: e.g. 7,14,23,39,55,62,71 (|lambda|<=0.0028)
 def cheap_E(rows=CHEAP):
     E={}
     for r in rows:
@@ -374,7 +377,7 @@ if __name__=='__main__':
             r=attempt(fbm,planes,dims,n,rng)
             if r is None or len(r)==1: print(it,planes,dims,r,flush=True); continue
             nu,dT,nc,e,Wr,S=r; print(it,planes,dims,'nu',nu,'dimT',dT,'lines',nc,flush=True)
-            if dT==2*nu: print('FOUND P=',nu,flush=True); pickle.dump((key,planes,Wr,S),open(f'{out}_{key[2]}_{nu}_{seed}_{it}.pkl','wb'))
+            if dT==2*nu: print('FOUND P=',nu,flush=True); pickle.dump((key,planes,Wr,S,CHEAP),open(f'{out}_{key[2]}_{nu}_{seed}_{it}.pkl','wb'))
     elif mode=='real':
-        key2,planes,Wr,S=pickle.load(open(sys.argv[5],'rb')); fbm=FB(key)
+        T=pickle.load(open(sys.argv[5],'rb')); key2,planes,Wr,S=T[:4]; fbm=FB(key,T[4] if len(T)>4 else CHEAP)
         rows=realize(fbm,Wr); print('rows changed',len(rows),[(r[2],bin(r[3]).count('1')) for r in rows])

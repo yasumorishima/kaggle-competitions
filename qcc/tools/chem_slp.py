@@ -79,16 +79,21 @@ def evaluate(x, grad=True):
     o['g_e2'] = flat(to_w((2.0 / e2) * (Xf @ G)), np.zeros_like(W))
     return o
 
-def restore(x, it=6):
-    """Gauss-Newton onto the violated (or active) constraints, minimal norm."""
+def restore(x, it=int(os.environ.get('RIT', '60'))):
+    """damped Gauss-Newton onto the violated (or active) constraints; a step is kept only if the largest violation
+    drops (12-10: the undamped 6-step version could not bring words changed by loader_wreal.py back to e1 <= 0.02)."""
+    o = evaluate(x)
     for _ in range(it):
-        o = evaluate(x)
         vt = np.array([o['e1'] - TGT, o['e2'] - TGT, (FLOOR + 1e-7) - o['Egap']])
-        Gt = np.stack([o['g_e1'], o['g_e2'], -o['g_eg']])
-        act = vt > -1e-11
         if not np.any(vt > 0): return x, o
-        Ga = Gt[act]; x = x - Ga.T @ np.linalg.solve(Ga @ Ga.T, vt[act] + 2e-12)
-    return x, evaluate(x)
+        Gt = np.stack([o['g_e1'], o['g_e2'], -o['g_eg']]); act = vt > -1e-11
+        Ga = Gt[act]; step = Ga.T @ np.linalg.solve(Ga @ Ga.T, vt[act] + 2e-12)
+        mv = vt.max(); done = False
+        for s_ in (1.0, 0.5, 0.25, 0.1, 0.03):
+            on = evaluate(x - s_ * step)
+            if max(on['e1'] - TGT, on['e2'] - TGT, (FLOOR + 1e-7) - on['Egap']) < mv: x, o, done = x - s_ * step, on, True; break
+        if not done: break
+    return x, o
 
 # Δb_rc = dW_rc + sum_b dw_rbc
 rows = np.repeat(np.arange(K), B); idx_w = np.arange(nw).reshape(R, B, C).transpose(0, 2, 1).reshape(K, B).ravel()
