@@ -1,0 +1,39 @@
+{
+ "comment": "c12b: 12-09 chemistry: maoxin123 'QCC 33.627 | 3,223-CCX Chemistry Loader' v4 (scriptVersionId 380346580; loaders angle_k_0/1/2/5/7/11 re-trimmed, T 12,870 -> 12,868 Toffoli, 3,223 CCX/pass) + the weight refit submission.npz d93e4a85 by Atakan Aldemir ('QCC: Cost Surface and Phase Checks', constrained refit). We compared three public npz refits on maoxin123's 15 loaders with the hosts' chemistry verifier: maoxin123 v4 76fd7759 cost 244,221,001.80 (lambda_eff 46.8615806), kalidenaiarys v8 2bcbcb08 244,220,661.39 (46.8615153), atakanaldemir d93e4a85 244,220,560.24 (46.8614959): all PASS, T 12,868, Q 405; we took the lowest. vs c10/c11 chemistry 244,258,684.73: +0.00175 points deterministic. invsqrt 19ac00a3 unchanged. Our own DQI file, c11 lineage: d856de9b with one adjacent commuting CX pair on disjoint qubits swapped -> 237b9346 (same circuit and cost as d856de9b), so it is not the public cluster file and keeps a private DQI draw of its own.",
+ "sources": [
+  "atakanaldemir/qcc-cost-surface-and-phase-checks",
+  "maoxin123/qcc-33-627-3-223-ccx-chemistry-loader"
+ ],
+ "members": {
+  "invsqrt.kmb": "19ac00a3612d1d20489b842bd9b4796d2a7f8e174d67fe924612db7b58aca7e1",
+  "dqi.kmb": "237b93468fd137e29eb812edb5e7216cd194e607ff4c58316fd0f55aa29c427d",
+  "dfthcsos/angle_k_0.kmb": "49c4e5da3a94f771e4162be133f3d86f78864d890453dbb75673cba31cec1b4c",
+  "dfthcsos/angle_k_1.kmb": "a5b72e806e25a4d412fb01f9e5b16a030adc3c082ad2aebd2c743cec02fdb137",
+  "dfthcsos/angle_k_2.kmb": "2273bfebe81d52c20016b2a86d12456c8bdd941c540e0b24b769fdbc090eaef6",
+  "dfthcsos/angle_k_3.kmb": "6621eac21cddfff6b4e86e788a9e8feef1c59b2760df5e3a7b14a4f5aa3f10c1",
+  "dfthcsos/angle_k_4.kmb": "15a2330bf1c0cc04a708c3f01c909ff63eb5841fed7e73b83d59163052b155a2",
+  "dfthcsos/angle_k_5.kmb": "a5ad530b119af73a87d468ad9dbc69da3f9cb286055faca326ace794026084f4",
+  "dfthcsos/angle_k_6.kmb": "29bf1b51036385e7d99ed81113912c29630f2aff7c8afeefec4fdf1a93f5ed9a",
+  "dfthcsos/angle_k_7.kmb": "cdcf4aef0c745b9f1d84693d6dbefd30985dbade7616b4cf0c977f3569922e6d",
+  "dfthcsos/angle_k_8.kmb": "7d534d5933291ba6d32cc2972b9f50f45d8b6b590f6ee0498781b9879812a03b",
+  "dfthcsos/angle_k_9.kmb": "9d40a82c915fffaefa8ea27ec80958451f560897d5f9a389d5da268add4ce176",
+  "dfthcsos/angle_k_10.kmb": "4ad6d88632e14af9146c3e895b52f54646a4b89c02567b4a5e1e26dd4ca0e4a2",
+  "dfthcsos/angle_k_11.kmb": "ef41ba87b74f0d36c92337fea2702d90bcdacc5bc660fcbe9d322f612d79ccb6",
+  "dfthcsos/angle_k_12.kmb": "21c479b4f8dbd4cd1fac4c8bc67b1b600207e06eefe6947eef06b76bd1b7445e",
+  "dfthcsos/angle_k_13.kmb": "88502ccdbb2195003a6440a5f906e8293270a0875954212d7469362086060e15",
+  "dfthcsos/angle_k_14.kmb": "0c795ad2435783b5279f2bbc912b6a6b58358a8067d9738f11fed8b6ad8866c4",
+  "dfthcsos/submission.npz": "d93e4a85ad7d9db453c41073a437d9f2cb142e25ff5d447663d5f2192ccbab01"
+ },
+ "edits": {
+  "dqi.kmb": {
+   "base": "d856de9bbe021afad4a9f86698dc5966fcc1d2de575bd5933ee51a8bf1222f01",
+   "sha256": "237b93468fd137e29eb812edb5e7216cd194e607ff4c58316fd0f55aa29c427d",
+   "replace": [
+    [
+     "CX q891 q893\nCX q891 q897\nCX q885 q809\nCX q885 q821",
+     "CX q891 q893\nCX q885 q809\nCX q891 q897\nCX q885 q821"
+    ]
+   ]
+  }
+ }
+}
