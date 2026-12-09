@@ -9,6 +9,10 @@ recipe keys:
            file), for public notebooks that build their circuits at run time; its sha256 is printed and recorded
   edits    {path: {"base": sha256, "replace": [[old, new], ...], "sha256": result sha256}}
            text edits on the kmx form of the base circuit; each old must occur exactly once
+  own      (12-10) {repo path (relative to the repo root) of our own file: sha256}; indexed like a downloaded file, so
+           members can name it by its sha256 (our own circuits, e.g. a re-synthesised loader)
+  npz_patch (12-10) {path: {"base": sha256, "patch": repo path of an .npz with the arrays to replace, "sha256": result}}
+           the base npz with those arrays replaced (np.savez, uncompressed; checked against the result sha256)
 """
 import hashlib, io, json, os, shutil, sys, zipfile
 
@@ -42,13 +46,29 @@ def index(root):
 
 def read(src):
     kind, p, n = src
+    if kind == 'bytes': return p
     if kind == 'file': return open(p, 'rb').read()
     with zipfile.ZipFile(p) as z: return z.read(n)
 
 def main():
     rec = json.load(open(sys.argv[1])); root, out = sys.argv[2], sys.argv[3]
     idx = index(root)
+    repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    for rp, h in rec.get('own', {}).items():
+        p = os.path.join(repo, rp); assert sha(open(p, 'rb').read()) == h, f'own file {rp}: sha256 mismatch'
+        idx.setdefault(h, ('file', p, None)); print(f'own      {rp:40s} {h[:8]}')
     os.makedirs(out, exist_ok=True)
+    for path, e in rec.get('npz_patch', {}).items():
+        import numpy as np
+        assert e['base'] in idx, f'npz_patch base {path}: not found'
+        B = dict(np.load(io.BytesIO(read(idx[e['base']]))))
+        Pt = np.load(os.path.join(repo, e['patch']))
+        for k in Pt.files:
+            assert k in B and B[k].shape == Pt[k].shape and B[k].dtype == Pt[k].dtype, f'npz_patch {path}: array {k}'
+            B[k] = Pt[k]
+        buf = io.BytesIO(); np.savez(buf, **B); data = buf.getvalue()
+        assert sha(data) == e['sha256'], f'npz_patch {path}: sha256 {sha(data)} != {e["sha256"]}'
+        idx[e['sha256']] = ('bytes', data, None); print(f'patched  {path:28s} {e["sha256"][:8]}  arrays {Pt.files}')
     for path, h in list(rec['members'].items()):
         if h.startswith('name:'):
             cands = [c.replace('/', '_') for c in h[5:].split('|')]   # first source whose output holds the path

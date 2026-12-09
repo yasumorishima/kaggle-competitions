@@ -20,9 +20,20 @@
 #   teardown chain fails with 5 anchors (no room for a 6th); K=28 with 6 anchors stalls in the first rank-1 search (m=34).
 #   Not yet a circuit: partial bank (loader_pbank.py), writer, word change, W refit and the verifier remain.
 import sys, pickle, random, subprocess, os, numpy as np
-NB = 152; FULL = (1 << NB) - 1
+# 12-10 later: LOADER_ELL=<ell_k.pkl> (mask mk of the partial-bank functional ell*, from a zero-eps solution of the 35
+#   x=0 equations) switches to 153-bit vectors: bit 152 = the value at the partial bank 152 (addresses 1216-1218). Targets are
+#   lifted into H* = {(f, ell*(f))}; births must stay in H* (one more functional for detsearch; exact births get it from the
+#   linear solve), so the chain realises ell* and the partial bank needs no word change.
+ELL = os.environ.get('LOADER_ELL')
+MK = pickle.load(open(ELL, 'rb'))['mk'] if ELL else None
+NB = 153 if ELL else 152; FULL = (1 << NB) - 1
+def lift(v):
+    v &= (1 << 152) - 1
+    return v | ((bin(v & MK).count('1') & 1) << 152) if ELL else v
+def inH(v): return (not ELL) or lift(v) == v
 DS = os.environ.get('LOADER_DS', './ds')
 def tov(bits): return int(''.join(str(int(b)) for b in bits[::-1]), 2)
+
 LIN = [FULL] + [tov([(b >> i) & 1 for b in range(NB)]) for i in range(8)]
 class Ech:  # echelon with coefficient tracking over a list of generators
     def __init__(s): s.piv = {}; s.n = 0
@@ -92,6 +103,7 @@ class Design:
     def W(s): return LIN + [v for _, v in s.alive]
     def birth(s, u, v, h):
         d = (u & v) ^ h; assert not s.G.has(d), 'not globally new'
+        assert inH(d), 'birth leaves H*'
         s.G.add(d); q = s.nq; s.nq += 1; s.alive.append([q, d]); s.births += 1
         s.ev.append(('birth', q, u, v, h, d)); return d
     def rand_in(s, vs):
@@ -104,7 +116,7 @@ class Design:
             for tries in range(1000):
                 base = LIN + ([] if not anchors_only else []) + [v for _, v in s.alive]
                 u = s.rand_in(base); v = s.rand_in(base)
-                if not s.G.has(u & v): s.birth(u, v, 0); break
+                if not s.G.has(u & v) and inH(u & v): s.birth(u, v, 0); break
             else: raise RuntimeError('untargeted birth failed')
     def targeted_init(s, Pinit, nt=1 << 34):
         T = LIN + Pinit + [v for _, v in s.alive]
@@ -230,7 +242,7 @@ class Design:
                     q = None
                     for _ in range(200):
                         x = s.rand_in(cand)
-                        if not s.G.has(x): q = x; break
+                        if not s.G.has(x) and inH(x): q = x; break
                     if q is not None:
                         Wsp = span_of(s.W())
                         keep = [v for v in intersect(s.G, Fn + [q]) if Wsp.has(v)] + need + anchors
@@ -260,7 +272,7 @@ def intersect(G, vs):
 if __name__ == '__main__':
     R = pickle.load(open(sys.argv[1], 'rb')); K = int(sys.argv[2]); na = int(sys.argv[3]); seed = int(sys.argv[4])
     mode = sys.argv[5] if len(sys.argv) > 5 else 'nat'
-    P = [(tov(R['alpha'][i]), tov(R['beta'][i])) for i in range(len(R['S']))]
+    P = [(lift(tov(R['alpha'][i])), lift(tov(R['beta'][i]))) for i in range(len(R['S']))]
     order = list(range(len(P)))
     if mode == 'rand': random.Random(seed).shuffle(order)
     D = Design(P, K, na, seed).run(order)
