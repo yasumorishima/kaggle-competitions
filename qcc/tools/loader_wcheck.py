@@ -6,7 +6,7 @@
 # usage: python3 -I loader_wcheck.py <fac_k.pkl> <design.pkl>
 import sys, pickle
 sys.path.insert(0, '/home/user/kaggle-competitions/qcc/tools')
-from loader_wdesign import LIN, span_of, intersect, tov
+from loader_wdesign import LIN, span_of, intersect, tov, lift
 def quad(vs): return span_of(vs + [a & b for i, a in enumerate(vs) for b in vs[i + 1:]])
 def closure(Wvecs, start):
     W = span_of(Wvecs); V = list(start); order = []
@@ -18,7 +18,7 @@ def closure(Wvecs, start):
             if not S.has(x): S.add(x); V.append(x)
 if __name__ == '__main__':
     R = pickle.load(open(sys.argv[1], 'rb')); D = pickle.load(open(sys.argv[2], 'rb'))
-    P = [(tov(R['alpha'][i]), tov(R['beta'][i])) for i in range(len(R['S']))]
+    P = [(lift(tov(R['alpha'][i])), lift(tov(R['beta'][i]))) for i in range(len(R['S']))]
     alive = {}; done = set(); bad_rm = 0; maxa = 0; nb = 0
     for e in D['ev']:
         if e[0] == 'birth':
