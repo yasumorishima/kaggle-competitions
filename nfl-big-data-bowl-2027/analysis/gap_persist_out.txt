@@ -1,0 +1,6 @@
+DL plays with get-off 39,858, players with a hoop rep 106
+(A) season 1 vs season 2, 2023-24 classes: n 55; gap rho +0.55, 90% [+0.36, +0.71];  adjusted get-off without the hoop removed +0.56;  hoop vs period-1 adjusted get-off +0.13
+(A, pass plays only) season 1 vs season 2: n 52; gap rho +0.58, 90% [+0.38, +0.74];  adjusted get-off without the hoop removed +0.55;  hoop vs period-1 adjusted get-off +0.16
+(B) rookie season, weeks 1-9 vs 10+: n 63; gap rho +0.43, 90% [+0.23, +0.61];  adjusted get-off without the hoop removed +0.42;  hoop vs period-1 adjusted get-off +0.23
+pass rule (A: rho >= 0.30 and 90% interval above 0): PASS
+season-1 gap quicker fifth (n 11): season-1 mean -0.088 s -> season-2 -0.069 s;  slower fifth (n 11): +0.091 -> +0.052 s
