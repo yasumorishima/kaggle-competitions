@@ -1,0 +1,35 @@
+request: c12b
+memo: c12b: hypothesis = the 12-09 cluster at 33.62697 (96 teams) is the public 3,223-CCX chemistry; carrying it on our own DQI file lifts us +0.00175 deterministic above the 33.62524 band (bronze line) while keeping a private DQI draw of our own. Sources: maoxin123 'QCC 33.627 | 3,223-CCX Chemistry Loader' v4 (15 loaders, T 12,868, Apache-2.0); npz weight refit d93e4a85 by Atakan Aldemir ('QCC: Cost Surface and Phase Checks'). Our part: (1) compared three public npz refits with the hosts' chemistry verifier on the same loaders: maoxin123 v4 244,221,001.80, kalidenaiarys v8 244,220,661.39, atakanaldemir 244,220,560.24 (all PASS, Q 405) and took the lowest (+2.0e-5 over the cluster's npz); (2) our own DQI file, c11 lineage = d856de9b with one adjacent commuting CX pair swapped (237b9346, same circuit and cost as d856de9b). Effect estimate vs c11: +0.00175 (chemistry 244,258,684.73 -> 244,220,560.24); public score = one DQI draw.
+recipe: qcc/recipes/c12b.json  salts: |g1  submit: yes  verified: yes
+---
+invsqrt.kmb                  19ac00a3      300,783 bytes
+dqi.kmb                      237b9346  1,014,611,760 bytes
+dfthcsos/angle_k_0.kmb       49c4e5da      458,001 bytes
+dfthcsos/angle_k_1.kmb       a5b72e80      463,705 bytes
+dfthcsos/angle_k_2.kmb       2273bfeb      338,560 bytes
+dfthcsos/angle_k_3.kmb       6621eac2      330,913 bytes
+dfthcsos/angle_k_4.kmb       15a2330b      334,041 bytes
+dfthcsos/angle_k_5.kmb       a5ad530b      461,418 bytes
+dfthcsos/angle_k_6.kmb       29bf1b51      341,278 bytes
+dfthcsos/angle_k_7.kmb       cdcf4aef      462,138 bytes
+dfthcsos/angle_k_8.kmb       7d534d59      338,912 bytes
+dfthcsos/angle_k_9.kmb       9d40a82c      330,782 bytes
+dfthcsos/angle_k_10.kmb      4ad6d886      327,237 bytes
+dfthcsos/angle_k_11.kmb      ef41ba87      459,983 bytes
+dfthcsos/angle_k_12.kmb      21c479b4      341,666 bytes
+dfthcsos/angle_k_13.kmb      88502ccd      326,757 bytes
+dfthcsos/angle_k_14.kmb      0c795ad2      326,605 bytes
+dfthcsos/submission.npz      d93e4a85    1,167,088 bytes
+wrote /tmp/sub/submission.zip 151432357
+salt ''           invsqrt  PASS score 60127.768064735115 num_qubits=36 toffoli_count=1433.2504844497378 worst_error_over_tolerance=0.9988234118645649 (88 s)
+salt ''           dqi      PASS score 306424158946.43414 num_qubits=900 toffoli_count=316112.2031640625 value_errors=1 phase_errors=0 repetition_factor=1.1967314991687559 (137 s)
+salt ''           chem     PASS score 244220560.2421286 lambda_eff=46.86149588070486 toffoli_count=12868.0 num_qubits=405 (11 s)
+salt ''           geometric mean 33.57559
+salt 'g1'         invsqrt  PASS score 60127.71927700836 num_qubits=36 toffoli_count=1433.2486098398826 worst_error_over_tolerance=0.9988234118645649 (89 s)
+salt 'g1'         dqi      PASS score 306423650187.82544 num_qubits=900 toffoli_count=316111.6783203125 value_errors=1 phase_errors=0 repetition_factor=1.1967314991687559 (138 s)
+salt 'g1'         chem     PASS score 244220560.2421286 lambda_eff=46.86149588070486 toffoli_count=12868.0 num_qubits=405 (11 s)
+salt 'g1'         geometric mean 33.57561
+ALL PASS
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+  0%|          | 0.00/144M [00:00<?, ?B/s]  0%|          | 640k/144M [00:00<00:24, 6.08MB/s]  3%|▎         | 4.78M/144M [00:00<00:05, 26.9MB/s] 12%|█▏        | 17.4M/144M [00:00<00:01, 72.1MB/s] 19%|█▊        | 26.7M/144M [00:00<00:01, 79.0MB/s] 27%|██▋       | 38.7M/144M [00:00<00:01, 92.3MB/s] 33%|███▎      | 48.4M/144M [00:00<00:01, 94.1MB/s] 41%|████      | 59.2M/144M [00:00<00:00, 98.0MB/s] 49%|████▊     | 70.3M/144M [00:00<00:00, 101MB/s]  56%|█████▋    | 81.3M/144M [00:00<00:00, 103MB/s] 63%|██████▎   | 91.7M/144M [00:01<00:00, 95.8MB/s] 70%|██████▉   | 101M/144M [00:01<00:00, 92.8MB/s]  76%|███████▌  | 110M/144M [00:01<00:00, 92.5MB/s] 82%|████████▏ | 119M/144M [00:01<00:00, 89.6MB/s] 88%|████████▊ | 127M/144M [00:01<00:00, 79.2MB/s] 95%|█████████▍| 136M/144M [00:01<00:00, 82.6MB/s]100%|██████████| 144M/144M [00:02<00:00, 67.1MB/s]
+Successfully submitted to Google Quantum AI - Verifiable Quantum Circuit Compilation
