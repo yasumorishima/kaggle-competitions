@@ -1,0 +1,39 @@
+gga/kernels/gpu16 (v16gpu, draft; not pushed while the GPU week is out)
+
+Base: "GGA Agent 0.429+" by ozertuu (team llmcini: amonstream, nuridudak, ozertuu)
+  https://www.kaggle.com/code/ozertuu/gga-agent-0-429?scriptVersionId=378721190
+  VERSION 21 (batch run 2026-12-06 01:00 UTC, 699 s). Kaggle public notebook (Apache-2.0); its own credits are kept in
+  the notebook. main.ipynb = version 21 with outputs stripped and one credit cell on top; code cells byte-identical
+  (sha256 of the joined code cells b26a9351..., checked by build.sh).
+
+How the scoring version was found (2026-12-09, Kaggle API from the cloud, nothing executed):
+  - kernels/pull with versionLabel=vN gives each version's source (versionNumber is refused).
+  - kernels.KernelsService/ListKernelVersions: 22 versions; v21 BATCH (GPU image 9a6bcf..., 699 s),
+    v22 QUICK save (CPU image, 11 s, not a GPU run).
+  - kernels.LegacyKernelsService/GetKernelViewModel: bestSubmissionScore 0.429 = kernelVersionNumber 21.
+  - v21 vs v22: only the two top markdown cells differ (title 0.399 -> 0.429); all 21 code cells are identical.
+    So "v22 is not the scoring code" is false: v15gpu-b ran the scoring code.
+
+What v15gpu-b (0.313) changed against the 0.429 run of v21:
+  1. F (ours): FP8-PLE checkpoint (dfranzen/albucino-qwen3.8-flash-next-w4a16-fp8ple) instead of the BF16-PLE Intel one.
+     Outside evidence: zhitaozou's "GGA rtx 0.429" (the same 0.429 code + this FP8-PLE swap) has best score 0.202;
+     the author then went back to the Intel checkpoint ("bintel2 0.429 (v22 reference path)").
+  2. cache-builder input: v21 mounted ozertuu/gga-sglang-cache-builder version 3 (2026-11-25; sgl-intel-prebuilt.tar,
+     16.2 GB, venv + JIT cache filled by extra warm-up requests). Since 12-07 the builder is a whole agent notebook and
+     writes sgl-intel-prebuilt.tar.gz (7.2 GB, packed after its own run); v15gpu-b (12-08 18:5x) mounted version 8.
+     kernel_sources without a version take the latest one.
+  3. S (ours): weight precache first + start-up monitor (start-up only).
+  4. G (ours): commit guard (commit run only; no effect on the rerun).
+  Same: docker image digest 9a6bcf... (v21 ran gcr.io/kaggle-gpu-images/python@sha256:9a6bcf...), pennyroyal-v253,
+  drafter and Intel model version 1, RTX Pro 6000, internet off.
+
+v16gpu = v21 unchanged, with the inputs pinned to what v21 ran with:
+  - model: the Intel BF16-PLE checkpoint only (FP8-PLE removed; not needed for start-up: v21's own run was ready at
+    671 s in the slow-disk case, SERVE_AT_S is 810 s, and the base serves anyway with scripted probes until ready;
+    the 500 s start-up target is dropped for this version).
+  - kernel_sources "ozertuu/gga-sglang-cache-builder/3" (the CLI accepts {user}/{slug}/{version}; if the push is refused
+    or version 3 is not mounted, the base's rglob still finds the newest tar, and the result is read as "cache = v9").
+  - docker image: our byod image with the same digest (never the public notebook's value).
+  - no S, no G, no agent change.
+
+Rebuild: nothing to build; build.sh only checks the code hash and the cache pin.
