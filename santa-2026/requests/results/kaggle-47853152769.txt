@@ -1,0 +1,68 @@
+request: sched-47853152769
+run: 47853152769  status: success  shards: 5  minutes: 620.0  submit: yes
+memo: 定期サイクル：前回の pool＋shard 出力＋公開の解を合わせ、私用 dataset を更新、良くなっていれば提出、shard を再投入
+
+shard 0: Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+yasunorim/santa26-shard-0 has status "KernelWorkerStatus.RUNNING"
+shard 1: Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+yasunorim/santa26-shard-1 has status "KernelWorkerStatus.COMPLETE"
+shard 2: Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+yasunorim/santa26-shard-2 has status "KernelWorkerStatus.COMPLETE"
+shard 3: Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+yasunorim/santa26-shard-3 has status "KernelWorkerStatus.COMPLETE"
+shard 4: Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+yasunorim/santa26-shard-4 has status "KernelWorkerStatus.COMPLETE"
+shard 5: Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+403 Client Error: Forbidden for url: https://api.kaggle.com/v1/kernels.KernelsApiService/GetKernelSessionStatus
+shard 6: Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+403 Client Error: Forbidden for url: https://api.kaggle.com/v1/kernels.KernelsApiService/GetKernelSessionStatus
+shard 7: Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+403 Client Error: Forbidden for url: https://api.kaggle.com/v1/kernels.KernelsApiService/GetKernelSessionStatus
+shard 8: Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+403 Client Error: Forbidden for url: https://api.kaggle.com/v1/kernels.KernelsApiService/GetKernelSessionStatus
+shard 9: Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+403 Client Error: Forbidden for url: https://api.kaggle.com/v1/kernels.KernelsApiService/GetKernelSessionStatus
+shard 1 log: fresh ids in this shard: 120
+shard 1 log: done: jobs 3116, improved 0 puzzles, gain 0
+shard 2 log: fresh ids in this shard: 113
+shard 2 log: done: jobs 3116, improved 0 puzzles, gain 0
+shard 3 log: fresh ids in this shard: 126
+shard 3 log: done: jobs 3116, improved 0 puzzles, gain 0
+shard 4 log: fresh ids in this shard: 123
+shard 4 log: done: jobs 3116, improved 0 puzzles, gain 0
+gha runs: 4, shard outputs decrypted: 64
+gha search: 64 shards, jobs 93020, improved 0, gain 0
+gha strat triwalk:120/c0: n=2030 fail=0 better=0 same=2030 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:120/c1: n=2008 fail=0 better=0 same=2008 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:120/c2: n=1961 fail=0 better=0 same=1961 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:120/c3: n=2000 fail=0 better=0 same=2000 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:120/c4: n=2037 fail=0 better=0 same=2037 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:120/c5: n=1936 fail=0 better=0 same=1936 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:40/c0: n=11376 fail=0 better=0 same=11376 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:40/c1: n=11623 fail=0 better=0 same=11623 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:40/c2: n=11601 fail=0 better=0 same=11601 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:40/c3: n=11588 fail=0 better=0 same=11588 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:40/c4: n=11517 fail=0 better=0 same=11517 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:40/c5: n=11279 fail=0 better=0 same=11279 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:60/c0: n=2037 fail=0 better=0 same=2037 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:60/c1: n=2032 fail=0 better=0 same=2032 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:60/c2: n=1943 fail=0 better=0 same=1943 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:60/c3: n=2001 fail=0 better=0 same=2001 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:60/c4: n=2007 fail=0 better=0 same=2007 +1..2=0 +3..10=0 >10=0 lin=0
+gha strat triwalk:60/c5: n=2044 fail=0 better=0 same=2044 +1..2=0 +3..10=0 >10=0 lin=0
+gha archive rows: 54290
+puzzles by source: {'prev': 1000}
+fresh puzzles (shorter than the previous pool): 0, gain 0
+fresh puzzles for the shards (with carry-over): 600
+pool score: 125053 (previous pool 125053, public only 125056)
+  0%|          | 0.00/625 [00:00<?, ?B/s]100%|██████████| 625/625 [00:00<00:00, 1.03kB/s]
+Upload successful: gha_pub.pem (625B)
+Dataset version is being created. Please check progress at https://www.kaggle.com/datasets/yasunorim/santa26-work
+best submitted: 125053, pool: 125053
+submissions today (2026-12-07): 16 of 24
+not submitted: pool does not beat the best submitted score
+shard 0: still running, not pushed
+Kernel version 23 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/santa26-shard-1
+Kernel version 23 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/santa26-shard-2
+Kernel version 23 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/santa26-shard-3
+Kernel push error: Maximum batch CPU session count of 5 reached.
