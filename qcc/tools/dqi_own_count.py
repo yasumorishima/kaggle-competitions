@@ -41,6 +41,7 @@ class CountingBuilder:
             tof, transient, ret_len = self.cache[key]
             self.tof += tof
             self.peak = max(self.peak, self.live + transient)
+            if isinstance(ret_len, tuple): return tuple(self._q(k) for k in ret_len)
             if ret_len: return self._q(ret_len)
             return None
         return call
@@ -56,9 +57,10 @@ class CountingBuilder:
         a2 = [mk(a) for a in args]; k2 = {k: mk(v) for k, v in kw.items()}
         base = b.num_allocated_qubits
         r = getattr(b, name)(*a2, **k2)
-        ret_len = len(r) if isinstance(r, km.array) else 0
+        if isinstance(r, tuple): ret_len = tuple(len(t) for t in r); rl = sum(ret_len)
+        else: ret_len = len(r) if isinstance(r, km.array) else 0; rl = ret_len
         c = b.finish_circuit()
-        transient = max(0, c.num_qubits - base - ret_len)
+        transient = max(0, c.num_qubits - base - rl)
         return c.operation_statistics().num_toffoli_like, transient, ret_len
     # reporting
     @property
