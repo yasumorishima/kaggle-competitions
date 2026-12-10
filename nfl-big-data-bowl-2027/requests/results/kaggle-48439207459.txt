@@ -1,0 +1,107 @@
+request: repro-4
+run: 48439207459  status: success  action: kernel  dir: nfl-big-data-bowl-2027/kernels/repro  submit: no
+kernel: yasunorim/bdb27-repro-check  version: 2
+memo: 12-10 retry after Santa shards 0 and 4 finished (repro-2, repro-3 hit the 5 batch CPU session limit): push the 12-09 public-notebook draft (sections 1b permutation screen and 8c gap persistence added; local 142/142 numbers match) to the Kaggle kernel, so the version the user makes public on 12-15 is the current one, and check that Kaggle's library versions keep all 142 write-up numbers.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/bdb27-repro-check
+_name":"stdout","time":508.69515946,"data":"    Rob                                           pooled (Fisher) rho                 +0.34                 +0.34   True\n"}
+,{"stream_name":"stdout","time":508.695163503,"data":"     R3                                CB drill v10 vs game burst rho                 +0.41                 +0.41   True\n"}
+,{"stream_name":"stdout","time":508.695168369,"data":"     R3                        CB beyond split + weight (partial rho)                 +0.37                 +0.37   True\n"}
+,{"stream_name":"stdout","time":508.695172488,"data":"     R3                                DT drill v10 vs game burst rho                 +0.44                 +0.44   True\n"}
+,{"stream_name":"stdout","time":508.695176756,"data":"     R3                        DT beyond split + weight (partial rho)                 +0.32                 +0.32   True\n"}
+,{"stream_name":"stdout","time":508.695180928,"data":"     R3                         DT/NT rookies with v10 and rush snaps                    41                    41   True\n"}
+,{"stream_name":"stdout","time":508.695184852,"data":"     R3                                               pass-rush snaps                10,600                10,600   True\n"}
+,{"stream_name":"stdout","time":508.695188669,"data":"     R3                                        GEE beta per sd of v10                +0.146                +0.146   True\n"}
+,{"stream_name":"stdout","time":508.695192738,"data":"     R3                                                    odds ratio                  1.16                  1.16   True\n"}
+,{"stream_name":"stdout","time":508.69519682,"data":"     R3                                             odds ratio 95% CI             1.03–1.30             1.03–1.30   True\n"}
+,{"stream_name":"stdout","time":508.69520118,"data":"     R3                                              95% CI (of beta)      [+0.026, +0.265]      [+0.026, +0.265]   True\n"}
+,{"stream_name":"stdout","time":508.695208174,"data":"     R3                                                             p                 0.017                 0.017   True\n"}
+,{"stream_name":"stdout","time":508.695210913,"data":"     R3                                            with the full base                +0.154                +0.154   True\n"}
+,{"stream_name":"stdout","time":508.695213565,"data":"     R3                                       with situation controls                +0.157                +0.157   True\n"}
+,{"stream_name":"stdout","time":508.69521622,"data":"     R3                                  GLMM with a player intercept                +0.145                +0.145   True\n"}
+,{"stream_name":"stdout","time":508.695219024,"data":"     R3                                    player bootstrap share \u003e 0                   92%                   92%   True\n"}
+,{"stream_name":"stdout","time":508.695221699,"data":"     R3                                 player bootstrap 95% interval        [−0.04, +0.30]        [−0.04, +0.30]   True\n"}
+,{"stream_name":"stdout","time":508.695224345,"data":"     R3                                                   all DL beta                +0.075                +0.075   True\n"}
+,{"stream_name":"stdout","time":508.695227254,"data":"     R3                                                      all DL p                  0.13                  0.13   True\n"}
+,{"stream_name":"stdout","time":508.695230206,"data":"     R3                                               2025 class beta                 −0.21                 −0.21   True\n"}
+,{"stream_name":"stdout","time":508.695233024,"data":"     R3                                             2025 class 95% CI        [−0.51, +0.10]        [−0.51, +0.10]   True\n"}
+,{"stream_name":"stdout","time":508.695235654,"data":"     R3                                            2025 class players                    14                    14   True\n"}
+,{"stream_name":"stdout","time":508.695238244,"data":"     R3                                   2025 without Warren Brinson                 +0.00                 +0.00   True\n"}
+,{"stream_name":"stdout","time":508.69524094,"data":"     R3                         random 14-player group as low as 2025                  3.2%                  3.2%   True\n"}
+,{"stream_name":"stdout","time":508.695243569,"data":"     R3                                            Wald p, v10 x year                  0.14                  0.14   True\n"}
+,{"stream_name":"stdout","time":508.695247189,"data":"     R3                                pressure rate, low v10 tercile  0.060 [0.045, 0.069]  0.060 [0.045, 0.069]   True\n"}
+,{"stream_name":"stdout","time":508.69524995,"data":"     R3                                pressure rate, mid v10 tercile  0.067 [0.041, 0.083]  0.067 [0.041, 0.083]   True\n"}
+,{"stream_name":"stdout","time":508.69525253,"data":"     R3                               pressure rate, high v10 tercile  0.081 [0.065, 0.091]  0.081 [0.065, 0.091]   True\n"}
+,{"stream_name":"stdout","time":508.695255163,"data":"     R3                                      high / low tercile ratio                  1.35                  1.35   True\n"}
+,{"stream_name":"stdout","time":508.695257742,"data":"     R3                                     monotone low \u003c mid \u003c high                   yes                   yes   True\n"}
+,{"stream_name":"stdout","time":508.695260498,"data":"     R4                                map: drill x game pairs tested                   112                   112   True\n"}
+,{"stream_name":"stdout","time":508.695263022,"data":"     R4                                   map: pairs with BH q \u003c 0.10                    10                    10   True\n"}
+,{"stream_name":"stdout","time":508.695265733,"data":"     R4                      map: of those, artefacts of class shifts                     1                     1   True\n"}
+,{"stream_name":"stdout","time":508.695271185,"data":"     R4                      map: the artefact pooled -\u003e within class         −0.31 → −0.01         −0.31 → −0.01   True\n"}
+,{"stream_name":"stdout","time":508.695274289,"data":"     R4                                         map: S fixed pair rho                 +0.03                 +0.03   True\n"}
+,{"stream_name":"stdout","time":508.695277393,"data":"     R4                                      map: EDGE fixed pair rho                 +0.02                 +0.02   True\n"}
+,{"stream_name":"stdout","time":508.695279993,"data":"     R4                                        map: OL fixed pair rho                 −0.05                 −0.05   True\n"}
+,{"stream_name":"stdout","time":508.695282593,"data":"     R4                map: EDGE 40-yd first second -\u003e game top speed                 +0.47                 +0.47   True\n"}
+,{"stream_name":"stdout","time":508.695285217,"data":"     R4                                           2025 rookies pooled                   103                   103   True\n"}
+,{"stream_name":"stdout","time":508.695287722,"data":"     R4                        pooled rho, drill + stopwatch + weight                 +0.44                 +0.44   True\n"}
+,{"stream_name":"stdout","time":508.695290243,"data":"     R4                                              its 90% interval        [+0.28, +0.58]        [+0.28, +0.58]   True\n"}
+,{"stream_name":"stdout","time":508.695292749,"data":"     R4                      pass rule met (rho \u003e= 0.2, interval \u003e 0)                   yes                   yes   True\n"}
+,{"stream_name":"stdout","time":508.695295592,"data":"     R4                  shuffled-target fits (per pair, mean of 200)                 +0.00                 +0.00   True\n"}
+,{"stream_name":"stdout","time":508.695298161,"data":"     R4                           pooled rho, stopwatch + weight only                 +0.43                 +0.43   True\n"}
+,{"stream_name":"stdout","time":508.695300946,"data":"     R4                                       gain over the stopwatch                 +0.00                 +0.00   True\n"}
+,{"stream_name":"stdout","time":508.695303504,"data":"     R4                                              its 90% interval        [−0.09, +0.09]        [−0.09, +0.09]   True\n"}
+,{"stream_name":"stdout","time":508.695306052,"data":"     R4                                                 CB v10, F − S  +0.24 [−0.38, +0.88]  +0.24 [−0.38, +0.88]   True\n"}
+,{"stream_name":"stdout","time":508.695308649,"data":"     R4                                               CB 2025 players                    13                    13   True\n"}
+,{"stream_name":"stdout","time":508.695311286,"data":"     R4                                  EDGE v10 -\u003e top speed, F − S  +0.29 [−0.02, +0.67]  +0.29 [−0.02, +0.67]   True\n"}
+,{"stream_name":"stdout","time":508.695313938,"data":"     R4                                             EDGE 2025 players                    14                    14   True\n"}
+,{"stream_name":"stdout","time":508.695316742,"data":"     R4                           EDGE fixed pair (v10 -\u003e v10), F − S                 +0.06                 +0.06   True\n"}
+,{"stream_name":"stdout","time":508.695319515,"data":"   Card                                      2025 rookies on the card                    41                    41   True\n"}
+,{"stream_name":"stdout","time":508.69532259,"data":"   Card          rho, stopwatch drills + draft slot expectation, 2025                 +0.25                 +0.25   True\n"}
+,{"stream_name":"stdout","time":508.695325137,"data":"   Card                   span of expectations vs span of players (s)          0.10 vs 0.29          0.10 vs 0.29   True\n"}
+,{"stream_name":"stdout","time":508.695331248,"data":"   Card                  class-level shift, actual minus expected (s)                 +0.02                 +0.02   True\n"}
+,{"stream_name":"stdout","time":508.695333863,"data":"    Gap                             season 1 vs season 2 gap: players                    55                    55   True\n"}
+,{"stream_name":"stdout","time":508.695336364,"data":"    Gap                                 season 1 vs season 2 gap: rho                 +0.55                 +0.55   True\n"}
+,{"stream_name":"stdout","time":508.695338897,"data":"    Gap                                              its 90% interval        [+0.36, +0.71]        [+0.36, +0.71]   True\n"}
+,{"stream_name":"stdout","time":508.695341622,"data":"    Gap                     pass rule met (rho \u003e= 0.30, interval \u003e 0)                   yes                   yes   True\n"}
+,{"stream_name":"stdout","time":508.695344309,"data":"    Gap                                pass plays only: rho (players)            +0.58 (52)            +0.58 (52)   True\n"}
+,{"stream_name":"stdout","time":508.695346893,"data":"    Gap                rookie season, weeks 1-9 vs 10+: rho (players)            +0.43 (63)            +0.43 (63)   True\n"}
+,{"stream_name":"stdout","time":508.707660243,"data":"\n"}
+,{"stream_name":"stdout","time":508.707753432,"data":"142 of 142 numbers match the write-up.  Total run time 494 s.\n"}
+,{"stream_name":"stderr","time":513.68108385,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":513.681145195,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":514.302982466,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":514.303020262,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":518.736721213,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":521.123481675,"data":"[NbConvertApp] Writing 879791 bytes to __results__.html\n"}
+]
+output files:
+total 2208
+drwxr-xr-x  2 runner runner   4096 Dec 10 00:32 .
+drwxrwxrwt 12 root   root     4096 Dec 10 00:32 ..
+-rw-r--r--  1 runner runner  55233 Dec 10 00:32 bdb27-repro-check.log
+-rw-r--r--  1 runner runner   5212 Dec 10 00:32 captions.txt
+-rw-r--r--  1 runner runner 220933 Dec 10 00:32 fig1_hoop_getoff.png
+-rw-r--r--  1 runner runner 247747 Dec 10 00:32 fig2_hoop_paths.png
+-rw-r--r--  1 runner runner 122575 Dec 10 00:32 fig3_getoff_shrink.png
+-rw-r--r--  1 runner runner 185682 Dec 10 00:32 fig4_within_forest.png
+-rw-r--r--  1 runner runner 166456 Dec 10 00:32 fig5_getoff_pressure.png
+-rw-r--r--  1 runner runner 380369 Dec 10 00:32 fig6_forty_curve.png
+-rw-r--r--  1 runner runner 275351 Dec 10 00:32 fig7_translation_map.png
+-rw-r--r--  1 runner runner 201114 Dec 10 00:32 fig8_forward_check.png
+-rw-r--r--  1 runner runner 360527 Dec 10 00:32 fig9_player_card.png
+-rw-r--r--  1 runner runner   7854 Dec 10 00:32 numbers.csv
+[{"stream_name":"stdout","time":14.347113305,"data":"data: /kaggle/input/competitions/nfl-big-data-bowl-2027/nfl-big-data-bowl-2027  figures to: /kaggle/working  worker processes: 4\n"}
+,{"stream_name":"stdout","time":18.895133563,"data":"players 510  combine tracking rows 431094  player-plays 314197\n"}
+,{"stream_name":"stdout","time":18.895249103,"data":"--- read tables: 5 s elapsed\n"}
+,{"stream_name":"stdout","time":19.057392849,"data":"Data and definitions\n"}
+,{"stream_name":"stdout","time":19.05765953,"data":"  [Data] DL rookies tracked (players.csv): 118   (write-up: 118)\n"}
+,{"stream_name":"stdout","time":19.057681354,"data":"  [Data] of them with get-off: 115   (write-up: 115)\n"}
+,{"stream_name":"stdout","time":19.057686206,"data":"  [Data] analysis set (hoop rep + get-off): 106   (write-up: 106)\n"}
+,{"stream_name":"stdout","time":19.058020783,"data":"  plays used 39858, plays per player median 241\n"}
+,{"stream_name":"stdout","time":19.058033655,"data":"--- features: 5 s elapsed\n"}
+,{"stream_name":"stdout","time":26.462503779,"data":"Feature screen\n"}
+,{"stream_name":"stdout","time":26.462550121,"data":"  [Data] screen: players / features: 112 / 30   (write-up: 112 / 30)\n"}
+,{"stream_name":"stdout","time":26.464540074,"data":"  [Data] screen: strongest feature is hoop duration: yes   (write-up: yes)\n"}
+,{"stream_name":"stdout","time":26.464593901,"data":"  [Data] screen: max-statistic permutation p: 0.008   (write-up: 0.008)\n"}
+,{"stream_name":"stdout","tim
