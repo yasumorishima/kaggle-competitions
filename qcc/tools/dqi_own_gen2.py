@@ -11,7 +11,8 @@ EEA (classical op-level model: scratchpad qc2/qmodel2.py, 0 mismatches at b4/b6/
         swap (A,U) <-> (B,V); re-align heads by fixed rotations (+ one controlled by k2).
   * after the loop sigma = V (head frame), omega = B; V is rotated to the natural frame by deg sigma (counter
     computed from the hb bits), the root loop runs, then everything is undone in reverse.
-Options: kmul (own Karatsuba 54-T multiplier), pair (degree-1 two-coefficient Karatsuba for A -= (d0 x + d1) B:
+Options: kmul (own Karatsuba 54-T multiplier; own measurement-based product delete), scaf (inverses keep the
+Itoh-Tsujii scaffold so the delete is Toffoli-free: 315 instead of 630 T at b12), pair (degree-1 two-coefficient Karatsuba for A -= (d0 x + d1) B:
 3 products per 2 coefficients).
 usage: python3.13 -I dqi_own_gen2.py <host dir> <b> <n> <m> <out.kmb> [kmul] [pair]"""
 import sys, os
@@ -112,6 +113,16 @@ def own_del_mul(x, y, t):
         for k in ba: bld.cx(x[k], ta)
     bld.bit_store(meas, False); bld.bit_store(cb, False)
     bld.free(km.array([ta, tb])); bld.free(meas); bld.free(cb)
+def inv_init(x):
+    if 'scaf' in OPT:
+        t, sc = bld.init_gf2_inverse_with_scaffold(x, field=F); return (t, sc)
+    return (bld.init_gf2_inverse(x, field=F), None)
+def inv_del(x, ts):
+    t, sc = ts
+    if sc is not None:
+        bld.del_gf2_inverse_with_scaffold(x, target=t, scaffold=sc, field=F); bld.free(sc)
+    else: bld.del_gf2_inverse(x, target=t, field=F)
+    bld.free(t)
 def prod_init(x, y):
     if 'kmul' in OPT:
         t = qreg(); own_ixor_mul(x, y, t); return t
@@ -185,8 +196,8 @@ def iteration(it, inverse):
         k2 = box['k2']
         if k2 is None: return
         bld.x(h); bld.del_and(hb[it - 1], h, k2); bld.x(h); bld.free(k2)
-    def ib_init(): box['ib'] = bld.init_gf2_inverse(st['B'][TOP], field=F)
-    def ib_del(): bld.del_gf2_inverse(st['B'][TOP], target=box['ib'], field=F); bld.free(box['ib'])
+    def ib_init(): box['ibs'] = inv_init(st['B'][TOP]); box['ib'] = box['ibs'][0]
+    def ib_del(): inv_del(st['B'][TOP], box['ibs'])
     def d_alloc(): box['d'] = [qreg(), qreg(), qreg()]
     def d_free(): bld.free(km.array([q for r in box['d'] for q in r]))
     def d_compute_reduce(inv):
@@ -225,8 +236,8 @@ def iteration(it, inverse):
         for i in range(LUV): ixmul(d1, V[i], U[i])
         if box['k2'] is not None:
             for i in range(1, LUV): ixmul(d2, V[i], U[i - 1])
-    def lv_init(): box['lv'] = bld.init_gf2_inverse(st['V'][HV], field=F)
-    def lv_del(): bld.del_gf2_inverse(st['V'][HV], target=box['lv'], field=F); bld.free(box['lv'])
+    def lv_init(): box['lvs'] = inv_init(st['V'][HV]); box['lv'] = box['lvs'][0]
+    def lv_del(): inv_del(st['V'][HV], box['lvs'])
     def recover(inv):
         U, V = st['U'], st['V']; d0, d1, d2 = box['d']; lv = box['lv']; k2 = box['k2']; H = HV
         def clr2():
@@ -314,7 +325,7 @@ for j in ROOTS:
             else: bld.gf2_iadd(om[k], target=om[0])
     sums()
     Ev, Ov, Wv = sig[0], sig[1], om[0]
-    invO = bld.init_gf2_inverse(Ov, field=F); P = bld.init_gf2_mul(Wv, invO, field=F)
+    invs = inv_init(Ov); invO = invs[0]; P = prod_init(Wv, invO)
     bld.gf2_imul(apow(-j), target=P, field=F)
     pb = bld.alloc_qubits(1)[0]; z = bld.alloc_qubits(1)[0]
     def parity():
@@ -323,8 +334,8 @@ for j in ROOTS:
     parity(); bld.flip_if_equal(Ev, 0, target=z); bld.cz(z, pb); bld.flip_if_equal(Ev, 0, target=z); parity()
     bld.free(km.array([pb, z]))
     bld.gf2_idiv(apow(-j), target=P, field=F)
-    bld.del_gf2_mul(Wv, invO, target=P, field=F); bld.free(P)
-    bld.del_gf2_inverse(Ov, target=invO, field=F); bld.free(invO)
+    prod_del(Wv, invO, P)
+    inv_del(Ov, invs)
     sums(inv=True); bld.bit_store(mp, False)
 for k in range(1, L + 1): bld.gf2_imul(apow(k * cur), target=sig[k], field=F)
 for k in range(1, L): bld.gf2_imul(apow(k * cur), target=om[k], field=F)
