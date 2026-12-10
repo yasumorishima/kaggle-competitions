@@ -1,0 +1,11 @@
+[DISTINCT] rows 8, pairs 2, same-label pairs 2, moved 1 (max_loss 0.69); top moves [('m2->m3', 1)]
+k=0.0 f=0.3 max_loss=0.69: dBA -0.0010 [-0.0112, +0.0081] moved/4000 42.0, pairs 862, same-prompt precision 0.765, scored rows 197
+k=0.0 f=0.3 max_loss=1.39: dBA -0.0010 [-0.0112, +0.0081] moved/4000 46.1, pairs 862, same-prompt precision 0.765, scored rows 197
+k=0.0 f=0.6 max_loss=0.69: dBA -0.0005 [-0.0081, +0.0053] moved/4000 64.8, pairs 1192, same-prompt precision 0.918, scored rows 241
+k=0.0 f=0.6 max_loss=1.39: dBA -0.0000 [-0.0081, +0.0063] moved/4000 70.4, pairs 1192, same-prompt precision 0.918, scored rows 241
+k=2.0 f=0.3 max_loss=0.69: dBA +0.0007 [-0.0090, +0.0126] moved/4000 42.4, pairs 857, same-prompt precision 0.770, scored rows 194
+k=2.0 f=0.3 max_loss=1.39: dBA +0.0018 [-0.0081, +0.0126] moved/4000 46.1, pairs 857, same-prompt precision 0.770, scored rows 194
+k=2.0 f=0.6 max_loss=0.69: dBA +0.0010 [-0.0044, +0.0063] moved/4000 59.6, pairs 1197, same-prompt precision 0.916, scored rows 240
+k=2.0 f=0.6 max_loss=1.39: dBA -0.0006 [-0.0071, +0.0061] moved/4000 65.4, pairs 1197, same-prompt precision 0.916, scored rows 240
+
+[exited with code 0]

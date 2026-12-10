@@ -39,13 +39,14 @@ def toks(s, drop_paren=False):
 # Numbers drawn inside a panel (bar labels, row labels, annotations), not in the subtitle, checked by eye on the PNGs;
 # and numbers the text prints in another format.
 PANEL = {
-    "uplift interval (write-up says 95%; script used 5-95 pct)": "Fig 1 (panel annotation)",
+    "uplift 90% interval (Fig 1 panel)": "Fig 1 (panel annotation)",
+    "uplift 95% interval (Fig 1 panel)": "Fig 1 (panel annotation)",
     "2023 95% CI": "Fig 4 (row label)",
     "Fig 5: pressure, 0.15 s+ quicker vs 0.15 s+ slower": "text + Fig 5 (bar labels, as 13.1% / 7.3%)",
     "Fig 5: hoop thirds vs expected, slowest / fastest": "Fig 5 (bar labels); text says 15% more",
-    "pressure rate, low v10 tercile": "text + Fig 7 (bar label with interval)",
-    "pressure rate, mid v10 tercile": "text + Fig 7 (bar label with interval)",
-    "pressure rate, high v10 tercile": "text + Fig 7 (bar label with interval)",
+    "pressure rate, low v10 tercile": "text (rate; interval notebook only since the 12-07 figure swap)",
+    "pressure rate, mid v10 tercile": "text (rate; interval notebook only since the 12-07 figure swap)",
+    "pressure rate, high v10 tercile": "text (rate; interval notebook only since the 12-07 figure swap)",
     # printed in the text in another format
     "1 SD faster hoop: pressure rate (OR applied to the base rate)": "text (as 10.5% → 11.7%)",
 }

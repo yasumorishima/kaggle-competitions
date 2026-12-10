@@ -2,20 +2,23 @@
 # # Run the Hoop, Win the Snap: reproduction notebook
 #
 # This notebook recomputes every number and all nine figures of the write-up from the competition files.
-# It runs top to bottom on CPU (4 cores, about 15 minutes) and imports nothing outside the standard Kaggle image.
+# It runs top to bottom on CPU (4 cores, about 4 minutes; about 7 on a Kaggle CPU session) and imports nothing outside the standard Kaggle image.
 #
 # Structure:
 #
 # 0. Setup and the data
 # 1. Combine drill features (run the hoop, 40-yard dash) and game get-off
+# 1b. The 30-feature drill screen that picked hoop duration, with its max-statistic permutation test
 # 2. The target: shrunken get-off (Figure 3) and the drill itself (Figure 2)
 # 3. Result 1: the hoop predicts get-off (Figure 1, drawn at the end of section 4)
 # 4. Result 2: it is not just usage (Figure 4)
 # 4b. Result 3: quicker get-off wins snaps, and the hoop predicts pressure (Figure 5)
 # 5. Robustness: the 2023 class
 # 6. Game tracking: the same physical traits measured in games
-# 7. Result 4: the 40-yard first second and defensive-tackle pressure (Figures 6 and 7)
-# 8. Result 5: the in-sample map (Figure 8) and the forward check on the 2025 class (Figure 9)
+# 7. Result 4: the 40-yard first second (Figure 6) and defensive-tackle pressure (text only)
+# 8. Result 4: the in-sample map (Figure 7) and the forward check on the 2025 class (Figure 8)
+# 8b. How a team would use it: the player card for the 2025 class (Figure 9)
+# 8c. Does the gap persist from season 1 to season 2?
 # 9. Every number in one table
 #
 # Every number goes into a results table with the value printed in the write-up (its text or a figure subtitle) next
@@ -43,8 +46,6 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import statsmodels.api as sm  # noqa: E402
 import statsmodels.formula.api as smf  # noqa: E402
-from scipy.optimize import minimize  # noqa: E402
-from scipy.special import betaln  # noqa: E402
 from scipy.stats import chi2, norm, rankdata, spearmanr  # noqa: E402
 from sklearn.impute import SimpleImputer  # noqa: E402
 from sklearn.linear_model import RidgeCV  # noqa: E402
@@ -165,8 +166,9 @@ lap("read tables")
 # %% [markdown]
 # ## 1. Features
 #
-# **Hoop duration** (fixed in advance, the only hoop feature used): speed from the 10 Hz positions; the active part of
-# an attempt runs from the first to the last frame above 0.5 yd/s; a player's value is his best (shortest) attempt.
+# **Hoop duration** (chosen in October from a screen of 30 drill features, section 1b; from then on the only hoop
+# feature used): speed from the 10 Hz positions; the active part of an attempt runs from the first to the last frame
+# above 0.5 yd/s; a player's value is his best (shortest) attempt.
 #
 # **Get-off**: the per-play `player_get_off` for DE / DT / NT / OLB, with the situation of each play.
 
@@ -212,6 +214,69 @@ rep("Data", "of them with get-off", "115", f"{len(n_plays)}")
 rep("Data", "analysis set (hoop rep + get-off)", "106", f"{len(ids)}")
 print(f"  plays used {len(df)}, plays per player median {int(n_plays.reindex(ids).median())}")
 lap("features")
+
+# %% [markdown]
+# ## 1b. The screen that picked hoop duration
+#
+# Hoop duration was not fixed before looking: in October it was the strongest of 30 drill features (six DL position
+# drills x five traits: active duration, speed 0.5 s and 1.0 s after the first movement, peak 0.3 s acceleration, peak
+# speed; best attempt = the shortest) against position-adjusted raw mean get-off (players with 30+ plays). To correct
+# for that choice, the largest |Spearman rho| of the 30 is compared with its distribution under 20,000 shuffles of the
+# target (a max-statistic permutation test; first run in `analysis/perm_screen.py`, same seed).
+
+# %%
+SCREEN_DRILLS = {"PASS_RUSH_DRILL": "rush", "FRONT_START_WAVE_DRILL_AND_LATERAL_REACTION": "wave",
+                 "FOUR_BAG_AGILITY_DRILL": "bag4", "RUN_AND_CLUB_DRILL": "club", "BODY_CONTROL_DRILL": "body",
+                 "RUN_THE_HOOP_DRILL": "hoop"}
+
+
+def drill_feats(x, y):
+    sp = np.hypot(np.gradient(x), np.gradient(y)) * HZ
+    mv = np.nonzero(sp > 0.5)[0]
+    if len(mv) < 5:
+        return None
+    a, b = mv[0], mv[-1]
+    s_ = sp[a:b + 1]
+    return dict(dur=(b - a) / HZ, v05=s_[5] if len(s_) > 5 else np.nan, v10=s_[10] if len(s_) > 10 else np.nan,
+                amax=np.nanmax((s_[3:] - s_[:-3]) / 0.3) if len(s_) > 3 else np.nan, vmax=s_.max())
+
+
+_sr = []
+for (pid, dn, eid, att), g in ct[ct.drill_name.isin(SCREEN_DRILLS)].groupby(["nfl_id", "drill_name", "event_id",
+                                                                                "attempt"]):
+    g = g.sort_values("time")
+    f = drill_feats(g.x.values, g.y.values)
+    if f:
+        f.update(nfl_id=pid, drill=SCREEN_DRILLS[dn])
+        _sr.append(f)
+SCR = pd.DataFrame(_sr).sort_values("dur").groupby(["nfl_id", "drill"]).first().unstack()
+SCR.columns = [f"{b}_{a}" for a, b in SCR.columns]
+_t = pp.groupby("nfl_id").player_get_off.agg(["mean", "size"])
+_t = _t[_t["size"] >= 30]
+_t["adj"] = _t["mean"] - _t.groupby(pl.nfl_position.reindex(_t.index))["mean"].transform("mean")
+_ids = _t.index.intersection(SCR.index).intersection(cr.index)
+_y = _t.loc[_ids, "adj"].values
+_D = SCR.loc[_ids]
+SCR_COLS = [k for k in sorted(_D.columns) if _D[k].notna().sum() >= 25]
+_rng = np.random.default_rng(20261203)
+_Y = np.vstack([_y] + [_rng.permutation(_y) for _ in range(20000)])   # row 0 = observed
+_R = np.zeros((len(_Y), len(SCR_COLS)))
+for j, k in enumerate(SCR_COLS):
+    m = _D[k].notna().values
+    a = rankdata(_D[k].values[m])
+    b = rankdata(_Y[:, m], axis=1)
+    a, b = a - a.mean(), b - b.mean(1, keepdims=True)
+    _R[:, j] = (b @ a) / np.sqrt((b ** 2).sum(1) * (a ** 2).sum())
+_obs = np.abs(_R[0])
+_mx = np.abs(_R[1:]).max(1)
+SCREEN_P = (1 + (_mx >= _obs.max()).sum()) / (len(_mx) + 1)
+print("Feature screen")
+rep("Data", "screen: players / features", "112 / 30", f"{len(_ids)} / {len(SCR_COLS)}")
+rep("Data", "screen: strongest feature is hoop duration", "yes", "yes" if SCR_COLS[_obs.argmax()] == "hoop_dur" else "no")
+rep("Data", "screen: max-statistic permutation p", "0.008", f"{SCREEN_P:.3f}")
+print(f"  observed max |rho| {_obs.max():.3f}; null 95th percentile {np.quantile(_mx, 0.95):.3f}")
+del _Y, _R
+lap("feature screen")
 
 # %% [markdown]
 # ## 2. The target and the drill
@@ -299,7 +364,10 @@ def own_loop_peak(p):
     return s[len(s) // 2:len(s) - 10].max()
 
 
-print("  figure reading (not in the table): mean speed 4.0-5.5 s, fast " + ", ".join(f"{window_speed(p):.1f}" for p in fast)
+rep("Data", "Fig 2 speed 4.0-5.5 s, fast / slow (yd/s)", "3.6–3.9 / 2.4–2.9",
+    f"{min(map(window_speed, fast)):.1f}–{max(map(window_speed, fast)):.1f} / "
+    f"{min(map(window_speed, slow)):.1f}–{max(map(window_speed, slow)):.1f}")
+print("  figure reading: mean speed 4.0-5.5 s, fast " + ", ".join(f"{window_speed(p):.1f}" for p in fast)
       + " / slow " + ", ".join(f"{window_speed(p):.1f}" for p in slow) + " yd/s;  peak in own second loop, fast "
       + ", ".join(f"{own_loop_peak(p):.1f}" for p in fast) + " / slow " + ", ".join(f"{own_loop_peak(p):.1f}" for p in slow))
 
@@ -386,8 +454,9 @@ rep("R1", "CV R2 base (stopwatch + draft slot)", "−0.006", f"{raw['base']:+.3f
 rep("R1", "CV R2 hoop alone, raw target", "+0.082", f"{raw['alone']:+.3f}")
 rep("R1", "CV R2 hoop alone, shrunken target", "+0.096", f"{shr['alone']:+.3f}")
 rep("R1", "R2 uplift over base (shrunken)", "+0.036", f"{shr['up']:+.3f}")
-rep("R1", "uplift interval (write-up says 95%; script used 5-95 pct)", "[+0.007, +0.062]",
-    f"[{shr['ci90'][0]:+.3f}, {shr['ci90'][1]:+.3f}]")
+rep("R1", "CV R2 base, shrunken target (Fig 1)", "+0.015", f"{shr['base']:+.3f}")
+rep("R1", "uplift 90% interval (Fig 1 panel)", "[+0.007, +0.062]", f"[{shr['ci90'][0]:+.3f}, {shr['ci90'][1]:+.3f}]")
+rep("R1", "uplift 95% interval (Fig 1 panel)", "[+0.001, +0.066]", f"[{shr['ci95'][0]:+.3f}, {shr['ci95'][1]:+.3f}]")
 print(f"  same uplift, 2.5-97.5 pct interval: [{shr['ci95'][0]:+.3f}, {shr['ci95'][1]:+.3f}];  raw target: base+hoop "
       f"{raw['both']:+.3f}, uplift {raw['up']:+.3f} [{raw['ci90'][0]:+.3f}, {raw['ci90'][1]:+.3f}];  shrunken base "
       f"{shr['base']:+.3f}")
@@ -530,6 +599,8 @@ rep("R2", "within: pooled rho", "+0.37", f"{r.rho:+.2f}")
 rep("R2", "within: pooled 95% CI", "[+0.20, +0.51]", f"[{r.lo:+.2f}, {r.hi:+.2f}]")
 for lab, _, w in SITS:
     rep("R2", f"within: {lab}", w, f"{FR.loc[lab, 'rho']:+.2f}")
+rep("R1", "rho hoop vs shrunken get-off, 2023 / 2024 / 2025", "+0.07 / +0.52 / +0.37",
+    " / ".join(f"{FR.loc[f'{v} draft class', 'rho']:+.2f}" for v in (2023, 2024, 2025)))
 rep("R2", "all five situation CIs above 0", "yes", "yes" if (FR[FR.group == "situation"].lo > 0).all() else "no")
 
 fig, ax = plt.subplots(figsize=(FIG_W, 6.2))
@@ -1086,7 +1157,7 @@ headline(fig, 6, "Same 10-yard split, different first second, and the first seco
          f"speed at 1.0 s against the same quantity measured after the snap in games (cornerbacks n={V10N['CB']}, "
          f"defensive tackles n={V10N['DT']}). For cornerbacks the stopwatch split alone barely tracks game burst "
          f"(ρ {SPLIT_R['CB']:+.2f}); the tracked first second adds {PART['CB']:+.2f} (CB) and {PART['DT']:+.2f} (DT) "
-         "beyond the split and weight.")
+         "beyond the split and weight.".replace("-0", "−0"))
 save(fig, "fig6_forty_curve.png")
 lap("Figure 6")
 
@@ -1143,6 +1214,7 @@ m_p = gee(F_PRIM, dpr)
 b_p, ci_p = m_p.params["z_v10"], m_p.conf_int().loc["z_v10"]
 rep("R3", "GEE beta per sd of v10", "+0.146", f"{b_p:+.3f}")
 rep("R3", "odds ratio", "1.16", f"{np.exp(b_p):.2f}")
+rep("R3", "odds ratio 95% CI", "1.03–1.30", f"{np.exp(ci_p[0]):.2f}–{np.exp(ci_p[1]):.2f}")
 rep("R3", "95% CI (of beta)", "[+0.026, +0.265]", f"[{ci_p[0]:+.3f}, {ci_p[1]:+.3f}]")
 rep("R3", "p", "0.017", f"{m_p.pvalues['z_v10']:.3f}")
 rep("R3", "with the full base", "+0.154", f"{gee(f'pr ~ C(pos) + {F_TERMS} + z_v10', dpr).params['z_v10']:+.3f}")
@@ -1168,8 +1240,6 @@ rng = np.random.default_rng(0)
 arr = np.array(list(GROUPS_P))
 bs = np.array([b for b in pmap(boot_gee, [rng.choice(arr, len(arr)) for _ in range(300)]) if b == b])
 rep("R3", "player bootstrap share > 0", "92%", f"{100 * np.mean(bs > 0):.0f}%")
-BOOT_POS_DT = 100 * np.mean(bs > 0)
-BOOT_CI_DT = np.percentile(bs, [2.5, 97.5])
 rep("R3", "player bootstrap 95% interval", "[−0.04, +0.30]",
     f"[{np.percentile(bs, 2.5):+.2f}, {np.percentile(bs, 97.5):+.2f}]".replace("-", "−"))
 ids_dl, _, dpr_dl = rush_set(DL_POS)
@@ -1221,8 +1291,9 @@ wt = mi.wald_test(Rm, scalar=True)
 rep("R3", "Wald p, v10 x year", "0.14", f"{float(wt.pvalue):.2f}")
 
 # %% [markdown]
-# **Figure 7.** Pooled pressure rate by tercile of v10 with a player cluster bootstrap (2,000; the generator continues
-# from the permutation above), and each player's shrunken rate (beta-binomial empirical Bayes).
+# **Pressure by third of v10** (quoted in the text; its figure was dropped on 2026-12-07 for the player card).
+# Pooled pressure rate by tercile of v10 with a player cluster bootstrap (2,000; the generator continues from the
+# permutation above, so the digits are the same as when this was Figure 7).
 
 # %%
 tert = pd.qcut(v_dt, 3, labels=["low", "mid", "high"])
@@ -1241,56 +1312,10 @@ for (t, n_, rate, lo, hi, _, _), w in zip(trows, ("0.060 [0.045, 0.069]", "0.067
 rep("R3", "high / low tercile ratio", "1.35", f"{trows[2][2] / trows[0][2]:.2f}")
 rep("R3", "monotone low < mid < high", "yes", "yes" if trows[0][2] < trows[1][2] < trows[2][2] else "no")
 
-
-def eb_rate(k, n):
-    def nll(t):
-        a, b = np.exp(t)
-        return -np.sum(betaln(k + a, n - k + b) - betaln(a, b))
-    m = k.sum() / n.sum()
-    a, b = np.exp(minimize(nll, np.log([m * 20, (1 - m) * 20]), method="Nelder-Mead").x)
-    return (k + a) / (n + a + b)
-
-
-c_dt = cnt.reindex(ids_dt)
-eb = pd.Series(eb_rate(c_dt["sum"].values.astype(float), c_dt["size"].values.astype(float)), index=ids_dt)
-fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 5.0))
-xb = np.arange(3)
-ax[0].bar(xb, [r_[2] for r_ in trows], color=["#c9c8c3", "#9ec3ee", BLUE], width=0.6)
-ax[0].errorbar(xb, [r_[2] for r_ in trows], yerr=[[r_[2] - r_[3] for r_ in trows], [r_[4] - r_[2] for r_ in trows]],
-               fmt="none", ecolor=INK, capsize=5)
-for x_, r_ in zip(xb, trows):
-    ax[0].text(x_, 0.004, f"{r_[2]:.3f}\n[{r_[3]:.3f}, {r_[4]:.3f}]", ha="center", va="bottom", fontsize=9.5,
-               color=INK, weight="bold")
-ax[0].set_xticks(xb, [f"bottom third\n{trows[0][5]:.1f}–{trows[0][6]:.1f} yd/s\n({trows[0][1]} players)",
-                      f"middle third\n{trows[1][5]:.1f}–{trows[1][6]:.1f} yd/s\n({trows[1][1]} players)",
-                      f"top third\n{trows[2][5]:.1f}–{trows[2][6]:.1f} yd/s\n({trows[2][1]} players)"])
-ax[0].set_ylabel("pressures per pass-rush snap")
-ax[0].set_title("by tracked 40-yd speed at 1.0 s", fontsize=10.5, loc="left", weight="bold")
-for v in (2023, 2024, 2025):
-    k = ids_dt[(yr_dt == v).values]
-    ax[1].scatter(v_dt[k], eb[k], s=np.sqrt(c_dt.loc[k, "size"]) * 3, color=YEAR_COL[v], alpha=0.8,
-                  label=f"{v} draft class", edgecolor="white")
-mm = gee("pr ~ z_v10", dpr)
-gx = np.linspace(v_dt.min(), v_dt.max(), 50)
-ax[1].plot(gx, 1 / (1 + np.exp(-(mm.params["Intercept"] + mm.params["z_v10"] * (gx - v_dt.mean()) / v_dt.std()))),
-           color=INK, lw=1.5, label="logistic fit")
-ax[1].set_xlabel("Combine: tracked 40-yd speed at 1.0 s (yd/s)")
-ax[1].set_ylabel("pressure rate per rookie (shrunken)")
-ax[1].set_title("each rookie; dot area = rush snaps", fontsize=10.5, loc="left", weight="bold")
-ax[1].legend(frameon=False, fontsize=8.5, loc="upper left")
-headline(fig, 7, "Interior rushers with a faster first second in the 40 pressure more often",
-         f"{len(ids_dt)} DT / NT rookies, {len(dpr):,} pass-rush snaps. Left: pooled pressure rate by third of the "
-         f"tracked first second ({trows[2][2] / trows[0][2]:.2f}× from bottom to top), with player bootstrap 95% intervals. Adjusted for position, the stopwatch 40 and "
-         f"split, weight and draft slot, each SD adds odds ratio {np.exp(b_p):.2f} [{np.exp(ci_p[0]):.2f}, "
-         f"{np.exp(ci_p[1]):.2f}] (GEE, clustered by player; coefficient {b_p:+.3f} [{ci_p[0]:+.3f}, {ci_p[1]:+.3f}]); "
-         f"{BOOT_POS_DT:.0f}% of whole-player resamples stay positive, 95% [{BOOT_CI_DT[0]:+.2f}, {BOOT_CI_DT[1]:+.2f}]. "
-         f"The {len(k25)}-player 2025 class alone: {b25:+.2f} [{ci25[0]:+.2f}, {ci25[1]:+.2f}]; the classes do not "
-         f"differ (Wald p {float(wt.pvalue):.2f}). Right: one dot per rookie, by draft class.".replace("-0", "−0"))
-save(fig, "fig7_dt_pressure_tercile.png")
 lap("Result 3")
 
 # %% [markdown]
-# ## 8. Result 5: does it hold for the next class?
+# ## 8. Result 4 (continued): the map, and does it hold for the next class?
 #
 # Fixed before the run: for each position group, OLS on standardized inputs fitted on the 2023 and 2024 classes only,
 # then used on the 2025 class.
@@ -1356,7 +1381,7 @@ r_ = MAP[(MAP.grp == "EDGE") & (MAP.drill == "D_v10_40") & (MAP.game == "G_vmax"
 rep("R4", "map: EDGE 40-yd first second -> game top speed", "+0.47", f"{r_.rho:+.2f}")
 
 # %% [markdown]
-# **Figure 8: the map.** Every drill x game pair for every position group, the pair fixed in advance boxed, the pairs
+# **Figure 7: the map.** Every drill x game pair for every position group, the pair fixed in advance boxed, the pairs
 # that survive Benjamini-Hochberg at q < 0.10 in bold, and the one that is only a shift between draft classes struck.
 
 # %%
@@ -1410,8 +1435,8 @@ cbar.outline.set_visible(False)
 lg.text(0.05, 0.95, "Spearman ρ, drill vs game", fontsize=8.5, transform=lg.transAxes, color=INK)
 lg.add_patch(Rectangle((0.05, 0.56), 0.16, 0.14, fill=False, ec=INK, lw=2, transform=lg.transAxes))
 lg.text(0.27, 0.63, "pair fixed in advance\n(one per position)", fontsize=8.5, va="center", transform=lg.transAxes)
-lg.text(0.13, 0.43, "+0.44", fontsize=9, weight="bold", ha="center", va="center", transform=lg.transAxes)
-lg.plot(0.225, 0.47, marker="o", ms=3.5, color=INK, transform=lg.transAxes)
+lg.text(0.12, 0.43, "+0.44", fontsize=9, weight="bold", ha="center", va="center", transform=lg.transAxes)
+lg.plot(0.237, 0.47, marker="o", ms=3.5, color=INK, transform=lg.transAxes)
 lg.text(0.27, 0.43, f"BH q < 0.10 over\nall {len(MAP)} pairs", fontsize=8.5, va="center",
         transform=lg.transAxes)
 lg.text(0.13, 0.25, f"{art.rho:+.2f}".replace("-", "−"), fontsize=9, weight="bold", ha="center", va="center",
@@ -1423,7 +1448,7 @@ lg.text(0.05, 0.0, "rows: Combine drill (tracked)\ncolumns: same rookie in games
 n_true = len(SIG) - len(ART)
 TRUE = SIG.drop(ART.index)
 assert TRUE.drill.isin(["D_vmax40", "D_v10_40"]).all() and (TRUE.rho > 0).all()
-headline(fig, 8, f"What carries into games is 40-yard speed: all {len(TRUE)} surviving pairs start in the 40",
+headline(fig, 7, f"What carries into games is 40-yard speed: all {len(TRUE)} surviving pairs start in the 40",
          f"In-sample map, 2023–25 rookies: every tracked drill trait against every game trait in seven position groups "
          f"({len(MAP)} pairs with 15+ players). {len(SIG)} survive Benjamini–Hochberg at q < 0.10; {len(ART)} of them "
          f"(WR acceleration, {art.rho:+.2f}) falls to {art.rho_wc:+.2f} with ranks inside each draft class, leaving "
@@ -1431,7 +1456,7 @@ headline(fig, 8, f"What carries into games is 40-yard speed: all {len(TRUE)} sur
          "all-drill composites. Fixed pairs near zero for safeties, edge rushers' first second and the offensive "
          "line.".replace("-0", "−0"))
 fig.subplots_adjust(left=0.135, right=0.985, top=1 - 2.0 / 7.4, bottom=0.03, wspace=0.07, hspace=0.42)
-save(fig, "fig8_translation_map.png")
+save(fig, "fig7_translation_map.png")
 
 RNG = np.random.default_rng(11)
 
@@ -1499,6 +1524,8 @@ ed = FW[(FW.grp == "EDGE") & (FW.pair == "v10_40 -> vmax")].iloc[0]
 rep("R4", "EDGE v10 -> top speed, F − S", "+0.29 [−0.02, +0.67]",
     f"{ed.dFS:+.2f} [{ed.loFS:+.2f}, {ed.hiFS:+.2f}]".replace("-", "−"))
 rep("R4", "EDGE 2025 players", "14", f"{ed.n}")
+edp = FW[(FW.grp == "EDGE") & FW.primary].iloc[0]
+rep("R4", "EDGE fixed pair (v10 -> v10), F − S", "+0.06", f"{edp.dFS:+.2f}")
 
 prim_rows = FW[FW.primary]
 PAIR_WORDS = {"vmax40 -> vmax": "40-yd top speed → game top speed",
@@ -1527,9 +1554,9 @@ ax.set_xlabel("Spearman ρ, predicted vs actual game value (2025 rookies)")
 ax.plot([], [], "o", color=BLUE, ms=9, label="tracked drill + stopwatch + weight (90% interval)")
 ax.plot([], [], "D", mfc="white", mec=ORANGE, mew=2, ms=7, label="stopwatch + weight only")
 ax.set_ylim(ys[-1] - 0.6, ys[0] + 1.7)
-ax.legend(loc="upper left", frameon=False, fontsize=9)
+ax.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="none", framealpha=1, fontsize=9)
 GAIN_TXT = (f"{abs(dd):+.2f}" if abs(dd) < 0.005 else f"{dd:+.2f}") + f" [{ciD[0]:+.2f}, {ciD[1]:+.2f}]".replace("-", "−")
-headline(fig, 9, f"The drill predicts the next class (ρ {rF:+.2f}), but not yet beyond the stopwatch ({rS:+.2f})",
+headline(fig, 8, f"The drill predicts the next class (ρ {rF:+.2f}), but not yet beyond the stopwatch ({rS:+.2f})",
          "Fitted on the 2023–24 draft classes only, then scored on the 2025 class the fit never saw. One drill-to-game "
          "pair per position, fixed before the run. Blue: the model with the tracked drill; orange: the same model "
          f"without it. Bars: 90% player bootstrap intervals. Pooled over {len(PP)} rookies: ρ {rF:+.2f} "
@@ -1537,8 +1564,120 @@ headline(fig, 9, f"The drill predicts the next class (ρ {rF:+.2f}), but not yet
          f"cornerbacks {cb.dFS:+.2f} [{cb.loFS:+.2f}, {cb.hiFS:+.2f}] on {cb.n} players, and edge rushers on the "
          f"secondary pair 40-yd first second → game top speed {ed.dFS:+.2f} [{ed.loFS:+.2f}, {ed.hiFS:+.2f}] on {ed.n}."
          .replace("-0", "−0"))
-save(fig, "fig9_forward_check.png")
+save(fig, "fig8_forward_check.png")
 lap("Result 4")
+
+# %% [markdown]
+# ## 8b. How a team would use it: the player card (Figure 9)
+#
+# Added 2026-12-07 (drafted in `analysis/fig_player_card_draft.py`). The same fit as the forward check of Result 1
+# (section 3): hoop time alone, ridge, fitted on the 2023-24 classes with the 2023-24 shrunken target, gives each 2025
+# rookie a get-off expectation ("what a club could have written on draft day"); it is set beside his shrunken game
+# get-off. For comparison, the stopwatch drills + draft slot fitted the same way. Only derived per-player values
+# (hoop time, expectation, shrunken get-off) are drawn.
+
+# %%
+card = pd.DataFrame({"name": pl.display_name.reindex(te_fw).values, "pos": pl.nfl_position.reindex(te_fw).values,
+                     "hoop": x_hoop[te_fw].values, "exp": p_h, "exp_base": p_b, "actual": y25}, index=te_fw)
+r_card = spearmanr(card.exp, card.actual)[0]
+assert len(card) == len(te_fw) and abs(r_card - r_fw) < 1e-12        # the same 41 players and rho as section 3
+r_card_b = spearmanr(card.exp_base, card.actual)[0]
+span_e, span_a = card.exp.max() - card.exp.min(), card.actual.max() - card.actual.min()
+shift = card.actual.mean() - card.exp.mean()
+print("Figure 9: player card")
+rep("Card", "2025 rookies on the card", "41", f"{len(card)}")
+rep("Card", "rho, stopwatch drills + draft slot expectation, 2025", "+0.25", f"{r_card_b:+.2f}")
+rep("Card", "span of expectations vs span of players (s)", "0.10 vs 0.29", f"{span_e:.2f} vs {span_a:.2f}")
+rep("Card", "class-level shift, actual minus expected (s)", "+0.02", f"{shift:+.2f}")
+
+c = card.sort_values(["exp", "actual"]).reset_index(drop=True)      # quickest expectation at the top
+n_c = len(c)
+fig, ax = plt.subplots(figsize=(FIG_W, 10.0))
+ys = np.arange(n_c)
+ax.axvline(0, color=GREY, lw=0.8, zorder=0)
+for yy, r_ in zip(ys, c.itertuples()):
+    ax.plot([r_.exp, r_.actual], [yy, yy], color="#c3c2bd", lw=1.6, zorder=2, solid_capstyle="round")
+ax.scatter(c.exp, ys, s=46, facecolor="white", edgecolor=BLUE, lw=1.8, zorder=3,
+           label=f"expected from hoop time (fit on {len(tr_fw)} rookies of 2023–24)")
+ax.scatter(c.actual, ys, s=46, color=INK, edgecolor="white", lw=0.6, zorder=4,
+           label="actual game get-off (shrunken)")
+ax.set_yticks(ys, [f"{r_.name} ({r_.pos})  {r_.hoop:.1f} s" for r_ in c.itertuples()], fontsize=9.3)
+ax.tick_params(axis="y", length=0)
+ax.set_ylim(n_c - 0.5, -1.0)
+lo_, hi_ = min(c.exp.min(), c.actual.min()), max(c.exp.max(), c.actual.max())
+ax.set_xlim(lo_ - 0.015, hi_ + 0.015)
+ticks = np.arange(np.ceil(lo_ / 0.05) * 0.05, hi_ + 0.015 + 1e-9, 0.05)
+ax.set_xticks(ticks, [("0" if abs(v) < 1e-9 else f"{v:+.2f}".replace("-", "−")) for v in ticks])
+ax.set_xlabel("game get-off vs position peers (s)   ← quicker off the ball  ·  slower →")
+ax.spines["left"].set_visible(False)
+ax.legend(frameon=False, fontsize=9.5, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2, borderaxespad=0.2,
+          handletextpad=0.3, columnspacing=1.5)
+ax.text(-0.01, 1.0, "2025 rookie (position), hoop time", transform=ax.transAxes, fontsize=9.3, color="#555555",
+        ha="right", va="bottom")
+headline(fig, 9, "Each rookie's hoop sets a get-off expectation; the gap is the coaching question",
+         f"The {n_c} DL / edge rookies of the 2025 draft, a class the model never saw. Open blue: get-off expected "
+         f"from hoop time alone, fitted on the {len(tr_fw)} rookies of 2023–24; black: his game get-off (shrunken, "
+         f"vs position peers). Rows sorted by expectation. The expectation ranks the class at ρ {r_card:+.2f} "
+         f"(stopwatch drills + draft slot fitted the same way: {r_card_b:+.2f}). Expectations span {span_e:.2f} s, "
+         f"players {span_a:.2f} s: the drill is a prior, not a verdict. The class as a whole sits {shift:+.2f} s "
+         "slower than expected (a class-level shift; ranks are unaffected). A long bar that persists inside the same "
+         "situations points to technique or assignment.".replace("-0", "−0"))
+save(fig, "fig9_player_card.png")
+lap("Figure 9")
+
+# %% [markdown]
+# ## 8c. Does the gap persist?
+#
+# Added 2026-12-09 (question and pass rule fixed before the run in `analysis/gap_persist.py`). The card is useful only if
+# the gap between a player's get-off and his hoop expectation is a stable trait, not noise. For the 2023 and 2024
+# classes (20+ plays in each of their first two NFL seasons), the gap in season 1 is compared with the gap in season 2.
+# Gap = mean residual of play-level OLS on position + situation (pass play, shotgun, down, yards to go, edge), minus a
+# linear fit on hoop time across the period's players. Pass rule: Spearman >= 0.30 with a 90% player-bootstrap
+# interval above zero. Beside it: pass plays only, and weeks 1-9 against 10+ of the rookie season (all three classes).
+
+# %%
+_gm = pd.read_csv(os.path.join(DATA, "games.csv"), usecols=["game_id", "season", "week"])
+gp = pp[pp.nfl_id.isin(hoop.index)].merge(_gm, on="game_id")
+gp["nfl_season"] = gp.season - pl.draft_year.reindex(gp.nfl_id).values + 1
+gp["dy"] = pl.draft_year.reindex(gp.nfl_id).values
+
+
+def gp_adjusted(d, min_plays=20):
+    X = pd.get_dummies(d[["pos"]].assign(down=d.down.astype(str)), drop_first=True).astype(float)
+    X = X.assign(pass_play=d.pass_play, shotgun=d.shotgun, ytg=d.ytg, edge=d.edge, const=1.0)
+    res = d.player_get_off.values - X.values @ np.linalg.lstsq(X.values, d.player_get_off.values, rcond=None)[0]
+    a = pd.DataFrame({"nfl_id": d.nfl_id.values, "r": res}).groupby("nfl_id").r.agg(["mean", "size"])
+    return a[a["size"] >= min_plays]["mean"]
+
+
+def gp_gap(adj):
+    h = hoop.reindex(adj.index).values
+    return adj - np.polyval(np.polyfit(h, adj.values, 1), h)
+
+
+def gp_compare(d1, d2, seed=1209):
+    a1, a2 = gp_adjusted(d1), gp_adjusted(d2)
+    i = a1.index.intersection(a2.index)
+    g1, g2 = gp_gap(a1[i]).values, gp_gap(a2[i]).values
+    rng_ = np.random.default_rng(seed)
+    bs_ = [rho(g1[j], g2[j]) for j in (rng_.integers(0, len(i), len(i)) for _ in range(4000))]
+    return len(i), rho(g1, g2), np.nanpercentile(bs_, [5, 95])
+
+
+_y = gp[gp.dy.isin([2023, 2024])]
+nA, rA, ciA = gp_compare(_y[_y.nfl_season == 1], _y[_y.nfl_season == 2])
+_p = _y[_y.pass_play == 1]
+nP, rP, ciP = gp_compare(_p[_p.nfl_season == 1], _p[_p.nfl_season == 2])
+_r = gp[gp.nfl_season == 1]
+nB, rB, ciB = gp_compare(_r[_r.week <= 9], _r[_r.week >= 10])
+print("Gap persistence")
+rep("Gap", "season 1 vs season 2 gap: players", "55", f"{nA}")
+rep("Gap", "season 1 vs season 2 gap: rho", "+0.55", f"{rA:+.2f}")
+rep("Gap", "its 90% interval", "[+0.36, +0.71]", f"[{ciA[0]:+.2f}, {ciA[1]:+.2f}]")
+rep("Gap", "pass rule met (rho >= 0.30, interval > 0)", "yes", "yes" if rA >= 0.30 and ciA[0] > 0 else "no")
+rep("Gap", "pass plays only: rho (players)", "+0.58 (52)", f"{rP:+.2f} ({nP})")
+rep("Gap", "rookie season, weeks 1-9 vs 10+: rho (players)", "+0.43 (63)", f"{rB:+.2f} ({nB})")
+lap("gap persistence")
 
 # %% [markdown]
 # ## 9. Every number in one table

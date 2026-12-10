@@ -1,0 +1,50 @@
+{
+ "w1": {
+  "prompt": "Each black cable runs from a plug in the white power strip to one of the coloured boxes. Which colour box is the cable from the leftmost plug connected to? Answer briefly with the colour.",
+  "gold": "white"
+ },
+ "w2": {
+  "prompt": "Each black cable runs from a plug in the white power strip to one of the coloured boxes. Which colour box is the cable from the leftmost plug connected to? Answer briefly with the colour.",
+  "gold": "red"
+ },
+ "w0": {
+  "prompt": "Each black cable runs from a plug in the white power strip to one of the coloured boxes. Which colour box is the cable from the leftmost plug connected to? Answer briefly with the colour.",
+  "gold": "red"
+ },
+ "s1": {
+  "prompt": "These sheets of paper were dropped onto the table one after another. Which colour sheet is at the very bottom? Answer briefly with the colour.",
+  "gold": "purple"
+ },
+ "s2": {
+  "prompt": "These sheets of paper were dropped onto the table one after another. Which colour sheet is at the very bottom? Answer briefly with the colour.",
+  "gold": "green"
+ },
+ "s0": {
+  "prompt": "These sheets of paper were dropped onto the table one after another. Which colour sheet is at the very bottom? Answer briefly with the colour.",
+  "gold": "blue"
+ },
+ "z1": {
+  "prompt": "Three balls lie on a floor of equal square tiles. In real life, which ball is the largest? Answer briefly with the colour.",
+  "gold": "yellow"
+ },
+ "z2": {
+  "prompt": "Three boxes stand on a floor of equal square tiles. In real life, which box is the largest? Answer briefly with the colour.",
+  "gold": "orange"
+ },
+ "z0": {
+  "prompt": "Three balls lie on a floor of equal square tiles. In real life, which ball is the largest? Answer briefly with the colour.",
+  "gold": "blue"
+ },
+ "h1": {
+  "prompt": "It is a sunny day. Only one of these balls is lying on the ground; the others are in the air. Which colour is the ball on the ground? Answer briefly with the colour.",
+  "gold": "blue"
+ },
+ "h2": {
+  "prompt": "It is a sunny day. Only one of these balls is lying on the ground; the others are in the air. Which colour is the ball on the ground? Answer briefly with the colour.",
+  "gold": "green"
+ },
+ "h0": {
+  "prompt": "It is a sunny day. Only one of these balls is lying on the ground; the others are in the air. Which colour is the ball on the ground? Answer briefly with the colour.",
+  "gold": "yellow"
+ }
+}

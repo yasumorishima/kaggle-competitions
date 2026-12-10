@@ -1,0 +1,40 @@
+{
+ "comment": "c9: same 17 non-DQI files as c8 (12-06 frontier: chemistry weights 738527f3, 15 loaders incl. angle_k_11 f4c95d1e, invsqrt 19ac00a3). Our own DQI variant f42804fd: 3fb3bafb with one pair of adjacent commuting CX gates swapped (CX q891 q897 / CX q885 q809, disjoint qubits, line 82,309,288 of the kmx), so the circuit and its Toffoli structure equal 3fb3bafb/0af13d33 (cost <= c8's 653d96f6, which carries +0.23 Toffoli/shot) while the file hash differs from every public DQI file. Purpose (user-approved 12-08): the final pair c8 + c9 are two independent private DQI draws, neither tied with the 33.62521 band (identical files tie and lose by submission time).",
+ "sources": [
+  "goodpjw2008/qcc-past-the-one-norm-kink-lb-33-62521",
+  "areebbb/qai-trim-the-loader-tune-the-circuit-33-62521",
+  "jinusun/vqcc-lb-33-62317-slack-tightened-chem-audit"
+ ],
+ "members": {
+  "invsqrt.kmb": "19ac00a3612d1d20489b842bd9b4796d2a7f8e174d67fe924612db7b58aca7e1",
+  "dqi.kmb": "f42804fda0c1d7b5e9acd02aa52dedaea229a77e4239ab767b183375ea55dd12",
+  "dfthcsos/angle_k_0.kmb": "f5edd89038c4a6a7871c1fe86ff33242e147ad1b2a840758e503f27c6c7de7ea",
+  "dfthcsos/angle_k_1.kmb": "0022d6b17fa7d8d0189194926e2d602ae2a14f4ce13fe41086969822d878b0b5",
+  "dfthcsos/angle_k_2.kmb": "e6b62ad9444b7f0a16e2e76d1f79961ed1b8a78ab8c4ff5fc85902bffa5e3107",
+  "dfthcsos/angle_k_3.kmb": "6621eac21cddfff6b4e86e788a9e8feef1c59b2760df5e3a7b14a4f5aa3f10c1",
+  "dfthcsos/angle_k_4.kmb": "15a2330bf1c0cc04a708c3f01c909ff63eb5841fed7e73b83d59163052b155a2",
+  "dfthcsos/angle_k_5.kmb": "7807ab5702bc1f41444e355cebcd41abf7a28ac7f5ae3d1213775f5b2ccb2373",
+  "dfthcsos/angle_k_6.kmb": "29bf1b51036385e7d99ed81113912c29630f2aff7c8afeefec4fdf1a93f5ed9a",
+  "dfthcsos/angle_k_7.kmb": "b7724a543b5c462f8287d6fa9e1ec2e77ddd0806ef341aaeb15bb1b556e3a4cf",
+  "dfthcsos/angle_k_8.kmb": "7d534d5933291ba6d32cc2972b9f50f45d8b6b590f6ee0498781b9879812a03b",
+  "dfthcsos/angle_k_9.kmb": "9d40a82c915fffaefa8ea27ec80958451f560897d5f9a389d5da268add4ce176",
+  "dfthcsos/angle_k_10.kmb": "4ad6d88632e14af9146c3e895b52f54646a4b89c02567b4a5e1e26dd4ca0e4a2",
+  "dfthcsos/angle_k_11.kmb": "f4c95d1e12579ebdb119443da1ee36926d0018529904300965176cd47302d38d",
+  "dfthcsos/angle_k_12.kmb": "21c479b4f8dbd4cd1fac4c8bc67b1b600207e06eefe6947eef06b76bd1b7445e",
+  "dfthcsos/angle_k_13.kmb": "88502ccdbb2195003a6440a5f906e8293270a0875954212d7469362086060e15",
+  "dfthcsos/angle_k_14.kmb": "0c795ad2435783b5279f2bbc912b6a6b58358a8067d9738f11fed8b6ad8866c4",
+  "dfthcsos/submission.npz": "738527f3287ca96d8083c56514931e71eed9496be7dadbdc3b400f6dbb3ca137"
+ },
+ "edits": {
+  "dqi.kmb": {
+   "base": "3fb3bafb43fe78f55c2d3f8b8ca996dd20738f177992cef3fca227b481ffcc0f",
+   "sha256": "f42804fda0c1d7b5e9acd02aa52dedaea229a77e4239ab767b183375ea55dd12",
+   "replace": [
+    [
+     "CX q891 q893\nCX q891 q897\nCX q885 q809\nCX q885 q821",
+     "CX q891 q893\nCX q885 q809\nCX q891 q897\nCX q885 q821"
+    ]
+   ]
+  }
+ }
+}

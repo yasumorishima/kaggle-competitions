@@ -6,7 +6,8 @@ name: Santa 2026 GHA search
 # Programs never appear in this public repo or its logs:
 #  - the pool comes from our private dataset (yasunorim/santa26-work), downloaded in a step that holds the
 #    Kaggle token; the private key gha_key.pem in that dataset is deleted in the same step;
-#  - the public C++ engines (third_party/, Apache-2.0) run in a later step with no secret in its environment
+#  - the public C++ engines (third_party/, Apache-2.0) come with the private dataset (they are not kept in this
+#    public repo) and are built and run in a later step with no secret in its environment
 #    and the checkout keeps no git credentials;
 #  - the results are encrypted with the public key gha_pub.pem (AES-256 key wrapped with RSA) before they are
 #    uploaded as artifacts; the next cycle of santa-kaggle.yml downloads and decrypts them.
@@ -61,13 +62,13 @@ jobs:
           kaggle competitions download "$COMP" -p $W/comp >/dev/null && (cd $W/comp && unzip -q -o *.zip)
           kaggle datasets download "$OWNER/santa26-work" -p $W/work --unzip >/dev/null 2>&1
           rm -f $W/work/gha_key.pem
-          test -f $W/work/gha_pub.pem && test -f $W/work/pool.csv
+          test -f $W/work/gha_pub.pem && test -f $W/work/pool.csv && test -f $W/work/third_party/goodpjw2008/triwalk.cpp
           rm -rf ~/.kaggle ~/.config/kaggle
 
       - name: Build the public engines and search (no secrets)
         run: |
           W=/tmp/santa; B=/tmp/bin; mkdir -p $B $W/out
-          T=santa-2026/third_party
+          T=$W/work/third_party
           for s in anneal anneal_seeded incremental incremental_seeded quartet; do
             g++ -O3 -march=native -std=c++17 $T/wangjakie/$s.cpp -o $B/$s &
           done

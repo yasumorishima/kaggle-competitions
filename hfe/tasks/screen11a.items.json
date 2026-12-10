@@ -1,0 +1,50 @@
+{
+ "u1": {
+  "prompt": "How many of the mugs have their handle pointing to the left? Answer briefly with a number.",
+  "gold": "4"
+ },
+ "u2": {
+  "prompt": "How many of the mugs have their handle pointing to the left? Answer briefly with a number.",
+  "gold": "5"
+ },
+ "u0": {
+  "prompt": "How many of the mugs have their handle pointing to the left? Answer briefly with a number.",
+  "gold": "2"
+ },
+ "x1": {
+  "prompt": "How many pairs of scissors are on the desk? Answer briefly with a number.",
+  "gold": "5"
+ },
+ "x2": {
+  "prompt": "How many pairs of scissors are on the desk? Answer briefly with a number.",
+  "gold": "6"
+ },
+ "x0": {
+  "prompt": "How many pairs of scissors are on the desk? Answer briefly with a number.",
+  "gold": "2"
+ },
+ "r1": {
+  "prompt": "Which shelf has the most red items? Answer briefly: top, second, third, or bottom.",
+  "gold": "third"
+ },
+ "r2": {
+  "prompt": "Which shelf has the most red items? Answer briefly: top, second, third, or bottom.",
+  "gold": "top"
+ },
+ "r0": {
+  "prompt": "Which shelf has the most red items? Answer briefly: top, second, third, or bottom.",
+  "gold": "third"
+ },
+ "d1": {
+  "prompt": "One drawer of the tool chest is slightly open. Which one? Answer briefly with its number, counting from the top (1 = top drawer).",
+  "gold": "5"
+ },
+ "d2": {
+  "prompt": "One drawer of the tool chest is slightly open. Which one? Answer briefly with its number, counting from the top (1 = top drawer).",
+  "gold": "3"
+ },
+ "d0": {
+  "prompt": "One drawer of the tool chest is slightly open. Which one? Answer briefly with its number, counting from the top (1 = top drawer).",
+  "gold": "2"
+ }
+}

@@ -1,0 +1,9 @@
+request: ntl3-guard-1
+run: 47750477802  status: failure  action: kernel  dir: name-that-llm/kernels/ntl3  submit: yes
+kernel: yasunorim/ntl3-guard  version: 1
+memo: ntl3-guard: public 0.730 stack (lightningv08 '0.730 | Qwen3.8-27B + PB115 + 54-Feature GLM Vote' v34, credited, unchanged; same base and sources as ntl1-rel) + ONE own part (kernels/ntl3/ours_guard.py, fail-safe): the V1 GLM-likelihood stage may change a label only when the labels before and after V1 are both glm-5.3 / glm-5.3-flash; other V1 changes are restored (label, logits, sel_mask). Hypothesis: V1's cross-family moves are a net loss. Evidence: prompt-grouped hold-out of 900 train rows through the test path (ntl-conf-1): V1 changed 37 labels, fixed 3, broke 30; balanced accuracy 0.980 -> 0.950 [diff -0.040, -0.020]; with the guard 0.980. Biased (pretrained readers saw those rows), so the estimate for the LB is -0.005 to +0.02 against the 0.730 bundle; read as an effect only at +0.004 or more (public noise 0.0013-0.0053). kaggle-notes #26.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/ntl3-guard
+
+output files:

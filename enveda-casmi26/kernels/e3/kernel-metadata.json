@@ -1,6 +1,6 @@
 {
-  "id": "yasunorim/casmi26-e3k521an2stsp-1",
-  "title": "casmi26 e3k521an2stsp-1",
+  "id": "yasunorim/casmi26-e3s531c-1",
+  "title": "casmi26 e3s531c-1",
   "code_file": "main.ipynb",
   "language": "python",
   "kernel_type": "notebook",
@@ -27,6 +27,13 @@
     "ishankarnick/casmi-scorer-x1full",
     "ishankarnick/casmi26-vt0",
     "ishankarnick/casmi26-vtlp",
+    "jnliang/casmi26-scorer-v10-fwdfrag",
+    "jnliang/casmi26-scorer-v11-isomercross",
+    "jnliang/casmi26-scorer-v7-crossphys",
+    "jnliang/casmi26-scorer-v7-xinst",
+    "jnliang/casmi26-scorer-v9-fwdfrag",
+    "ahmedberatozer/casmi26-glacier",
+    "ahmedberatozer/casmi26-iceberg",
     "ishankarnick/casmi26-vtpid",
     "sanpier/casmi-spectrum-model-v1",
     "dmitriigluzdov/casmi26-fold-safe-fpnet"

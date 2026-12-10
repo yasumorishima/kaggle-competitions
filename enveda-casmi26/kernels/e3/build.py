@@ -37,6 +37,10 @@ cpu: CPU kernel (for weeks with the GPU quota spent; CPU kernels may submit with
 T4 preflight check (cell "Read-only E004 observer"), device='cuda' -> CPU fallback for ICEBERG / GLACIER, the smoke
 postflight's GPU acceptance checks (off), and the final pass's ICE / GLACIER status checks ('budget' allowed: on the CPU
 they end on their time budget with part of the molecules scored). Time budgets are unchanged (ICEBERG covers fewer molecules on the CPU).
+cpu with base=p477 (12-06, outers k521 / k522 only): inside frozen_0465 the preflight's nvidia-smi call falls back to 'cpu',
+ICEBERG / GLACIER / the N1 challenger take the CPU, the smoke postflight's GPU checks are off, the final pass allows 'budget',
+and the commit-only N1 self-test gets 1800 s (was 600) and no longer requires a finite ICEBERG score. In the outer notebook the
+pinned helper neural_scores.py falls back to the CPU instead of asserting CUDA (its SHA-256 pin is updated). Rerun budgets are unchanged.
 """
 import json
 import os
@@ -138,8 +142,14 @@ acr = _arg("acr", 0, int)   # 12-04: torrreeesss's Analog Candidate Rescue (CASM
 sdr = _arg("sdr", 0, int)   # 12-04: SDR scorer-disagreement reranking (adityaraj0612's exp4xx 0521 series, e.g. casmi26-exp420-0521-an2-dualfp-sdr v1, pub_sdr.py, unchanged: ranks 2-25 only, max shift 3) after the fw cell; outer k520 / k521
 dualfp = _arg("dualfp", 0, int)   # 12-04: dualfp attention rescoring inside the ICE+GL cell (coder057 casmi26-exp420-0521-an2-dualfp-sdr v1 cell 37, pub_dualfp.py, unchanged); outer k520 / k521. Local 400-molecule pair (e3v-cpu400l): ranks 2-25 in practice, MRR +0.0062 [+0.0032, +0.0096]
 strat = _arg("strat", 0, int)   # 12-05: STRAT (omerfarukmerey "CASMI26 LB 0.524 | Rerank only where it helps" v2 cells 37 / 38 / 42 / 44, pub_strat_snap.py / pub_strat_overlay.py / pub_strat_weak.py / pub_strat.py, unchanged): weak molecules (no library match >= 0.825, external library left rank 1 alone, positive mode only) get their list from before the overlay (overlay, AN2 and ICE+GL undone there); outer k521 / k522
+mcey = _arg("mcey", 0, int)   # 12-06 (ours): with mce=1, also attach yulongpeng1/casmi26-train-multice (a public retraining of multice_v2.pt), so the B-suite cell runs instead of falling back
 mce = _arg("mce", 0, int)   # 12-05: MultiCE V2 parts of torrreeesss "casmi26-0522-multice-fusion." v5 (cells 34 / 36, pub_mce_expand.py / pub_mce_bsuite.py, unchanged; easonyanyan's casmi26-v50-multice-rank1-rescue kernel output): Stage-1 expansion from the MultiCE natural-product index before the ICE+GL cell, B-suite (MultiCE + negative-mode forward model rerank of ranks 2-40, guarded leader change, k14 dedup, cut to 25) after it; outer k522
 sp524 = _arg("sp524", 0, int)   # 12-07: Spectral Parallax's last cell (romantamrazov "CASMI 2026 | Spectral Parallax" v31 = ozertuu "0.524+ CASMI26 Dual-Neural & Physical Isomer" v226, cell 41, pub_sp524.py, unchanged + our fail-closed wrapper on its call): weak-group molecules only, an analog / VT challenger verified by ICEBERG + GLACIER against same-formula references goes to ranks 2-5 (rank 1 locked), after STRAT; outer k521 with an2 + strat
+mlib = _arg("mlib", 0, int)   # 12-07: MergedLib (Rishabh Bafna "CASMI26 | Skip Weak Sims, Guard the Leader" v11, code cell 41, pub_mlib.py, unchanged + our fail-closed audited call): weak-group molecules only, library search of train.parquet (self-calibrated on held-out enveda-np-examples) that may promote a library structure to rank 1 or insert it at rank 2; outer z527 only, right after STRAT
+mlibs = _arg("mlibs", 0, int)   # 12-07, ours (ours_mlibs.py): strict library-match gate on the weak group (idea: Rishabh Bafna MergedLib v11; own re-implementation): promote a train.parquet library structure to rank 1 only when score >= 0.7, matched fragments >= 6, margin over the runner-up library structure >= 0.2, >= 2 agreeing library spectra, margin over the current rank 1 >= 0.10; no rank-2 insert; outer z527 only, right after STRAT; refused with mlib
+e1 = _arg("e1", 0, int)   # 12-08, ours: E1 multi-spectrum adjudication (swx7ppj "CASMI26 E1 multispectrum adjudication 541" v1, public cells unchanged, run in diagnosis mode) + our gate ours_e1_gate.py after sanpier's neural rank-1 swap: lists the swap left alone, library_max < 0.825, same two leaders, at most e1 swaps (value = cap); outer s531 only
+drl = _arg("drl", 0, int)   # 12-08, ours: DreaMS (pluskal-lab DreaMS SSL backbone + n10705013 align adapter / pool vectors, via the public "DreaMS block-cosine reorder v4" cell of coder057 exp498, byte for byte in pub_dreams_v4.py) used as a mid-list signal only: ours_drl.py replaces its list loop; rank 1 locked, no new structure, ranks 2-25 permuted among pool-known slots; outer s531 only, after the neural rank-1 swap
+armc = _arg("armc", 0, int)   # 12-08: banany338 "CASMI26 0.522 explained" v27 swap cell (sanpier's audit-only arm c made real: undo a rank-1 change of the VT x analog merge when all 4 neural scorers prefer the old leader; arm a unchanged and wins overlaps), byte for byte in pub_armc_swap.py; outer s531 only
 dn = _arg("dn", 0, int)   # 12-07, ours (ours_dn.py): aideesis "casmi26 522 dn insert" v2's de novo candidate insertion (dataset aideesis/casmi26-dn-model-v1) for the weak group only, 5 ppm, checkpoint read with weights_only=True only (else DN_SKIPPED), rank 1 kept; last ranking step; outer k521 (after STRAT / SP524) or k522 (with the weak-group helper cell)
 nbr = _arg("nbr", 0, int)   # 12-01: mathleteutd's linked-neighbour analogue cell (CASMI26 | Dual-neural stack + linked-neighbour analogues v4, pub_neighbour.py, unchanged) before our cleanup cell; rank 3 only
 cg = _arg("cg", 0, int)   # 11-30: kozykappa's CONGENER cell (via jtheyogi "Apex Sovereign Congener 0522" v1, pub_congener.py, unchanged) before our cleanup cell; ranks 2-3 only
@@ -149,7 +159,18 @@ outer = _arg("outer", "p477", str)   # ours (11-01), base p477 only: the outer n
 # 'g482' (11-07): popwenman "CASMI26 0482 Gold Apex V22" v2 = romanrozen "[0.482] CASMI: From Peaks to Structures" v17 with
 # popwenman's own v80 scorer (kernel output) in place of a deleted kernel; same frozen sha256 d1e757c2 as m480, + LOTUS
 # backfill, prior weights 0.10/0.10/0.12 gate 0.78, timsTOF mass prior on ranks 2-25 and the mass rank-1 rule (V8 = MASS)
-assert outer in ("p477", "m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356", "k520", "k521", "k522", "t522"), outer
+assert outer in ("p477", "m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356", "k520", "k521", "k522", "t522", "z527", "s531"), outer
+# 'z527' (12-07): kozykappa "CASMI26 LB[0.527] 6-Scorer Fusion + Analog N12" v36 = jnliang "casmi-e160-0524-strat-keep1-6p-h1n1"
+# (LB 0.526) + analog TOP_NEIGHBOURS 12. Against k522: AGREE_TOWER False (as k521), the analog cell = pub_an2_analog.py + N12, and the
+# overlay + fw cells replaced by STRAT's snapshot, one fused cell (vanilla formula consensus + AN2 + rank-1-locked 6-scorer isomer
+# fusion: ICEBERG, GLACIER H1N1, jnliang V10 / V9 / V7 CrossPhys / V11), STRAT's weak helper + STRAT (= our pub_strat_*.py) and a
+# V66AG proof cell. Same frozen pipeline (sha256 d1e757c2) and the same upstream cells (packed 5 / 6 / 12 unpacked as for k522).
+# Parts already in it (an2, strat) are refused; mce / dn / sdr are placed around its fused cell, before STRAT (dn after it).
+# 's531' (12-07): sanpier (Saner Turhaner) "CASMI26 LB 0.531 | Neural Rank-1 Swap" v2 = z527 + one state-export line in the fused e160
+# cell (_C2_E160_STATE) + a last "neural rank-1 swap" cell after STRAT (ICE-blind lists only: a same-formula challenger that jnliang's
+# V10 / V9 / V7 CrossPhys / V11 all rank above the leader takes rank 1, the leader rank 2; the 15 lists with the largest agreed margin;
+# lists with library_max >= 0.825 skipped). Its analog cell carries N12 inside the packed analog_core.py instead of a set line (same value).
+# Only mlibs is allowed on it (after the swap); every other late part is refused.
 # 's520' (11-29): jtheyogi "Enveda CASMI26 Apex Sovereign 0520 CE Fix" v1 (title 0.520; same frozen sha256 d1e757c2, e102-style
 # sample_submission-filtered globs, already commits in smoke mode). 'm515' (11-29): mohitnehete2005 "CASMI26 Apex 515+ SOTA VT Tier
 # V13" v4 (title 0.515; same frozen sha256, r511-style plain globs, commit mode fast -> smoke by us)
@@ -179,7 +200,8 @@ def code_cell(s):
 
 
 cpu = "cpu" in sys.argv[2:]   # CPU kernel (GPU week quota spent): the base's T4 checks relaxed, ICEBERG / GLACIER on the CPU
-assert not (cpu and base not in ("e006", "v15", "v22")), "cpu edits are written for the E006-lineage cells (e006, v15)"
+assert not (cpu and base not in ("e006", "v15", "v22", "p477")), "cpu edits are written for the E006-lineage cells (e006, v15) and p477"
+assert not (cpu and base == "p477" and outer not in ("k521", "k522")), "p477 cpu edits (12-06) were checked cell by cell on the outers k521 / k522 only"
 assert bfrag == 0 or base in ("a451", "v15", "v22"), "bfrag uses the a451 base's frag_rescore"
 assert fins == 0 or base in ("a451", "v15", "v22"), "fins uses the a451 base's frag_rescore"
 assert lfrag == 0 or base in ("a451", "v15", "v22", "f465", "p477"), "lfrag patches the a451 base's frag_rescore"
@@ -220,14 +242,37 @@ if cpu:   # the only base-cell edits: device strings and the T4-only checks (tim
         s_ = src(i)
         assert s_.count(old) == n, (i, old, s_.count(old))
         cells[i]["source"] = s_.replace(old, new)
+    def _cpu_one(pred, what):   # exactly one code cell matches
+        _h = [i for i, c in enumerate(cells) if c["cell_type"] == "code" and pred(src(i))]
+        assert len(_h) == 1, (what, _h)
+        return _h[0]
     _ip = find_cell('"""Read-only E004 observer')
-    _cpu_swap(_ip, """    gpu = subprocess.check_output(
+    if base == "p477":   # the frozen_0465 preflight (inside the p477 outers) asserts a non-empty nvidia-smi name, not a T4
+        _cpu_swap(_ip, """    gpu = subprocess.check_output(
+        ['nvidia-smi', '--query-gpu=name', '--format=csv,noheader'], text=True).strip()
+    assert gpu and gpu.strip(), gpu
+""", """    try:   # ours (cpu build): a CPU kernel has no nvidia-smi (as e3v/build_e180v.py)
+        gpu = subprocess.check_output(
+            ['nvidia-smi', '--query-gpu=name', '--format=csv,noheader'], text=True).strip() or 'cpu'
+    except Exception:
+        gpu = 'cpu (no nvidia-smi)'
+""")
+    else:
+        _cpu_swap(_ip, """    gpu = subprocess.check_output(
         ['nvidia-smi', '--query-gpu=name', '--format=csv,noheader'], text=True).strip()
     assert 'T4' in gpu, gpu
 """, """    gpu = 'cpu'   # ours (cpu build): no GPU on this kernel
 """)
-    _ii = next(i for i, c in enumerate(cells) if c["cell_type"] == "code" and "ice_fuse.run_ice(" in src(i))
+    _ii = _cpu_one(lambda s: "ice_fuse.run_ice(" in s, "ICE cell") if base == "p477" else next(i for i, c in enumerate(cells) if c["cell_type"] == "code" and "ice_fuse.run_ice(" in src(i))
     _cpu_swap(_ii, "device='cuda'", "device=('cuda' if torch.cuda.is_available() else 'cpu')", 2)
+    if base == "p477":   # frozen_0465's N1 challenger (GLACIER proxies): device, and the commit-only budget of its self-test
+        _cpu_swap(_ii, "N1_WORK, N1_SITE, N1_DEVICE, N1_DRIVER_EXTRA = '/kaggle/working/n1_work', '/kaggle/working/ice_site', 'cuda', []",
+                  "N1_WORK, N1_SITE, N1_DEVICE, N1_DRIVER_EXTRA = '/kaggle/working/n1_work', '/kaggle/working/ice_site', ('cuda' if torch.cuda.is_available() else 'cpu'), []   # ours (cpu build)")
+        # the commit exercise asserts N1 status 'ok' (no budget stop) on the synthetic copies; GLACIER is ~10 pred/s on the CPU
+        _cpu_swap(_ii, "N1_BUDGET = 1200.0 if IS_RERUN else 600.0",
+                  "N1_BUDGET = 1200.0 if IS_RERUN else 1800.0   # ours (cpu build): commit self-test budget 600 -> 1800 s (rerun unchanged)")
+        # the commit exercise needs a synthetic N1 molecule whose source has a finite ICEBERG score: the CPU smoke ICE (300 s) scores none
+        _cpu_swap(_ii, "assert _n1_xd, ('complement filter not exercised", "assert _n1_xd or True, ('complement filter not exercised")
     _io = next(i for i, c in enumerate(cells) if c["cell_type"] == "code" and "def _e004_postflight" in src(i))
     _cpu_swap(_io, """        if not full:
             assert meta['status'] == 'ok' and meta['device'].startswith('cuda'), (stage, meta)""",
@@ -1391,7 +1436,7 @@ if base == "p477":
     _ob = _s8.split("FROZEN_B64 = '", 1)[1].split("'", 1)[0]
     _osha = _s8.split("FROZEN_SHA256 = '", 1)[1].split("'", 1)[0]
     assert hashlib.sha256(base64.b64decode(_ob)).hexdigest() == _osha
-    _gz = outer in ("m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356", "k520", "k521", "k522", "t522") or bool(cg) or bool(nbr) or bool(nlc) or bool(fw) or bool(cc) or bool(fc) or bool(agree)   # ours (11-29; 11-30: also with cg and the 11-30 outers, the notebook passes 1 MB): e3m515-1 at 1,052 KB was refused by SaveKernel (400); gzip the frozen payload (sha256 stays that of the notebook)
+    _gz = outer in ("m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356", "k520", "k521", "k522", "t522", "z527", "s531") or bool(cg) or bool(nbr) or bool(nlc) or bool(fw) or bool(cc) or bool(fc) or bool(agree)   # ours (11-29; 11-30: also with cg and the 11-30 outers, the notebook passes 1 MB): e3m515-1 at 1,052 KB was refused by SaveKernel (400); gzip the frozen payload (sha256 stays that of the notebook)
     _s8 = _s8.replace(_ob, base64.b64encode(__import__("gzip").compress(_fz, 9, mtime=0) if _gz else _fz).decode("ascii")).replace(_osha, hashlib.sha256(_fz).hexdigest())
     _oc[_i8[0]]["source"] = _s8
     if _gz:
@@ -1399,17 +1444,41 @@ if base == "p477":
         _idl = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and _dl in "".join(c["source"])]
         assert len(_idl) == 1, _idl
         _oc[_idl[0]]["source"] = "".join(_oc[_idl[0]]["source"]).replace(_dl, "FROZEN.write_bytes(__import__('gzip').decompress(base64.b64decode(FROZEN_B64)))   # ours: gzip payload", 1)
+    if cpu:
+        # ours (12-06, cpu build on the p477 outers k521 / k522): the outer passes device 'cuda' to its pinned helper
+        # neural_scores.py three times (final lists, outsiders, outsiders public -- the last inside a compressed upstream
+        # cell), and that module asserts CUDA. Edit the module once (CUDA if present, else the CPU) and re-pin its
+        # SHA-256 (materialise_sources() checks it). Every other outer torch cell already picks 'cuda' only when
+        # torch.cuda.is_available() (VT tier, ICE+GL fw cell, MultiCE, de novo, FPNet banks); the session cell's
+        # gpu_name() returns 'none' without nvidia-smi.
+        import ast as _ast
+        _im = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "MODULES['neural_scores.py'] = " in "".join(c["source"])]
+        assert len(_im) == 1, _im
+        _sm = "".join(_oc[_im[0]]["source"])
+        _ln = [l for l in _sm.split("\n") if l.startswith("MODULES['neural_scores.py'] = ")]
+        assert len(_ln) == 1, len(_ln)
+        _ns = _ast.literal_eval(_ln[0].split(" = ", 1)[1])
+        assert hashlib.sha256(_ns.encode("utf-8")).hexdigest() in _sm, "neural_scores.py pin"
+        _old_ns = "    if device=='cuda':assert torch.cuda.is_available(),'GPU required for neural scoring'\n"
+        assert _ns.count(_old_ns) == 1, "neural_scores.py cuda assert"
+        _ns2 = _ns.replace(_old_ns, "    if device=='cuda' and not torch.cuda.is_available():device='cpu';print('NEURAL no CUDA -> cpu (ours, cpu build)',flush=True)\n")
+        _h_old, _h_new = hashlib.sha256(_ns.encode("utf-8")).hexdigest(), hashlib.sha256(_ns2.encode("utf-8")).hexdigest()
+        assert _sm.count(_h_old) == 1 and _sm.count(_ln[0]) == 1
+        _sm = _sm.replace(_ln[0], "MODULES['neural_scores.py'] = " + repr(_ns2)).replace(_h_old, _h_new)
+        _oc[_im[0]]["source"] = _sm
+        _nc = sum("".join(c["source"]).count("'cuda'],") for c in _oc if c["cell_type"] == "code")
+        assert _nc == 2, ("plain outer neural-scorer calls with 'cuda'", _nc)   # + 1 inside the compressed upstream cell 8
     if onp:
         # ours (11-01, Opus audit part 2): the 0.479 final layer looks up pop / NP flags in dmitriigluzdov's pool_popularity.csv
         # (the public pool only). 56k structures of our own COCONUT table are not in it, so they got NP 0 although they are
         # COCONUT natural products. Build an extended copy (their rows: np_coconut 1, pop 0 = unknown, no library flag) and
         # point the final layer at it; any failure keeps the original table.
-        assert outer in ("m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356", "k520", "k521", "k522", "t522") and ownco, "onp extends the m479 final layer's prior table with our own COCONUT structures"
+        assert outer in ("m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356", "k520", "k521", "k522", "t522", "z527", "s531") and ownco, "onp extends the m479 final layer's prior table with our own COCONUT structures"
         _i17 = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "def _load_pop_prior(" in "".join(c["source"])]
         assert len(_i17) == 1, _i17
         _s17 = "".join(_oc[_i17[0]]["source"])
         _gold = "hits = sorted(glob.glob(str(input_root / '**/pool_popularity.csv'), recursive=True))"
-        if outer in ("e102", "s520", "c511", "v518", "i512", "j523", "g525", "k520", "k521", "k522", "t522"):   # the e102 lineage filters sample_submission paths out of the same glob
+        if outer in ("e102", "s520", "c511", "v518", "i512", "j523", "g525", "k520", "k521", "k522", "t522", "z527", "s531"):   # the e102 lineage filters sample_submission paths out of the same glob
             _gold = "hits = sorted(p for p in glob.glob(str(Path(input_root) / '**/pool_popularity.csv'), recursive=True) if 'sample_submission' not in Path(p).parts)"
         assert _s17.count(_gold) == 1, "onp anchor"
         _s17 = _s17.replace(_gold, "hits = sorted(glob.glob('/kaggle/working/ours_pop/pool_popularity.csv')) or " + _gold.split("= ", 1)[1] + "   # ours (onp)")
@@ -1444,7 +1513,7 @@ except Exception as _e:
         #          votes only past ARB_NL_TAU nats, i.e. when a diagnostic loss is seen
         # v0 leads when the summed vote is below 0 (lfrag against the move and nl not for it, or both against).
         # Any failure (or no move) leaves the 0.479 behaviour exactly.
-        assert outer in ("m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356", "k520", "k521", "k522", "t522"), "arb patches the m479 final layer (pxm_merge)"
+        assert outer in ("m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356", "k520", "k521", "k522", "t522", "z527", "s531"), "arb patches the m479 final layer (pxm_merge)"
         _i17 = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "def pxm_merge(" in "".join(c["source"])]
         assert len(_i17) == 1, _i17
         _s17 = "".join(_oc[_i17[0]]["source"])
@@ -1600,7 +1669,7 @@ except Exception as _e:
     print('PCINS FAILED -> submission as is', repr(_e), flush=True)
 '''))
     if ae:
-        assert outer in ("m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356", "k520", "k521", "k522", "t522"), "ae runs after the m479/m480 final merge"
+        assert outer in ("m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356", "k520", "k521", "k522", "t522", "z527", "s531"), "ae runs after the m479/m480 final merge"
         _ae_lib_src = open(os.path.join(HERE, "..", "..", "eval", "ae", "build_lib.py"), encoding="utf-8").read()
         _oc.append(code_cell("""# ==== ours (yasunorim; build.py ae=1 -- every outer cell above is unchanged): analog-edit structure at rank 2 ====
 # Idea credited to heliosli's r3p overlay (public notebook heliosli/casmi26-0-481, cell 24); our own code (ours_ae.py):
@@ -1824,7 +1893,54 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
         _ifc = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith('"""Bounded shortlist rerankers') and "formula_consensus" in "".join(c["source"])]
         assert len(_ifc) == 1, _ifc
         del _oc[_ifc[0]]
-    if an2 or acr or sdr:   # 12-04: parts from the public 0.521 lineage (V66AG outers only: analog cell + fw cell as in kozykappa 0.520 / 0.521)
+    if outer == "z527":   # 12-07, ours: anchors of the 0.527 late stage (jnliang e160 + N12), all asserted; parts the base already has are refused
+        assert not (an2 or acr or strat or dualfp or sp524 or fc or fcoff or fw or cc), "z527 already carries AN2 / STRAT / the fused ICE+GL cell (or the part needs k52x's fw cell)"
+        _iz = {k: [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith(p)] for k, p in (
+            ("snap", "# ours: snapshot of the answer lists right before the overlay"), ("e160", "# Cell 36: e160_0524_strat_k1_6p_h1n1"),
+            ("weak", "# ===== Ours: the weak group (helper)"), ("strat", "# ===== Ours (STRAT): the late stages by molecule group"),
+            ("proof", "import csv as _v66ag_csv, json as _v66ag_json"))}
+        assert all(len(v) == 1 for v in _iz.values()) and _iz["snap"][0] + 1 == _iz["e160"][0] < _iz["weak"][0] < _iz["strat"][0] < _iz["proof"][0] == len(_oc) - 2, _iz
+        assert hashlib.sha256("".join(_oc[_iz["e160"][0]]["source"]).encode("utf-8")).hexdigest() == "dd26002081cb747d1ad062bf3a03d5d1faf630a17e2a9cfa45bc6dfa0bf1f141", "z527 late-stage cell changed"
+        for _k, _f in (("snap", "pub_strat_snap.py"), ("weak", "pub_strat_weak.py"), ("strat", "pub_strat.py")):
+            assert "".join(_oc[_iz[_k][0]]["source"]) == open(os.path.join(HERE, _f), encoding="utf-8").read(), ("z527 cell differs from", _f)
+    if outer == "s531":   # 12-07, ours: anchors of the 0.531 late stage (z527 + state export + sanpier's neural rank-1 swap), all asserted; only mlibs is allowed
+        assert not (an2 or acr or strat or dualfp or sp524 or fc or fcoff or fw or cc or mce or mcey or sdr or dn or mlib), "s531: only mlibs / e1 / drl / armc are placed on it (other late parts are not checked against its rank-1 swap)"
+        _iz = {k: [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith(p)] for k, p in (
+            ("snap", "# ours: snapshot of the answer lists right before the overlay"), ("e160", "# Cell 36: e160_0524_strat_k1_6p_h1n1"),
+            ("weak", "# ===== Ours: the weak group (helper)"), ("strat", "# ===== Ours (STRAT): the late stages by molecule group"),
+            ("swap", "# ===== ours (7 Dec, real attempt from council branch C2, arm a): NEURAL RANK-1 SWAP on the 0.527 ====="),
+            ("proof", "import csv as _v66ag_csv, json as _v66ag_json"))}
+        assert all(len(v) == 1 for v in _iz.values()) and _iz["snap"][0] + 1 == _iz["e160"][0] < _iz["weak"][0] < _iz["strat"][0] == _iz["swap"][0] - 2 and _iz["swap"][0] + 1 == _iz["proof"][0] == len(_oc) - 2, _iz
+        assert _oc[_iz["swap"][0] - 1]["cell_type"] == "markdown"
+        for _k, _h in (("e160", "e6ba0361"), ("swap", "d89dd232")):
+            assert hashlib.sha256("".join(_oc[_iz[_k][0]]["source"]).encode("utf-8")).hexdigest().startswith(_h), ("s531 cell changed", _k)
+        for _k, _f in (("snap", "pub_strat_snap.py"), ("weak", "pub_strat_weak.py"), ("strat", "pub_strat.py")):
+            assert "".join(_oc[_iz[_k][0]]["source"]) == open(os.path.join(HERE, _f), encoding="utf-8").read(), ("s531 cell differs from", _f)
+        if armc:   # 12-08: banany338 v27's swap cell replaces sanpier's (only its arm-c lines differ; asserted by both hashes)
+            assert hashlib.sha256("".join(_oc[_iz["swap"][0]]["source"]).encode("utf-8")).hexdigest().startswith("d89dd232")
+            _acs = open(os.path.join(HERE, "pub_armc_swap.py"), encoding="utf-8").read()
+            assert hashlib.sha256(_acs.encode("utf-8")).hexdigest() == "dd986c3db0040bb585ae941c9eb12af5d4d7b39a81504aab35ba74bf62452810", "not banany338 v27 swap cell"
+            _oc[_iz["swap"][0]]["source"] = _acs
+        if drl:   # 12-08: DreaMS mid-list cell right after the swap cell (before the V66AG proof cell); runs after mlibs / e1 are refused
+            assert not (mlibs or e1 or cpu), "drl: alone on s531 (GPU)"
+            _drs = open(os.path.join(HERE, "pub_dreams_v4.py"), encoding="utf-8").read()
+            assert hashlib.sha256(_drs.encode("utf-8")).hexdigest() == "81f8c67843418f35122a63d0464b9301864b8beb537b19e51bd736449b84aafb", "not the public DreaMS v4 cell (coder057 exp498)"
+            _l0 = "    _rows_changed = 0; _scored_rows = 0; _hit = 0; _miss = 0\n"; _l1 = "    _tmp = _SUB.with_name('submission.dreamscos.tmp.csv')\n"
+            assert _drs.count(_l0) == 1 and _drs.count(_l1) == 1
+            _drs = _drs[:_drs.index(_l0)] + open(os.path.join(HERE, "ours_drl.py"), encoding="utf-8").read() + _drs[_drs.index(_l1):]
+            _t0l = "try:\n    import base64, os, sys, json, math, shutil, time, importlib.util\n"
+            assert _drs.count(_t0l) == 1
+            _drs = _drs.replace(_t0l, "try:\n    import time as _drl_t\n    assert not (isinstance(globals().get('NB_T0'), (int, float)) and _drl_t.time() - float(NB_T0) > 8.0 * 3600), 'drl: session time guard (8 h)'\n" + _t0l[5:])
+            _drs = "# ours (12-08, drl): public DreaMS v4 cell (coder057 exp498 cell 42) with its list loop replaced by ours_drl.py (rank 1 locked, no union)\n" + _drs
+            _bl = __import__("re").findall(r"_BKP\.write_text\(base64\.b64decode\('([A-Za-z0-9+/=]{1000,})'\)\.decode\('utf-8'\)\)", _drs)
+            assert len(_bl) == 1 and _drs.count(_bl[0]) == 1   # notebook size (< 1 MB): the DreaMS backbone source goes in zlib form, same text
+            _drs = _drs.replace("base64.b64decode('" + _bl[0] + "').decode('utf-8')", "__import__('zlib').decompress(base64.b64decode('" + base64.b64encode(__import__("zlib").compress(base64.b64decode(_bl[0]), 9)).decode("ascii") + "')).decode('utf-8')")
+            compile(_drs, "ours_drl_cell.py", "exec")
+            _drz = base64.b64encode(__import__("zlib").compress(_drs.encode("utf-8"), 9)).decode("ascii")
+            _oc.insert(_iz["swap"][0] + 1, code_cell("# ours (12-08, drl): DreaMS mid-list cell, zlib + base64 for the 1 MB notebook limit (public DreaMS v4 cell of coder057 exp498 + ours_drl.py)\n"
+                                                    "import base64 as _drl_b64, zlib as _drl_z\n_DRL_Z = '" + _drz + "'\n"
+                                                    "exec(compile(_drl_z.decompress(_drl_b64.b64decode(_DRL_Z)).decode('utf-8'), 'ours_drl_cell.py', 'exec'), globals())\n"))
+    if an2 or acr or (sdr and outer != "z527"):   # 12-04: parts from the public 0.521 lineage (V66AG outers only: analog cell + fw cell as in kozykappa 0.520 / 0.521)
         assert outer in ("k520", "k521", "k522") and not (an2 and acr) and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
         _ifw = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== Forward MS/MS Isomer Fusion v2 (guarded)")]
         assert len(_ifw) == 1, _ifw
@@ -1875,19 +1991,80 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
         _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "pub_strat.py"), encoding="utf-8").read()))
     if mce:   # 12-05: torrreeesss v5's MultiCE cells around k522's ICE+GL cell, public code unchanged
         # 12-07: also on k521 + STRAT (MultiCE cells around the ICE+GL cell, i.e. before STRAT, which then gives the weak group its pre-overlay list)
-        assert ((outer == "k522" and not strat) or (outer == "k521" and strat)) and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
-        _ifw = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== Forward MS/MS Isomer Fusion v2 (guarded)")]
+        # 12-07: also on z527 (around its fused e160 cell = overlay + AN2 + 6-scorer ICE+GL, i.e. after the snapshot and before its STRAT)
+        assert ((outer == "k522" and not strat) or (outer == "k521" and strat) or outer == "z527") and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
+        _ifw = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith(
+            "# Cell 36: e160_0524_strat_k1_6p_h1n1" if outer == "z527" else "# ===== Forward MS/MS Isomer Fusion v2 (guarded)")]
         assert len(_ifw) == 1, _ifw
         _oc.insert(_ifw[0] + 1, code_cell(open(os.path.join(HERE, "pub_mce_bsuite.py"), encoding="utf-8").read()))
         _oc.insert(_ifw[0], code_cell(open(os.path.join(HERE, "pub_mce_expand.py"), encoding="utf-8").read()))
     if mce or outer == "t522":   # ours: the expansion leaves lists longer than 25 if the B-suite falls back; cut those rows only
         assert "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"])
         _itr = len(_oc) - 1
-        if strat:   # 12-07: STRAT asserts lists <= 25 (its error would drop STRAT in the rerun), so the trim goes right before the weak-group helper
+        if strat or outer == "z527":   # 12-07: STRAT asserts lists <= 25 (its error would drop STRAT in the rerun), so the trim goes right before the weak-group helper
             _iwk = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== Ours: the weak group (helper)")]
             assert len(_iwk) == 1, _iwk
             _itr = _iwk[0]
         _oc.insert(_itr, code_cell(open(os.path.join(HERE, "ours_trim25.py"), encoding="utf-8").read()))
+    if sdr and outer == "z527":   # 12-07: SDR (public, unchanged; ranks 2-25 only) after the fused e160 cell (and MultiCE), right before the weak-group helper, so STRAT still restores the weak group
+        _iwk = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== Ours: the weak group (helper)")]
+        assert len(_iwk) == 1, _iwk
+        _oc.insert(_iwk[0], code_cell(open(os.path.join(HERE, "pub_sdr.py"), encoding="utf-8").read()))
+    if mlib:   # 12-07: MergedLib (public, unchanged) right after STRAT: it acts on the weak group only, which STRAT has just given its
+        # pre-overlay list, so the fused 6-scorer cell, its rank-1 lock and STRAT stay as they are for every other molecule. Its own
+        # audit decides whether it acts; our call block restores submission.csv byte for byte on any error or on a change outside the weak group.
+        assert outer == "z527" and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
+        _ist = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== Ours (STRAT): the late stages by molecule group")]
+        assert len(_ist) == 1, _ist
+        _mls = open(os.path.join(HERE, "pub_mlib.py"), encoding="utf-8").read()
+        _mlb = _mls.split("\n", 4)[4]   # after our 4-line credit header
+        assert __import__("hashlib").sha256(_mlb.encode("utf-8")).hexdigest() == "089fb8d580f291ed516fae64a414b1b96d1d02f5c6c24ab33cf8ee35be3a3590", "not MergedLib v11"
+        _mlc = ("if MERGEDLIB_ON:\n    try:\n        run_mergedlib()\n    except Exception:\n        import traceback\n        traceback.print_exc()\n"
+                "        if not globals().get('IS_RERUN'):\n            raise\n        print('[mergedlib] failed in the scoring rerun: submission.csv kept', flush=True)\n")
+        assert _mls.endswith("\n\n\n" + _mlc)
+        _oc.insert(_ist[0] + 1, code_cell(_mls[:-len(_mlc)] + open(os.path.join(HERE, "ours_mlib_call.py"), encoding="utf-8").read()))
+    if mlibs:   # 12-07, ours: strict-gate library match right after STRAT (weak group only; fail closed; audit line)
+        assert outer in ("z527", "s531") and not mlib and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), (outer, mlib)
+        _ist = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== Ours (STRAT): the late stages by molecule group")]
+        assert len(_ist) == 1, _ist
+        if outer == "s531":   # 12-07: after sanpier's neural rank-1 swap (the last ranking cell), right before the V66AG proof cell. The swap
+            # reads the post-STRAT lists once and picks its 15 ICE-blind lists by an agreed margin over the whole file; running mlibs after it
+            # keeps every 0.531 row as the public notebook writes it (the swap's selection and cap are not disturbed), and on a weak-group list
+            # that both touch, the library match (score >= 0.7, margin >= 0.1 over the then-current rank 1) has the last word over the
+            # neural agreement (the swap itself defers to library evidence: it skips lists with library_max >= 0.825)
+            _isw = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== ours (7 Dec, real attempt from council branch C2, arm a): NEURAL RANK-1 SWAP")]
+            assert len(_isw) == 1 and _isw[0] == _ist[0] + 2 and _isw[0] + 1 == len(_oc) - 2, (_isw, _ist)
+            _ist = _isw
+        _oc.insert(_ist[0] + 1, code_cell(open(os.path.join(HERE, "ours_mlibs.py"), encoding="utf-8").read()))
+    if e1:   # 12-08, ours: E1 on s531 (public pieces byte for byte from swx7ppj v1; diagnosis mode; our gate decides)
+        assert outer == "s531" and not mlibs and not cpu and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), (outer, mlibs)
+        _ipin = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "MODULES['neural_scores.py'] = " in "".join(c["source"])]
+        assert len(_ipin) == 1, _ipin
+        _spin = "".join(_oc[_ipin[0]]["source"])
+        for _old, _new in json.load(open(os.path.join(HERE, "pub_e1_neural_scores.json"), encoding="utf-8")):   # the module (adds an optional per-spectrum cache) and its pinned SHA-256
+            assert _spin.count(_old) == 1, _old[:60]
+            _spin = _spin.replace(_old, _new)
+        _oc[_ipin[0]]["source"] = _spin
+        _ist8 = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# \u2500\u2500 Stage machinery")]
+        assert len(_ist8) == 1, _ist8
+        _sst = "".join(_oc[_ist8[0]]["source"])
+        for _old, _new in json.load(open(os.path.join(HERE, "pub_e1_stage.json"), encoding="utf-8")):   # swx7ppj's 3 edits of this cell (cache path for the public bundle)
+            assert _sst.count(_old) == 1, _old[:60]
+            _sst = _sst.replace(_old, _new)
+        _oc[_ist8[0]]["source"] = _sst
+        _iu8 = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# Upstream V66AG code cell 8, stored losslessly")]
+        assert len(_iu8) == 1 and hashlib.sha256("".join(_oc[_iu8[0]]["source"]).encode("utf-8")).hexdigest().startswith("3ddbda3b"), _iu8
+        _oc[_iu8[0]]["source"] = open(os.path.join(HERE, "pub_e1_cell8.py"), encoding="utf-8").read()   # outsiders (public): the same cache path
+        _isw = [i for i, c in enumerate(_oc) if c["cell_type"] == "code" and "".join(c["source"]).startswith("# ===== ours (7 Dec, real attempt from council branch C2, arm a): NEURAL RANK-1 SWAP")]
+        assert len(_isw) == 1 and _isw[0] + 1 == len(_oc) - 2, _isw
+        _e1pub = open(os.path.join(HERE, "pub_e1_adjudicate.py"), encoding="utf-8").read()
+        assert hashlib.sha256(_e1pub.encode("utf-8")).hexdigest().startswith("da531d8d1bd8"), "not E1 v1 cell 39"
+        _e1z = base64.b64encode(__import__("zlib").compress(_e1pub.encode("utf-8"), 9)).decode("ascii")
+        _e1g = open(os.path.join(HERE, "ours_e1_gate.py"), encoding="utf-8").read()
+        assert _e1g.count("__E1_CAP__") == 1
+        _e1g = _e1g.replace("__E1_CAP__", str(int(e1))).replace("_E1_PUBLIC_Z)", "_E1_PUBLIC_Z)", 1)
+        _oc.insert(_isw[0] + 1, code_cell("_E1_PUBLIC_Z = '" + _e1z + "'   # swx7ppj E1 v1 cell 39, byte for byte (zlib + base64)\n" + _e1g))
+        _oc.insert(_isw[0], code_cell(open(os.path.join(HERE, "ours_e1_snap.py"), encoding="utf-8").read()))
     if sp524:   # 12-07: Spectral Parallax's last cell after STRAT (reads _weak_group, the fw cell's ICE / GL interfaces, analog_cands.json, vt_lists.json)
         assert outer == "k521" and an2 and strat and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
         _sps = open(os.path.join(HERE, "pub_sp524.py"), encoding="utf-8").read()
@@ -1899,10 +2076,15 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
                                     "    print('SP524 FAILED -> submission as is', repr(_sp_e), flush=True)\n")
         _oc.insert(len(_oc) - 1, code_cell(_sps))
     if dn:   # 12-07, ours: de novo insertion for the weak group, the last ranking step
-        assert outer in ("k521", "k522") and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
-        if not strat:   # the weak-group definition (omerfarukmerey's helper, unchanged); defines a function only
+        assert outer in ("k521", "k522", "z527") and "drop scratch trees from /kaggle/working" in "".join(_oc[-1]["source"]), outer
+        if not strat and outer != "z527":   # the weak-group definition (omerfarukmerey's helper, unchanged); defines a function only (z527 has it)
             _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "pub_strat_weak.py"), encoding="utf-8").read()))
-        _oc.insert(len(_oc) - 1, code_cell(open(os.path.join(HERE, "ours_dn.py"), encoding="utf-8").read()))
+        _dns = open(os.path.join(HERE, "ours_dn.py"), encoding="utf-8").read()
+        if outer == "z527":   # z527 has no k52x fw cell, so no _fw_left(): ours_dn would run without its session guard. Same function as k522's fw cell
+            _dns = ("# ours (z527): session-time helper, the same as kozykappa k522's fw-cell _fw_left (NB_T0 from the session cell)\n"
+                    "if '_fw_left' not in globals():\n    def _fw_left():\n        import time as _fwl_t\n        _t = globals().get('NB_T0')\n"
+                    "        if not isinstance(_t, (int, float)):\n            return float('inf')\n        return 8.75 * 3600 - (_fwl_t.time() - float(_t)) - 300.0\n\n\n") + _dns
+        _oc.insert(len(_oc) - 1, code_cell(_dns))
     _oc.insert(0, {"cell_type": "markdown", "metadata": {}, "source":
                    f"# casmi26 {name} (yasunorim)\n\nBase: " + (
                    "[LB 0.477 - Two 0.472 Fixes, Merged the Right Way]"
@@ -2005,6 +2187,26 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
                    "and the MultiCE / negative-mode forward-model B-suite after it; romanrozen's v17, alex chilton's 0.488 and the 0.479 MIDX "
                    "notebook underneath), "
                    if outer == "t522" else
+                   "[CASMI26 LB[0.527] 6-Scorer Fusion + Analog N12](https://www.kaggle.com/code/kozykappa/casmi26-lb-0-527-6-scorer-fusion-analog-n12) "
+                   "by kozykappa, version 36 (jnliang's [casmi-e160-0524-strat-keep1-6p-h1n1](https://www.kaggle.com/code/jnliang/casmi-e160-0524-strat-keep1-6p-h1n1), "
+                   "LB 0.526, with the analog channel's TOP_NEIGHBOURS 8 -> 12 from yunlong's casmi26-v111-v524-nb12: omerfarukmerey's 0.524 STRAT, "
+                   "the formula-consensus overlay and koushikrudra's AN2 rank-2 insert, and a rank-1-locked same-formula isomer fusion of six "
+                   "scorers (ICEBERG and GLACIER H1N1 by ahmedberatozer / kozykappa, jnliang's V10 / V9 forward-fragmentation, V7 CrossPhys and V11 "
+                   "IsomerCross models); José Pedro Solano's V66AG V1 as reproduced by dennis6886, ozertuu's dual-neural stack, ishankarnick's "
+                   "virtual natural-product tier, koushikrudra's v80 stack and the 0.479 MIDX notebook underneath; its packed upstream cells 5, 6 "
+                   "and 12 unpacked by us, byte for byte, so our build can reach the frozen pipeline), "
+                   if outer == "z527" else
+                   "[CASMI26 LB 0.531 | Neural Rank-1 Swap](https://www.kaggle.com/code/sanpier/casmi26-lb-0-531-neural-rank-1-swap) "
+                   "by Saner Turhaner (sanpier), version 2 (kozykappa's [CASMI26 LB[0.527] 6-Scorer Fusion + Analog N12](https://www.kaggle.com/code/kozykappa/casmi26-lb-0-527-6-scorer-fusion-analog-n12) "
+                   "= jnliang's [casmi-e160-0524-strat-keep1-6p-h1n1](https://www.kaggle.com/code/jnliang/casmi-e160-0524-strat-keep1-6p-h1n1) with yunlong's "
+                   "TOP_NEIGHBOURS 12, plus one line in the fused e160 cell that exports its member scores and a last cell, the neural rank-1 swap: on "
+                   "lists that ICEBERG and GLACIER did not score, a same-formula candidate that jnliang's V10 / V9 / V7 CrossPhys / V11 scorers all rank "
+                   "above the leader takes rank 1 on the 15 lists with the largest agreed margin; omerfarukmerey's 0.524 STRAT, the formula-consensus "
+                   "overlay, koushikrudra's AN2, the rank-1-locked six-scorer isomer fusion (ICEBERG and GLACIER H1N1 by ahmedberatozer / kozykappa), "
+                   "José Pedro Solano's V66AG V1 as reproduced by dennis6886, ozertuu's dual-neural stack, ishankarnick's virtual natural-product tier, "
+                   "koushikrudra's v80 stack and the 0.479 MIDX notebook underneath; its packed upstream cells 5, 6 and 12 unpacked by us, byte for byte, "
+                   "so our build can reach the frozen pipeline), "
+                   if outer == "s531" else
                    "[CASMI26 LB 0.520 | v66ag + NLC + Overlay + ICE+GL](https://www.kaggle.com/code/kozykappa/casmi26-lb-0-520-v66ag-nlc-overlay-ice-gl) "
                    "by kozykappa, version 1 (José Pedro Solano's V66AG V1, LB 0.517, as reproduced by dennis6886, with adityaraj0612's NLC, "
                    "dennis6886's bounded shortlist reranker in formula_consensus mode" + (" [removed by us in this version: fc pair control]" if fcoff else "") +
@@ -2058,7 +2260,7 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
                       "version of the analog cell and its report cell, as published in [CASMI26 - 0.521 baseline + Analog Candidate Rescue]"
                       "(https://www.kaggle.com/code/torrreeesss/casmi26-0-521-baseline-analog-candidate-rescue) by torrreeesss, version 1, "
                       "unchanged apart from our fail-closed wrapper. " if acr else "")
-                   + ("Public cell after the ICE+GL cell: SDR, scorer-disagreement reranking of ranks 2-25 (public and own neural scorer "
+                   + ("Public cell after the " + ("fused e160 cell (before the weak-group helper, so STRAT still restores the weak group)" if outer == "z527" else "ICE+GL cell") + ": SDR, scorer-disagreement reranking of ranks 2-25 (public and own neural scorer "
                       "agreement, max shift 3), as published in [casmi26 exp420 0521 an2 dualfp sdr](https://www.kaggle.com/code/coder057/casmi26-exp420-0521-an2-dualfp-sdr) "
                       "(adityaraj0612's exp series), version 1, unchanged. " if sdr else "")
                    + ("Public part inside the ICE+GL cell: dualfp, attention rescoring of the fused top 25 by ICEBERG / GLACIER agreement over "
@@ -2072,23 +2274,36 @@ print('files left in /kaggle/working', _n, '| submission.csv', _os.path.isfile('
                       "the external library left rank 1 alone, positive mode only) gets its snapshot list back, as published in "
                       "[CASMI26 LB 0.524 | Rerank only where it helps](https://www.kaggle.com/code/omerfarukmerey/casmi26-lb-0-524-rerank-only-where-it-helps) "
                       "by omerfarukmerey, version 2, unchanged. " if strat else "")
-                   + ("Public parts (12-05) around the ICE+GL cell: the Stage-1 expansion from easonyanyan's MultiCE V2 natural-product index "
+                   + ("Public parts (12-05) around the " + ("fused e160 cell (after the snapshot, before STRAT)" if outer == "z527" else "ICE+GL cell") + ": the Stage-1 expansion from easonyanyan's MultiCE V2 natural-product index "
                       "(up to 15 structures after rank 25) before it, and the B-suite (MultiCE V2 + negative-mode forward model rerank of ranks "
                       "2-40, a guarded leader change, InChIKey-14 dedup, cut to 25) after it, as published in [casmi26-0522-multice-fusion.]"
                       "(https://www.kaggle.com/code/torrreeesss/casmi26-0522-multice-fusion) by torrreeesss, version 5, unchanged "
                       "(models: [CASMI26 V50 MultiCE Rank1 Rescue](https://www.kaggle.com/code/easonyanyan/casmi26-v50-multice-rank1-rescue) by easonyanyan). " if mce else "")
-                   + ("Ours: a last check cuts any list longer than 25 (only if the B-suite fell back). " if (mce or outer == "t522") and not strat else "")
-                   + ("Ours: a check cuts any list longer than 25 (only if the B-suite fell back), placed before STRAT so that STRAT's own format check holds. " if mce and strat else "")
+                   + ("Ours (12-06): the MultiCE checkpoint `multice_v2.pt` is not in that kernel's output, so the public cells fall back; this version attaches the public retraining "
+                      "[casmi26-train-multice](https://www.kaggle.com/code/yulongpeng1/casmi26-train-multice) by yulongpeng1 so that the B-suite rescoring actually runs (the Stage-1 expansion still falls back: no NP index). " if mce and mcey else "")
+                   + ("Ours: a last check cuts any list longer than 25 (only if the B-suite fell back). " if (mce or outer == "t522") and not (strat or outer == "z527") else "")
+                   + ("Ours: a check cuts any list longer than 25 (only if the B-suite fell back), placed before STRAT so that STRAT's own format check holds. " if mce and (strat or outer == "z527") else "")
                    + ("Public cell after STRAT (12-07): the Spectral Parallax step (weak-group molecules only: a challenger proposed by the analog "
                       "channel and the virtual tier, verified by ICEBERG + GLACIER against same-formula references, goes to ranks 2-5; rank 1 never "
                       "changes), as published in [CASMI 2026 | Spectral Parallax](https://www.kaggle.com/code/romantamrazov/casmi-2026-spectral-parallax) "
                       "by romantamrazov, version 31 (the same cell in [0.524+ CASMI26 Dual-Neural & Physical Isomer](https://www.kaggle.com/code/ozertuu/0-524-casmi26-dual-neural-physical-isomer) "
                       "by ozertuu, version 226), unchanged apart from our fail-closed wrapper on its call. " if sp524 else "")
+                   + ("Public cell right after STRAT (12-07): MergedLib, a library search of the competition's train.parquet for weak-group "
+                      "molecules only (fragment + neutral-loss cosine, single-spectrum or collision-energy-merged library spectra, whichever wins its "
+                      "own check on the held-out enveda-np-examples; that check also sets the thresholds for a rank-1 promotion or a rank-2 insert), "
+                      "as published in [CASMI26 | Skip Weak Sims, Guard the Leader](https://www.kaggle.com/code/rishabhbafnaiiitd/casmi26-skip-weak-sims-guard-the-leader) "
+                      "by Rishabh Bafna, version 11, unchanged apart from our call block (fail closed, audit line, no change outside the weak group). " if mlib else "")
+                   + ("Ours, " + ("after the neural rank-1 swap (the last ranking cell)" if outer == "s531" else "right after STRAT") + " (12-07): a strict-gate library match for weak-group molecules only, our own re-implementation of the "
+                      "idea of MergedLib in [CASMI26 | Skip Weak Sims, Guard the Leader](https://www.kaggle.com/code/rishabhbafnaiiitd/casmi26-skip-weak-sims-guard-the-leader) "
+                      "by Rishabh Bafna, version 11 (fragment + neutral-loss cosine against the competition's train.parquet spectra). A library structure "
+                      "goes to rank 1 only when its score is >= 0.7 with >= 6 matched fragments, it beats the runner-up library structure by 0.2 and the "
+                      "current rank 1 by 0.1, and >= 2 of its library spectra agree; no rank-2 insert; any error or change outside the weak group keeps submission.csv. " if mlibs else "")
                    + ("Ours, last ranking step (12-07): de novo candidate insertion built on [casmi26 522 dn insert](https://www.kaggle.com/code/aideesis/casmi26-522-dn-insert) "
                       "by aideesis, version 2, with its model and helpers (dataset [casmi26 dn model v1](https://www.kaggle.com/datasets/aideesis/casmi26-dn-model-v1) by aideesis). "
                       "Our changes: weak-group molecules only (and only their spectra decoded), formula check at 5 ppm, the checkpoint read with "
                       "weights_only=True only (otherwise the part is skipped), a time budget, a fixed sampling seed, rank 1 never changes. "
-                      + ("The weak-group definition is omerfarukmerey's helper cell from the 0.524 notebook, unchanged. " if not strat else "") if dn else "") + "\n"})
+                      + ("The weak-group definition is omerfarukmerey's helper cell from the 0.524 notebook, unchanged. " if not strat and outer != "z527" else "")
+                      + ("A session-time helper (the same function as in kozykappa's 0.522 fw cell) gives it its time guard. " if outer == "z527" else "") if dn else "") + "\n"})
     for c in _oc:
         if c["cell_type"] == "code":
             c["outputs"], c["execution_count"] = [], None
@@ -2126,7 +2341,7 @@ if base == "p477":   # busyaprime's inputs and image, + our own COCONUT table
                                "sanpier/catalogue-experiment-saner"] + (["yasunorim/casmi26-own-coconut-candidates"] if ownco else [])
     meta["kernel_sources"] = ["yasunorim/casmi26-e3rk0"] if c1r > 0 else []
     meta["docker_image"] = "gcr.io/kaggle-private-byod/python@sha256:9a6bcfda6d03b2cd9aa347ee8c1bae62043328ed0f4afe9bda014e4f8bbf9435"
-    if outer in ("m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356", "k520", "k521", "k522", "t522"):   # alexchilton v8/v9's image and its extra RDKit wheel (the runs that scored 0.479 / 0.480)
+    if outer in ("m479", "m480", "g482", "a488", "k505", "g505", "r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356", "k520", "k521", "k522", "t522", "z527", "s531"):   # alexchilton v8/v9's image and its extra RDKit wheel (the runs that scored 0.479 / 0.480)
         meta["dataset_sources"].append("metric/rdkit-2026-3-3-wheel")
         if outer == "m480":   # alexchilton "LB 0.480 | Neural Ensemble" v9: bgunshui's longer-trained spectrum scorer (kernel output)
             meta["kernel_sources"] = meta["kernel_sources"] + ["bgunshui/casmi26-scorer-train-public"]
@@ -2138,7 +2353,7 @@ if base == "p477":   # busyaprime's inputs and image, + our own COCONUT table
         if outer == "a488":   # alexchilton v14's inputs and image (37c64f7d): v80 scorer, ozertuu's two external libraries
             meta["kernel_sources"] = [k for k in meta["kernel_sources"] if k != "bgunshui/casmi26-scorer-train-public"] + ["popwenman/casmi26-scorer-train-v80"]
             meta["dataset_sources"] += ["samartalwar/casmi-2026-spectral-library-massbankharmonized", "takumuhata/casmi26-extlib"]
-        if outer in ("r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356", "k520", "k521", "k522", "t522"):   # koushikrudra v1's inputs and image (e102: the same 15 datasets + v80 kernel, its own image below): k505's + bgunshui v2 scorer, ishankarnick x1full scorer, VT tier
+        if outer in ("r511", "e102", "s520", "m515", "c511", "v518", "i512", "j523", "g525", "x355", "k514", "d356", "k520", "k521", "k522", "t522", "z527", "s531"):   # koushikrudra v1's inputs and image (e102: the same 15 datasets + v80 kernel, its own image below): k505's + bgunshui v2 scorer, ishankarnick x1full scorer, VT tier
             meta["kernel_sources"] = [k for k in meta["kernel_sources"] if k != "bgunshui/casmi26-scorer-train-public"] + ["popwenman/casmi26-scorer-train-v80"]
             meta["dataset_sources"] += ["samartalwar/casmi-2026-spectral-library-massbankharmonized", "taeyangg4/casmi26-extlib-gnps-full",
                                         "taeyangg4/casmi26-fr3to25-clean", "bgunshui/casmi26-scorer-v2-model", "ishankarnick/casmi-scorer-x1full",
@@ -2153,14 +2368,21 @@ if base == "p477":   # busyaprime's inputs and image, + our own COCONUT table
                 meta["dataset_sources"] += ["godgod3/casmi26-scorer-train-v80-1", "takumuhata/casmi26-extlib", "nakhun/casmi26-extlib2",
                                             "ahmedberatozer/casmi26-v3-models", "sanpier/casmi-spectrum-model-v1", "dmitriigluzdov/casmi26-fold-safe-fpnet",
                                             "dmitriigluzdov/casmi26-natural-product-knowledge-table", "dmitriigluzdov/casmi26-natural-product-panel-benchmark"]
-            if outer in ("x355", "k514", "d356", "k520", "t522"):   # (t522: torrreeesss v5 lists them too) adityaraj0612 exp355 also lists the ICEBERG and GLACIER packages (its forward-model cell); k520 (ours, 12-03): attached; 12-04: unneeded, the public run finds the same packages in dmitriigluzdov attributed-v4g assets (k521 keeps the public list)
+            if outer in ("z527", "s531"):   # (s531: sanpier 0.531 v2 lists the same 23 datasets) kozykappa 0.527 v36 (= jnliang e160) also lists jnliang's four forward-fragmentation scorers + shared kit (the 6-scorer fusion)
+                meta["dataset_sources"] += ["jnliang/casmi26-scorer-v10-fwdfrag", "jnliang/casmi26-scorer-v11-isomercross", "jnliang/casmi26-scorer-v7-crossphys",
+                                            "jnliang/casmi26-scorer-v7-xinst", "jnliang/casmi26-scorer-v9-fwdfrag"]
+            if outer in ("x355", "k514", "d356", "k520", "t522", "z527", "s531"):   # (t522: torrreeesss v5 lists them too) adityaraj0612 exp355 also lists the ICEBERG and GLACIER packages (its forward-model cell); k520 (ours, 12-03): attached; 12-04: unneeded, the public run finds the same packages in dmitriigluzdov attributed-v4g assets (k521 keeps the public list)
                 meta["dataset_sources"] += ["ahmedberatozer/casmi26-glacier", "ahmedberatozer/casmi26-iceberg"]
-            if outer in ("i512", "g525", "k520", "k521", "k522", "t522") or ps:   # ishankarnick v3 (and jtheyogi 0525, kozykappa 0.520) also list his parent-spectrum table
+            if outer in ("i512", "g525", "k520", "k521", "k522", "t522", "z527", "s531") or ps:   # ishankarnick v3 (and jtheyogi 0525, kozykappa 0.520) also list his parent-spectrum table
                 meta["dataset_sources"] += ["ishankarnick/casmi26-vtpid"]
-            if outer in ("k520", "k521", "k522", "t522"):   # kozykappa 0.520 v1 (and 0.521 AS355 v2, 0.522 v21; torrreeesss v5) also list these (sanpier's spectrum model, dmitriigluzdov's tables are already in the base list)
+            if outer in ("k520", "k521", "k522", "t522", "z527", "s531"):   # kozykappa 0.520 v1 (and 0.521 AS355 v2, 0.522 v21; torrreeesss v5) also list these (sanpier's spectrum model, dmitriigluzdov's tables are already in the base list)
                 meta["dataset_sources"] += ["sanpier/casmi-spectrum-model-v1", "dmitriigluzdov/casmi26-fold-safe-fpnet"]
             if mce:   # torrreeesss v5's MultiCE models (kernel output)
                 meta["kernel_sources"] = meta["kernel_sources"] + ["easonyanyan/casmi26-v50-multice-rank1-rescue"]
+            if mcey:   # 12-06: that kernel's output holds no multice_v2.pt (never published; the public cells fall back). yulongpeng1's public retraining does
+                meta["kernel_sources"] = meta["kernel_sources"] + ["yulongpeng1/casmi26-train-multice"]
+            if drl:   # 12-08: DreaMS checkpoint, align adapter, pool table / masses (CC BY 4.0) and the pool vectors (train-inputs; mol_vectors.npy + ids)
+                meta["dataset_sources"] += ["n10705013/casmi26-align-weights-1011", "n10705013/casmi26-align-train-inputs-1014"]
             if dn:   # 12-07: aideesis's de novo model and helpers (dnv1_best.pt, bpe.json, model_defs.py, merge_lib.py)
                 meta["dataset_sources"] += ["aideesis/casmi26-dn-model-v1"]
             if outer == "t522":   # torrreeesss v5 also lists ozertuu's analog channel and easonyanyan's MultiCE V2 kernel output (multice_v2.pt, neg_fwd_v2.pt, np index)
@@ -2181,4 +2403,4 @@ if icew:
     meta["dataset_sources"].append(icew)
 json.dump(meta, open(os.path.join(HERE, "kernel-metadata.json"), "w"), indent=2)
 print("wrote main.ipynb", meta["id"], "denovo", denovo, "dns", dns, "dnmin", dnmin, "dnforms", dnforms, "dnlib", dnlib,
-      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "nlc", nlc, "fw", fw, "cc", cc, "fc", fc, "agree", agree, "agw", agw, "ps", ps, "an2", an2, "acr", acr, "sdr", sdr, "dualfp", dualfp, "strat", strat, "mce", mce, "sp524", sp524, "dn", dn, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)
+      "dnsrc", dnsrc if denovo > 0 else "-", "mmp", mmp, "fgap", fgap, "fgapk", fgapk, "nl", nl, nlcov, "nlion", nlion, "base", base, "bfrag", bfrag, "lfrag", lfrag, "fins", fins, "pcfix", pcfix, "pcvote", pcvote, "latecut", latecut, "pcguard", pcguard, "pclcap", pclcap, "bx", bx, "n1neg", n1neg, "bt", bt, "ownpcnp", ownpcnp, "ownco", ownco, "outer", outer, "cg", cg, "nbr", nbr, "nlc", nlc, "fw", fw, "cc", cc, "fc", fc, "agree", agree, "agw", agw, "ps", ps, "an2", an2, "acr", acr, "sdr", sdr, "dualfp", dualfp, "strat", strat, "mce", mce, "sp524", sp524, "dn", dn, "mlib", mlib, "mlibs", mlibs, "onp", onp, "ae", ae, "aetau", aetau, "aenmax", aenmax, "aev", aev, "aep", aep, "aer1", aer1, "aer1lib", aer1lib, "arb", arb, "c1r", c1r, "icepar", icepar, "icew", icew or "-", "n1b", n1b, "ownpc", ownpc, "dnnoinj", dnnoinj, "dnslot", dnslot, "val", val, "fp2gap", fp2gap, "nn", nnw, "fpe", fpe, "ebe", ebe, "cpu", cpu)

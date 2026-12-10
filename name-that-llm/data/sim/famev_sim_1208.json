@@ -1,0 +1,208 @@
+{
+ "weak": {
+  "T1.0": {
+   "stand_in_bacc": 0.3878,
+   "half0": {
+    "chosen": [
+     2.0,
+     1.01
+    ],
+    "chosen_gain": 0.0459,
+    "confirm_gain": 0.0393,
+    "ci": [
+     0.0222,
+     0.0559
+    ],
+    "rows_changed": 627
+   },
+   "half1": {
+    "chosen": [
+     1.0,
+     1.01
+    ],
+    "chosen_gain": 0.0438,
+    "confirm_gain": 0.0341,
+    "ci": [
+     0.0193,
+     0.0496
+    ],
+    "rows_changed": 446
+   },
+   "fixed_0.5_0.65_full": {
+    "gain": 0.0263,
+    "rows_changed": 265,
+    "fixed": 112,
+    "broken": 41
+   }
+  },
+  "T2.0": {
+   "stand_in_bacc": 0.3878,
+   "half0": {
+    "chosen": [
+     2.0,
+     1.01
+    ],
+    "chosen_gain": 0.0341,
+    "confirm_gain": 0.0438,
+    "ci": [
+     0.0289,
+     0.0585
+    ],
+    "rows_changed": 446
+   },
+   "half1": {
+    "chosen": [
+     2.0,
+     1.01
+    ],
+    "chosen_gain": 0.0438,
+    "confirm_gain": 0.0341,
+    "ci": [
+     0.0193,
+     0.0496
+    ],
+    "rows_changed": 446
+   },
+   "fixed_0.5_0.65_full": {
+    "gain": 0.013,
+    "rows_changed": 153,
+    "fixed": 60,
+    "broken": 25
+   }
+  }
+ },
+ "strong": {
+  "0.55": {
+   "kappa": 1.8,
+   "base": 0.5683,
+   "lam0.25_gap0.4": {
+    "gain": 0.0096,
+    "ci": [
+     0.0028,
+     0.0163
+    ],
+    "changed": 102,
+    "fixed": 51,
+    "broken": 25
+   },
+   "lam0.5_gap0.65": {
+    "gain": 0.0141,
+    "ci": [
+     0.0063,
+     0.0226
+    ],
+    "changed": 177,
+    "fixed": 81,
+    "broken": 43
+   },
+   "lam1.0_gap0.65": {
+    "gain": 0.0148,
+    "ci": [
+     0.0048,
+     0.0262
+    ],
+    "changed": 290,
+    "fixed": 121,
+    "broken": 81
+   },
+   "lam2.0_gap1.01": {
+    "gain": -0.0004,
+    "ci": [
+     -0.0126,
+     0.0135
+    ],
+    "changed": 510,
+    "fixed": 170,
+    "broken": 171
+   }
+  },
+  "0.65": {
+   "kappa": 2.4,
+   "base": 0.6613,
+   "lam0.25_gap0.4": {
+    "gain": 0.0019,
+    "ci": [
+     -0.0028,
+     0.0067
+    ],
+    "changed": 73,
+    "fixed": 30,
+    "broken": 25
+   },
+   "lam0.5_gap0.65": {
+    "gain": 0.0067,
+    "ci": [
+     -0.0015,
+     0.0148
+    ],
+    "changed": 157,
+    "fixed": 69,
+    "broken": 51
+   },
+   "lam1.0_gap0.65": {
+    "gain": 0.0022,
+    "ci": [
+     -0.0078,
+     0.0118
+    ],
+    "changed": 249,
+    "fixed": 95,
+    "broken": 89
+   },
+   "lam2.0_gap1.01": {
+    "gain": -0.0207,
+    "ci": [
+     -0.0326,
+     -0.0082
+    ],
+    "changed": 445,
+    "fixed": 133,
+    "broken": 189
+   }
+  },
+  "0.73": {
+   "kappa": 2.9,
+   "base": 0.7335,
+   "lam0.25_gap0.4": {
+    "gain": 0.0007,
+    "ci": [
+     -0.005,
+     0.0067
+    ],
+    "changed": 70,
+    "fixed": 30,
+    "broken": 28
+   },
+   "lam0.5_gap0.65": {
+    "gain": -0.0037,
+    "ci": [
+     -0.0111,
+     0.003
+    ],
+    "changed": 127,
+    "fixed": 45,
+    "broken": 55
+   },
+   "lam1.0_gap0.65": {
+    "gain": -0.0104,
+    "ci": [
+     -0.0193,
+     0.0006
+    ],
+    "changed": 209,
+    "fixed": 66,
+    "broken": 94
+   },
+   "lam2.0_gap1.01": {
+    "gain": -0.0404,
+    "ci": [
+     -0.0519,
+     -0.028
+    ],
+    "changed": 395,
+    "fixed": 97,
+    "broken": 206
+   }
+  }
+ }
+}

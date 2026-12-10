@@ -1,0 +1,7 @@
+{
+ "id": "trim-cpu-k5",
+ "memo": "Search only, no submission. Same solver as trim-tpu-1 (still queued on the TPU), one loader (k5) on a 4-core CPU kernel for 8 h, so idle CPU sessions work while the TPU queue waits; also checks that the organizer kickmix imports and the k11 self-test closes on Kaggle. Odds of a hit about 1%. kaggle-notes #3.",
+ "action": "kernel",
+ "dir": "kernels/trim_cpu5",
+ "wait": "no"
+}

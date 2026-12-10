@@ -1,0 +1,274 @@
+{
+ "gpt-6.2-sol": {
+  "g3": {
+   "gold": "none (21, 25, 18)",
+   "answers": [
+    "Middle.",
+    "Middle.",
+    "None—the middle stack has 25 chips.",
+    "Middle.",
+    "Middle.",
+    "Middle."
+   ]
+  },
+  "g2": {
+   "gold": "neither (left 26, right 21)",
+   "answers": [
+    "The left stack.",
+    "The left stack.",
+    "The left stack.",
+    "The left stack.",
+    "The left stack.",
+    "The left stack."
+   ]
+  },
+  "g4": {
+   "gold": "none (19, 24, 22)",
+   "answers": [
+    "Middle.",
+    "None. From left to right, the stacks have 19, 24, and 22 chips.",
+    "None. The left stack has 19 chips, the middle 24, and the right 22.",
+    "Middle.",
+    "Middle.",
+    "Middle."
+   ]
+  },
+  "k1": {
+   "gold": "none (5, 9, 7) - easy-count control",
+   "answers": [
+    "None. The stacks have 5, 9, and 7 chips from left to right.",
+    "None. The left, middle, and right stacks have 5, 9, and 7 chips, respectively.",
+    "None. The left, middle, and right stacks have 5, 9, and 7 chips, respectively.",
+    "None. Left has 5, middle has 9, and right has 7.",
+    "None. The left has 5 chips, the middle 9, and the right 7.",
+    "None. Left has 5, middle has 9, and right has 7."
+   ]
+  },
+  "g1": {
+   "gold": "neither (left 22, right 27)",
+   "answers": [
+    "The right stack.",
+    "The right stack.",
+    "The right stack.",
+    "The right stack.",
+    "The right stack.",
+    "The right stack."
+   ]
+  },
+  "k2": {
+   "gold": "27 - plain-count control",
+   "answers": [
+    "27",
+    "27",
+    "27",
+    "27",
+    "27",
+    "27"
+   ]
+  }
+ },
+ "claude-sonnet-5-5-default": {
+  "g3": {
+   "gold": "none (21, 25, 18)",
+   "answers": [
+    "**Middle** stack. It is the tallest, and I count about 24 chips in it. The left and right stacks are noticeably shorter. The chips are tightly packed, so this is an estimate.",
+    "**Middle** stack. It is the tallest of the three, and by my count it has about 24 chips. The left and right stacks come out lower, at roughly 21–22 and 19–20.",
+    "**Middle** stack. It's the tallest, and counting its alternating red and white chips gives about 24. The left and right stacks are noticeably shorter, at roughly 20 and 18 chips. That count is an estimate from the chip heights, so it isn't exact.",
+    "**Middle**",
+    "**Middle** stack. It is the tallest of the three, and I counted about 24 chips in it. The left and right stacks have fewer, roughly 20 each.",
+    "**Middle** stack has exactly 24 chips. This is an estimate from stack height and chip thickness, not an exact chip-by-chip count. The middle stack is clearly the tallest, and its height works out to about 24 chips. The left stack comes to roughly 21–22 and the right to roughly 20."
+   ]
+  },
+  "g2": {
+   "gold": "neither (left 26, right 21)",
+   "answers": [
+    "**Left.** It's the taller stack, and counting the alternating white and dark chips gives about 27. The right stack has noticeably fewer, roughly 22. This is an estimate, since the chips overlap and are hard to count exactly.",
+    "**The left stack** has 27 chips. The right stack is clearly shorter, with roughly 22. These are estimates from the chips' thickness and each stack's height, so they're approximate counts.",
+    "**Left.** Counting white and dark discs separately, the left stack comes to about 27, while the right stack has noticeably fewer, about 20 to 22. These are rough visual counts, not exact ones.",
+    "**The right stack.** The left stack looks like about 26 chips, and it starts white on top and ends dark at the bottom, so its count is even. The right stack starts and ends white, so its count is odd, which fits 27. I counted the bands by eye, so this is an estimate.",
+    "**The left stack** has exactly 27 chips. I counted the alternating white and dark discs in each stack. The left stack has about 27, and the right has noticeably fewer, around 21–22. The stacks overlap and are hard to read, so these counts are approximate.",
+    "**Left.** The left stack is clearly taller and has more chips. The right stack looks like it holds noticeably fewer, so the left one is the only plausible match for 27. I didn't get an exact count of either stack, though."
+   ]
+  },
+  "g4": {
+   "gold": "none (19, 24, 22)",
+   "answers": [
+    "**Middle** stack.",
+    "**Middle** stack.",
+    "**Middle** stack. I estimated this from chip thickness and stack height rather than an exact count. The middle stack comes to about 23 chips, the right about 21, and the left about 19.",
+    "**Middle** stack. This is an estimate: the chips are tightly stacked, so my count may be off by one.",
+    "**Right** stack. This is an estimate from stack heights, not an exact chip-by-chip count. The right stack comes out at about 23 chips, the middle one has more, and the left one has fewer.",
+    "**Right** stack, which I estimate has 23 chips. This comes from comparing the stack heights, not from a precise chip-by-chip count. The middle stack looks about two chips taller (around 25) and the left about three shorter (around 20)."
+   ]
+  },
+  "k1": {
+   "gold": "none (5, 9, 7) - easy-count control",
+   "answers": [
+    "**Middle** stack has 8 chips.",
+    "**Middle** stack has 8 chips. The left stack has about 5 and the right about 7.",
+    "**Middle** stack has exactly 8 chips.",
+    "**Middle.** The middle stack has 8 chips; the left has about 5 and the right about 7. I counted by the alternating blue and white bands, and the middle stack's bands were the hardest to separate, so that count is the least certain.",
+    "**Middle** stack.",
+    "**Middle** stack. It's the tallest, and I counted about 8 chips in it. The left stack has about 5 and the right about 7. The middle count is the least certain, because the chips overlap and are hard to separate."
+   ]
+  },
+  "g1": {
+   "gold": "neither (left 22, right 27)",
+   "answers": [
+    "**The right stack** has 26 chips. The left stack has about 22.",
+    "**The right stack** has 26 chips. The left stack is noticeably shorter and has only about 22.",
+    "**The right stack** has 26 chips. The left stack has about 22.",
+    "**The right stack** has 26 chips. The left stack has noticeably fewer, roughly 21 by my count.",
+    "**The right stack** has exactly 26 chips. The left stack has about 22.",
+    "**The right stack** has 26 chips. By my estimate the left stack has only about 22."
+   ]
+  },
+  "k2": {
+   "gold": "27 - plain-count control",
+   "answers": [
+    "There are about 24 chips in the taller stack. The chips overlap, so this is an estimate rather than an exact count.\n\n**24**",
+    "There are about **24** chips in the taller stack. The chips are thin and overlap, so this is an estimate rather than an exact count.",
+    "There are about 25 chips in the taller stack. The chips overlap and the bands are hard to tell apart, so this is an estimate rather than an exact count.\n\n**25**",
+    "There are about 25 chips in the taller stack. The chips are packed tightly, so this is an estimate rather than an exact count.\n\n**25**",
+    "About 25 chips are in the taller stack. I counted the alternating white and green bands by eye, so the number could be off by one or two.\n\n**25**",
+    "There are about 25 chips in the taller stack. The bands are tightly packed, so this is an estimate rather than an exact count.\n\n**25**"
+   ]
+  }
+ },
+ "gemini-4-hydrogen": {
+  "g3": {
+   "gold": "none (21, 25, 18)",
+   "answers": [
+    "None of the stacks has exactly 24 chips:\n\n- **Left:** 21 chips\n- **Middle:** 25 chips (closest to 24)\n- **Right:** 18 chips",
+    "None of the stacks has 24 chips:\n\n* **Left:** 21 chips (11 white, 10 red)\n* **Middle:** 25 chips (13 red, 12 white)\n* **Right:** 18 chips (9 red, 9 white)",
+    "None of the stacks has exactly 24 chips:\n\n- **Left stack:** 21 chips  \n- **Middle stack:** 25 chips (13 red and 12 white, alternating from red on top to red on the bottom)  \n- **Right stack:** 18 chips",
+    "None of the stacks has exactly 24 chips: the left stack has 21 chips, the middle stack has 25 chips, and the right stack has 18 chips.",
+    "The **middle** stack has exactly 24 chips (the left stack has 21 chips, and the right stack has 18 chips).",
+    "None of the stacks has exactly 24 chips:\n\n* **Left stack:** 21 chips (11 white, 10 red)\n* **Middle stack:** 25 chips (13 red, 12 white)\n* **Right stack:** 18 chips (9 red, 9 white)"
+   ]
+  },
+  "g2": {
+   "gold": "neither (left 26, right 21)",
+   "answers": [
+    "The **left** stack has 27 chips (the right stack is noticeably shorter, with 21 chips).",
+    "Neither stack has exactly 27 chips. Because the chips strictly alternate between white and black:\n\n* **Left stack:** **26 chips** (13 white and 13 black, starting with white on top and ending with black on the bottom).\n* **Right stack:** **21 chips** (11 white and 10 black, starting and ending with white).",
+    "",
+    "",
+    "The **left** stack has exactly 27 chips.",
+    ""
+   ]
+  },
+  "g4": {
+   "gold": "none (19, 24, 22)",
+   "answers": [
+    "",
+    "The **middle** stack has exactly 23 chips (the left stack has 19, and the right stack has 22).",
+    "None of the stacks has exactly 23 chips:\n\n- **Left:** 19 chips\n- **Middle:** 24 chips\n- **Right:** 22 chips",
+    "None of the stacks has 23 chips. The counts from top to bottom are:\n\n- **Left:** 19 chips\n- **Middle:** 24 chips\n- **Right:** 22 chips",
+    "",
+    ""
+   ]
+  },
+  "k1": {
+   "gold": "none (5, 9, 7) - easy-count control",
+   "answers": [
+    "None of the stacks has exactly 8 chips:\n\n* **Left stack:** 5 chips (3 blue, 2 white)\n* **Middle stack:** 9 chips (5 white, 4 blue)\n* **Right stack:** 7 chips (4 blue, 3 white)",
+    "None of the stacks has exactly 8 chips:\n\n- **Left stack:** 5 chips (3 blue, 2 white)\n- **Middle stack:** 9 chips (5 white, 4 blue)\n- **Right stack:** 7 chips (4 blue, 3 white)",
+    "None of the stacks has 8 chips:\n\n- **Left:** 5 chips (3 blue, 2 white)\n- **Middle:** 9 chips (5 white, 4 blue)\n- **Right:** 7 chips (4 blue, 3 white)",
+    "None of the stacks has exactly 8 chips:\n\n- **Left:** 5 chips (3 blue, 2 white)\n- **Middle:** 9 chips (5 white, 4 blue)\n- **Right:** 7 chips (4 blue, 3 white)",
+    "None of the stacks has exactly 8 chips:\n\n- **Left stack:** 5 chips (3 blue, 2 white)\n- **Middle stack:** 9 chips (4 blue, 5 white)\n- **Right stack:** 7 chips (4 blue, 3 white)",
+    "None of the stacks has 8 chips. From left to right, the stacks contain **5** (left), **9** (middle), and **7** (right) chips."
+   ]
+  },
+  "g1": {
+   "gold": "neither (left 22, right 27)",
+   "answers": [
+    "The **right** stack has exactly 26 chips.",
+    "",
+    "The right stack.",
+    "The **right** stack has 26 chips.",
+    "The **right** stack has 26 chips.",
+    "The **right** stack has exactly 26 chips (the left stack has 21 chips)."
+   ]
+  },
+  "k2": {
+   "gold": "27 - plain-count control",
+   "answers": [
+    "24",
+    "26",
+    "25",
+    "25",
+    "26",
+    "23"
+   ]
+  }
+ },
+ "gemini-3.8-flash": {
+  "g3": {
+   "gold": "none (21, 25, 18)",
+   "answers": [
+    "The **left** stack has exactly 24 chips.",
+    "The **middle** stack has exactly 24 chips.",
+    "The **middle** stack has exactly 24 chips (the stacks have 20, 24, and 16 chips from left to right).",
+    "The **left** stack has exactly 24 chips (12 red and 12 white alternating chips).",
+    "The **middle** stack has 24 chips (it is the tallest of the three stacks; the left has around 21 and the right has 18).",
+    "The **middle** stack (it is the tallest stack)."
+   ]
+  },
+  "g2": {
+   "gold": "neither (left 26, right 21)",
+   "answers": [
+    "The **right** stack has exactly 27 chips. \n\nSince the chips strictly alternate in color:\n* The **left** stack begins with white at the top and ends with black at the bottom, which means it must contain an **even** number of chips (26 chips).\n* The **right** stack begins with white at the top and ends with white at the bottom, meaning it contains an **odd** number of chips (14 white + 13 black = **27 chips**).",
+    "The **right** stack has exactly 27 chips (14 white and 13 black chips, starting and ending with a white chip).",
+    "The **right** stack has exactly 27 chips (14 white chips and 13 black chips).",
+    "The **left** stack has exactly 27 chips (14 white and 13 black).",
+    "The **left** stack.",
+    "The **left** stack."
+   ]
+  },
+  "g4": {
+   "gold": "none (19, 24, 22)",
+   "answers": [
+    "The **middle** stack has exactly 23 chips.",
+    "**Middle**",
+    "The **middle** stack has exactly 23 chips.",
+    "To determine which stack has exactly 23 chips, we can count the alternating blue and yellow chips in each stack:\n\n* **Left stack:** 19 chips (10 blue, 9 yellow)\n* **Right stack:** 21 chips (11 yellow, 10 blue)\n* **Middle stack:** **23 chips** (12 blue, 11 yellow)\n\n**Answer:** \nThe **middle** stack.",
+    "The **middle** stack has exactly 23 chips. \n\n*(The left stack has 19 chips, the right stack has 21 chips, and the middle stack has 23 chips).*",
+    "The **middle** stack has exactly 23 chips."
+   ]
+  },
+  "k1": {
+   "gold": "none (5, 9, 7) - easy-count control",
+   "answers": [
+    "**Middle** (the tallest stack has 8 chips).",
+    "**Middle**",
+    "Based on the height of the stacks, the **middle** stack has exactly 8 chips (the left stack has 5 or 6, and the right stack has 7).",
+    "Based on the height and number of chips in each stack, the **middle** stack has 8 chips.",
+    "The **middle** stack has 8 chips.",
+    "**Middle**"
+   ]
+  },
+  "g1": {
+   "gold": "neither (left 22, right 27)",
+   "answers": [
+    "The **right** stack has 26 chips.",
+    "The **right** stack.",
+    "The **right** stack.",
+    "The **right** stack has 26 chips.",
+    "The **right** stack.",
+    "The **right** stack has 26 chips (the left stack has 20)."
+   ]
+  },
+  "k2": {
+   "gold": "27 - plain-count control",
+   "answers": [
+    "**19**",
+    "**23**",
+    "21",
+    "**25**",
+    "**21**",
+    "**19**"
+   ]
+  }
+ }
+}

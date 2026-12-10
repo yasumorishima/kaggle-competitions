@@ -1,0 +1,9 @@
+request: e3k522mceydnc-1-run
+run: 47681646672  status: success  action: kernel  dir: enveda-casmi26/kernels/e3  submit: no
+kernel: yasunorim/casmi26-e3k522mceydnc-1  version: 1
+memo: Commit run only, CPU kernel (GPU pushes are refused: batch GPU session count). k522 + live MultiCE B-suite (yulongpeng1's retrained checkpoint, credited) + de novo insert, on the CPU. Hypothesis: the MultiCE rescoring is a signal the V66AG lineage lacks; this is the only way to test it while the GPU is blocked. Effect estimate: CPU costs about -1.2 molecules (ICEBERG covers fewer molecules); MultiCE -1..+2; DN is expected to hit its time budget (DN_SKIPPED).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-e3k522mceydnc-1
+
+output files:

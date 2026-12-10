@@ -1,5 +1,7 @@
 # Run the Hoop, Win the Snap: a Combine drill that carries into NFL get-off
 
+*Superseded (2026-12-09): the text to submit is `writeup.md`; figure numbers and file names below are from October–November and no longer match. Kept only as a record of where the numbers came from.*
+
 *Working draft (outline + numbers). Limit: 2,000 words, fewer than 10 figures. Each section names the judging criterion it serves.*
 
 ## 1. The question (Football 30%)

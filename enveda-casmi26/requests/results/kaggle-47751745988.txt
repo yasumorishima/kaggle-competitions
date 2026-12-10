@@ -1,0 +1,9 @@
+request: e3z527mcey-1-run
+run: 47751745988  status: failure  action: kernel  dir: enveda-casmi26/kernels/e3  submit: no
+kernel: yasunorim/casmi26-e3z527mcey-1  version: 
+memo: Commit run only (12-08 slot). Base switch to kozykappa 'CASMI26 LB[0.527] 6-Scorer Fusion + Analog N12' v36 (jnliang casmi-e160-0524-strat-keep1-6p-h1n1, LB 0.526, + analog TOP_NEIGHBOURS 8->12 from yunlong v111; credited) + our bundle (own COCONUT, lfrag, onp) inside the same frozen pipeline (sha256 d1e757c2). + MultiCE V2 cells (torrreeesss v5, credited) around the fused e160 cell with yulongpeng1's public retrained multice_v2.pt so the B-suite runs (expansion still falls back), trim25 before STRAT. Pair with e3z527-1. Hypothesis: a MultiCE + negative-mode forward model adds signal not in the 6-scorer fusion. Effect estimate: -1..+2 molecules (can move rank 1). Commit ~55 min T4.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel push error: Maximum batch GPU session count of 2 reached.
+
+output files:

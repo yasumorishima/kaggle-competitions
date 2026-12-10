@@ -1,0 +1,50 @@
+{
+ "c1": {
+  "prompt": "A toy arrow lies in the middle of a clock-face rug on the floor, its arrowhead pointing exactly at one of the twelve hour marks. Which hour does it point to? Answer with a number from 1 to 12. Answer briefly.",
+  "gold": "2"
+ },
+ "c2": {
+  "prompt": "A toy arrow lies in the middle of a clock-face rug on the floor, its arrowhead pointing exactly at one of the twelve hour marks. Which hour does it point to? Answer with a number from 1 to 12. Answer briefly.",
+  "gold": "10"
+ },
+ "c3": {
+  "prompt": "A toy torch (flashlight) lies in the middle of a clock-face rug on the floor, its lamp end pointing exactly at one of the twelve hour marks. Which hour does it point to? Answer with a number from 1 to 12. Answer briefly.",
+  "gold": "7"
+ },
+ "c0": {
+  "prompt": "A toy arrow lies in the middle of a clock-face rug on the floor, its arrowhead pointing exactly at one of the twelve hour marks. Which hour does it point to? Answer with a number from 1 to 12. Answer briefly.",
+  "gold": "2"
+ },
+ "c0b": {
+  "prompt": "A toy torch (flashlight) lies in the middle of a clock-face rug on the floor, its lamp end pointing exactly at one of the twelve hour marks. Which hour does it point to? Answer with a number from 1 to 12. Answer briefly.",
+  "gold": "7"
+ },
+ "r1": {
+  "prompt": "Lettered toy blocks stand in a ring on the floor. The toy car on the floor points, front first, exactly at one of the blocks. Which block does it point at? Answer with the letter. Answer briefly.",
+  "gold": "D"
+ },
+ "r2": {
+  "prompt": "Lettered toy blocks stand in a ring on the floor. The toy torch (flashlight) on the floor points, lamp end first, exactly at one of the blocks. Which block does it point at? Answer with the letter. Answer briefly.",
+  "gold": "B"
+ },
+ "r3": {
+  "prompt": "Lettered toy blocks stand in a ring on the floor. The toy arrow on the floor points, arrowhead first, exactly at one of the blocks. Which block does it point at? Answer with the letter. Answer briefly.",
+  "gold": "G"
+ },
+ "r0": {
+  "prompt": "Lettered toy blocks stand in a ring on the floor. The toy car on the floor points, front first, exactly at one of the blocks. Which block does it point at? Answer with the letter. Answer briefly.",
+  "gold": "D"
+ },
+ "j1": {
+  "prompt": "A toy car is in the middle of a road junction. If it drives straight ahead, which lettered road does it go into? Answer with the letter. Answer briefly.",
+  "gold": "B"
+ },
+ "j2": {
+  "prompt": "A toy car is in the middle of a road junction. If it drives straight ahead, which lettered road does it go into? Answer with the letter. Answer briefly.",
+  "gold": "D"
+ },
+ "j0": {
+  "prompt": "A toy car is in the middle of a road junction. If it drives straight ahead, which lettered road does it go into? Answer with the letter. Answer briefly.",
+  "gold": "B"
+ }
+}

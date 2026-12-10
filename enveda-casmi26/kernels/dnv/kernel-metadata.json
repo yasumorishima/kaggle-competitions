@@ -1,0 +1,25 @@
+{
+  "id": "yasunorim/casmi26-dnv-tpu",
+  "title": "casmi26 dnv tpu",
+  "code_file": "main.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_tpu": "true",
+  "machine_shape": "TpuV5E8",
+  "enable_internet": "false",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "dataset_sources": [
+    "aideesis/casmi26-dn-model-v1",
+    "aryanawasthiteykik/casmi26-e180-not-in-train",
+    "metric/rdkit-2026-3-3-wheel"
+  ],
+  "competition_sources": [
+    "enveda-CASMI26-molecule-id-mass-spectra"
+  ],
+  "kernel_sources": [
+    "yasunorim/casmi26-e3v-tpu400"
+  ],
+  "model_sources": []
+}
