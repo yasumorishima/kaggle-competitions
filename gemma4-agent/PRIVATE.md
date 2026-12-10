@@ -97,3 +97,4 @@
 - `gemma4-agent/submission`
 - `gemma4-agent/submission/configs`
 - `gemma4-agent/submission/prompts`
+- `gemma4-agent/bases/v6`〜`v12`（12-10 追加：コンペ配布の sample_submission が元のため）
