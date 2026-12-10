@@ -11,6 +11,7 @@ Kaggle Notebooks Expert. 14 Bronze Notebook Medals + active competition particip
 - 点検の記録（コンペ 1 つに 1 本）：[issues（点検の記録）](https://github.com/yasumorishima/kaggle-notes/issues?q=is%3Aissue+label%3A%E7%82%B9%E6%A4%9C%E3%81%AE%E8%A8%98%E9%8C%B2)
 - 改善案（1 案に 1 本）：[開いている改善案](https://github.com/yasumorishima/kaggle-notes/issues?q=is%3Aissue+is%3Aopen+label%3A%E6%94%B9%E5%96%84%E6%A1%88)
 - 全部：🔒 [yasumorishima/kaggle-notes](https://github.com/yasumorishima/kaggle-notes/issues)
+- 生データ解析の手法・決まり事（Kaggle・SIGNATE・DrivenData の各コンペと地震解析で共通）：🔒 [raw-data-analysis.md](https://github.com/yasumorishima/kaggle-notes/blob/main/raw-data-analysis.md)
 
 ---
 
