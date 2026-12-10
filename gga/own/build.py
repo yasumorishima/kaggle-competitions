@@ -1,0 +1,91 @@
+"""Build the Kaggle script kernels of the own agent (ours).
+
+    python -I gga/own/build.py sub   -> gga/kernels/own1/main.py     (the LB submission: own agent + own serve)
+    python -I gga/own/build.py eval  -> gga/kernels/owneval/main.py  (GPU practice-ground comparison, no submission)
+
+Each main.py = gga/kernels/sub/header.py (finds the competition harness, installs missing gRPC pieces) + our files
+embedded as string literals and written to /kaggle/working at run time + a short driver. The organizer's server
+loads /kaggle/working/agent.py, which is our agent file itself.
+"""
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+GGA = HERE.parent
+
+
+def embed(name: str, path: Path) -> str:
+    return f"{name} = {path.read_text()!r}\n"
+
+
+SUB_DRIVER = '''
+# ---- ours: the own two-layer agent and its LLM server (gga/own/ in our repo) ----
+Path('/kaggle/working/agent.py').write_text(OWN_AGENT)          # the competition server loads Agent from here
+Path('/kaggle/working/own_serve.py').write_text(OWN_SERVE)
+sys.path.insert(0, '/kaggle/working')
+import own_serve
+own_serve.start()        # background: install + launch; the agent plays with its fast layer until /health answers
+print('own agent', len(OWN_AGENT), 'bytes; LLM', os.environ.get('GGA_OWN_LLM'), flush=True)
+from kaggle_evaluation.gga.gga_inference_server import GGAInferenceServer
+GGAInferenceServer().run()
+'''
+
+EVAL_DRIVER = '''
+# ---- ours: practice-ground comparison on the GPU (no submission) ----
+import json, shutil, subprocess, time
+W = Path('/kaggle/working/own'); W.mkdir(parents=True, exist_ok=True)
+for name, text in (('agent.py', OWN_AGENT), ('own_serve.py', OWN_SERVE), ('runpg.py', OWN_RUNPG),
+                   ('report.py', OWN_REPORT), ('install.py', PR_INSTALL), ('textreader.py', PR_TEXTREADER),
+                   ('games.json', PR_GAMES)):
+    (W / name).write_text(text)
+MINUTES = float(os.environ.get('OWN_EVAL_MINUTES', '10'))
+sys.path.insert(0, str(W))
+import own_serve
+th = own_serve.start()
+kit = Path(_root)                                  # the competition dataset (gga/, kaggle_evaluation/, kit/, assets/)
+src = next(p.parent for p in sorted(Path('/kaggle/input').rglob('PRACTICE_GAMES.txt')))   # our private dataset
+pg = Path('/tmp/pg')
+subprocess.run([sys.executable, str(W / 'install.py'), str(kit), str(src), str(pg), '--config', str(W / 'games.json')], check=True)
+subprocess.run(f'pip install -q --no-index --find-links {kit}/kit/wheels playwright', shell=True, check=True)
+subprocess.run(f'cp -r {kit}/kit/browsers /tmp/browsers && chmod -R +x /tmp/browsers', shell=True, check=True)
+subprocess.run(f'dpkg -i {kit}/kit/debs/*.deb > /dev/null 2>&1 || true', shell=True)
+th.join(timeout=40 * 60)                           # wait for the server (install + weights) up to 40 min
+print('serve state', own_serve.STATE, flush=True)
+env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH='/tmp/browsers', GGA_SEED_SALT='owneval')
+sides = [('own_llm', os.environ['GGA_OWN_LLM']), ('own_off', 'off')]
+for name, llm in sides:
+    t = time.time()
+    e = dict(env, GGA_OWN_LLM=llm)
+    with open(f'/kaggle/working/{name}.log', 'w') as f:
+        subprocess.run([sys.executable, str(W / 'runpg.py'), str(pg), '--games', 'private', '--agent',
+                        str(W / 'agent.py'), '--minutes', str(MINUTES), '--out', f'/kaggle/working/runs/{name}'],
+                       env=e, stdout=f, stderr=subprocess.STDOUT)
+    print(name, 'done in', round(time.time() - t), 's', flush=True)
+r = subprocess.run([sys.executable, str(W / 'report.py'), '/kaggle/working/runs/own_llm', '/kaggle/working/runs/own_off'],
+                   capture_output=True, text=True)
+print(r.stdout[-6000:], r.stderr[-2000:], flush=True)
+Path('/kaggle/working/report.txt').write_text(r.stdout)
+'''
+
+
+def main():
+    which = sys.argv[1] if len(sys.argv) > 1 else "sub"
+    header = (GGA / "kernels/sub/header.py").read_text()
+    parts = [header, "\n", embed("OWN_AGENT", HERE / "agent.py"), embed("OWN_SERVE", HERE / "serve.py")]
+    if which == "sub":
+        out = GGA / "kernels/own1/main.py"
+        parts.append(SUB_DRIVER)
+    elif which == "eval":
+        out = GGA / "kernels/owneval/main.py"
+        parts += [embed("OWN_RUNPG", HERE / "runpg.py"), embed("OWN_REPORT", HERE / "report.py"),
+                  embed("PR_INSTALL", GGA / "practice/install.py"), embed("PR_TEXTREADER", GGA / "practice/textreader.py"),
+                  embed("PR_GAMES", GGA / "practice/games.json"), EVAL_DRIVER]
+    else:
+        raise SystemExit("usage: build.py sub|eval")
+    text = "".join(parts)
+    compile(text, str(out), "exec")
+    out.write_text(text)
+    print(f"wrote {out} ({len(text)} bytes)")
+
+
+main()

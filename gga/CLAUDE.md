@@ -46,6 +46,24 @@
 - 不：3 日に 1 回の LB を、同じ 2 版の交互の提出で埋める案。同じ版を出し直すことになり、現状維持の禁止に触れる。対の差は練習場で取る。
 - 採：LB 1 本の上下で部品の採否を書かない。
 
+### 🛠 自前の agent（12-10 user 決定〜・`gga/own/`・計画は scratchpad の notes/own_plan_1210.md の GGA 節）
+- 12-10：公開ノートブックに自前のセルを足しただけの版（v5〜v16）は「ほぼ丸パクリ」なので、今後は出しません（v16gpu は止めた）。出すのは agent の判断のコードが 100% 自前のものだけ。部品として使うのは LLM の重み（Intel の Qwen3.8-Flash-Next w4a16）と serving のライブラリ（pennyroyal の SGLang の wheelhouse）だけで、公開のプロンプト・coach・actor・見本の solver・cache-builder の tar は使いません。
+- 中身（`gga/own/agent.py`・1 ファイル）：
+  - **速い層**：自前の規則の agent（`gga/agent.py` v2〜v4）の反射。説明文の読み、開始の入力、止まった画面の脱出（ボタン帯の検出と掃引）、入力の種類ごとの bandit。毎回数 ms で返し、LLM を待ちません。
+  - **遅い層**：裏の thread 1 本。2 秒ごと（新しいゲーム・止まりのときはすぐ）に、最新の画面と自前の状態（説明文・前の計画・その後の画面の動き・止まりの回数・よく効いた入力）を自前のプロンプトで LLM に送り、決まった 5 行（PHASE・MOVE・ACT・CLICK・GOAL）を Plan に読みます。速い層は Plan の鍵・クリック先・画面の段階に寄せて手を選びます（bandit の事前の重み）。遅い・壊れた返事は捨て、前の Plan か Plan なしで続けます。
+  - **hold の長さ**：harness が返す返答の遅れ（wall_latency_s）の p90 から、次の手が効くまでの格子の数を出し、移動の hold をその分だけ長くします（`hold = 基本 + 1000×格子×ceil(p90/0.2)`、200〜2000 ms）。走っている program は「次の返事が効くまで」の残りより長ければ skip で続けます。
+  - LLM の起動（`gga/own/serve.py`・自前）：wheelhouse から uv で venv を作り、`sglang serve` を控えめな設定（同時 2・文脈 8k・投機的 decode なし）で裏で立てます。立つまで（立たなくても）、agent は速い層だけで遊びます。
+  - 試験：`gga/own/test_own.py`（単体 18 件・主催の `validate` で全手を確認）、`gga/own/report.py`（練習場の集計と合格の判定）、`gga/own/runpg.py`（主催の runner を `python -I` で回す）、`gga/own/build.py`（kernel の main.py を組む）。
+- 段取りと合格基準：
+  | 日付 | 節目 | 合格基準 |
+  |---|---|---|
+  | 12-10〜13 | CPU：ダミーの LLM（遅れ 1.0 秒・1 割は壊れた返事）で練習場 13 本×1 分 | 13/13 status ok・harness の notice 0・ゲームごとの p90 の返答の遅れ ≤ 0.25 秒・速い層だけの平均が v4 の −0.02 以上 |
+  | 12-13 | 私用 dataset `gga-practice-games`（下書き `requests/drafts/own-games.json`） | dataset ができること |
+  | 12-14〜16 | GPU（`kernels/owneval`・下書き `owneval-1.json`）：同じ練習場 13 本×10 分で own_llm と own_off の対。serve の導入と起動の秒数も測る | own_llm − own_off ≥ +0.10・LLM の返答の中央 ≤ 2 秒・parse 率 ≥ 90%・例外 0 |
+  | 12-17 | 最初の LB（`kernels/own1`・下書き `own1.json`・GPU の script kernel） | LB 0.10 以上（v2cpu 0.046 から +0.054 超）で「遅い層が LB でも効いた」と書く |
+  | 12-18〜 | 自前の部品を練習場の対で選ぶ（判定は 0.04 以上の差） | 雑音を超える差だけ採る |
+- 見立て（正直に）：見本 4 本の solver を入れないので、公開 LB では 0.429 系より 0.2 前後低く見えます。非公開に効くのは見本以外の 12 本で、そこで公開の agent の水準（およそ 0.18）に届けば銅の付近です。届く確率は 15〜25% と置きます。最初の GPU の対で遅い層が速い層を +0.10 上回らなければ、プロンプトと Plan の使い方を練習場で直してから LB に出します。
+
 ### 段取り
 1. **11-24**：v1 を出す。
    - 中身：モデルを使わない自前の agent（`gga/agent.py`）です。説明文を読んで始め方と操作の種類を決め、画面が止まったら開け直し、画面をよく変える操作を多めに選びます。

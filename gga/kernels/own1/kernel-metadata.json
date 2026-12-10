@@ -1,0 +1,17 @@
+{
+  "id": "yasunorim/gga-own1",
+  "title": "gga-own1",
+  "code_file": "main.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "machine_shape": "NvidiaRtxPro6000",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:9a6bcfda6d03b2cd9aa347ee8c1bae62043328ed0f4afe9bda014e4f8bbf9435",
+  "enable_internet": false,
+  "dataset_sources": ["dfranzen/pennyroyal-v253", "yasunorim/gga-wheels"],
+  "competition_sources": ["generalist-gaming-agent"],
+  "kernel_sources": [],
+  "model_sources": ["dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/Transformers/default/1"]
+}

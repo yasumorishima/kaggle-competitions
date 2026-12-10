@@ -1,0 +1,689 @@
+"""Own two-layer agent for the Generalist Gaming Agent competition (yasunorim, started 2026-12-10).
+
+Every line of decision code here is ours. Parts used as components only: the competition harness (gga.protocol,
+loaded when present), Pillow, and, on the GPU, a served vision LLM reached over an OpenAI-compatible HTTP API
+(the model weights and the serving library are components; no public prompt, coach, actor or solver is used).
+
+Layers
+- Fast layer (every grid point, a few ms of CPU): the reflexes of our rule agent (gga/agent.py v2-v4): reads the
+  brief for its input families, opens with the start inputs, treats a still screen as a menu / game over and
+  replays the start inputs and a sweep of likely button spots, keeps a bandit on how much each input family changes
+  the screen. New here: it takes a plan from the slow layer (which keys move, which key acts, where to click, what
+  phase the screen is in) and biases its families and targets toward it, without ever waiting for it.
+- Slow layer (a background thread): sends the latest frame and a short state (brief, previous plan, what the fast
+  layer saw since) to the LLM with our own prompt, parses a fixed 5-line answer into a Plan. A late or broken answer
+  costs nothing: the fast layer keeps playing with the last good plan (or none).
+- Hold policy: measures the reply latency the harness reports (last_action.wall_latency_s) and sets how long a
+  movement hold lasts and when the next reply should replace it, so a hold never runs out before the next reply can
+  take effect (the measured cost of reply latency in this game is large: the authors of the public agents report
+  0.83 at 0 s and 0.26 at 0.4 s for a perfect script).
+
+Backends (environment variable GGA_OWN_LLM): "off" (fast layer only), "dummy" or "dummy:<seconds>" (a fake
+planner with that latency, for CPU tests of the threading and parsing), or "http://host:port" (an OpenAI-compatible
+server; GGA_OWN_MODEL names the served model). Default: off.
+"""
+from __future__ import annotations
+
+import base64
+import io
+import json
+import math
+import os
+import random
+import re
+import threading
+import time
+import urllib.request
+from collections import deque
+
+try:
+    from gga.protocol import Action
+except Exception:  # unit tests without the harness
+    class Action:  # type: ignore
+        def __init__(self, tool, params=None, meta=None):
+            self.tool, self.params, self.meta = tool, params or {}, meta or {}
+
+try:
+    from PIL import Image
+except Exception:  # pragma: no cover
+    Image = None
+
+# ---- constants (fast layer: the v4 values, which scored on the LB) -------------------------------------------
+GRID_S = 0.2           # a decision point every 4 frames at 20 fps
+STUCK_S = 2.5          # a screen this long unchanged is a menu / game over / dead end
+DIFF_STILL = 1.2       # mean |grey difference| (0-255) on a 48x32 thumb below which two frames are the same
+ACTIVE_RESET_S = 10.0  # a screen busy this long is a new phase: menu spots clicked before may be clicked again
+RESTARTS = ("reload", "relaunch")
+# ---- slow layer ----------------------------------------------------------------------------------------------
+PLAN_EVERY_S = 2.0     # wall seconds between plan requests while the game runs (at most one in flight)
+PLAN_TTL_S = 12.0      # game seconds a plan stays in force without a newer one
+PLAN_BONUS = 25.0      # bandit prior for the plan's families (the bandit's arm values are mean diffs, 0-60)
+IMG_SIDE = 768         # long side of the frame sent to the LLM
+# ---- hold policy ---------------------------------------------------------------------------------------------
+HOLD_MIN_MS, HOLD_MAX_MS = 200, 2000
+LAT_WINDOW = 40
+
+MOVE_KEYS = ("ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "a", "s", "d")
+SAFE_KEYS = set(MOVE_KEYS) | {"Space", "Enter", "Shift", "Escape", "Tab", "Control", "z", "x", "c", "e", "f", "q",
+                              "r", "j", "k", "l", "p", "m", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"}
+_KEY_WORDS = {"up": "ArrowUp", "down": "ArrowDown", "left": "ArrowLeft", "right": "ArrowRight", "space": "Space",
+              "spacebar": "Space", "enter": "Enter", "return": "Enter", "shift": "Shift", "esc": "Escape",
+              "escape": "Escape", "tab": "Tab", "ctrl": "Control", "control": "Control",
+              "arrowup": "ArrowUp", "arrowdown": "ArrowDown", "arrowleft": "ArrowLeft", "arrowright": "ArrowRight"}
+
+
+def canon_key(tok: str):
+    """A key name from the LLM or the brief, or None when it is not one we send."""
+    t = tok.strip().strip("'\"`.,;:()[]").lower()
+    if not t:
+        return None
+    if t in _KEY_WORDS:
+        return _KEY_WORDS[t]
+    if len(t) == 1 and t in SAFE_KEYS:
+        return t
+    if len(t) == 4 and t.startswith("key") and t[3] in SAFE_KEYS:
+        return t[3]
+    return None
+
+
+# ---- screen features (ours, from gga/agent.py) ----------------------------------------------------------------
+def thumb(jpeg: bytes):
+    if Image is None or not jpeg:
+        return None
+    try:
+        return list(Image.open(io.BytesIO(jpeg)).convert("L").resize((48, 32)).getdata())
+    except Exception:
+        return None
+
+
+def diff(a, b) -> float:
+    if a is None or b is None:
+        return 0.0
+    return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+
+
+def menu_spots(jpeg: bytes, w: int, h: int):
+    """Likely buttons on a still screen: row bands with strong horizontal detail (text, button frames), top to
+    bottom, as (x, y) pixels."""
+    if Image is None or not jpeg:
+        return []
+    try:
+        px = Image.open(io.BytesIO(jpeg)).convert("L").resize((160, 100)).load()
+    except Exception:
+        return []
+    rows = [sum(abs(px[x + 1, y] - px[x, y]) for x in range(159)) for y in range(100)]
+    thr = max(rows) * 0.25 if max(rows) > 0 else 1
+    bands, start = [], None
+    for y, e in enumerate(rows + [0]):
+        if e > thr and start is None:
+            start = y
+        elif e <= thr and start is not None:
+            if y - start >= 2:
+                bands.append((start, y))
+            start = None
+    spots = []
+    for a, b in bands:
+        cols = [sum(abs(px[x + 1, y] - px[x, y]) for y in range(a, b)) for x in range(159)]
+        tot = sum(cols)
+        if tot > 0:
+            cx = sum(i * c for i, c in enumerate(cols)) / tot
+            spots.append((int((cx + 0.5) * w / 160), int(((a + b) / 2) * h / 100)))
+    return spots[:8]
+
+
+class Brief:
+    """What the game's brief says about inputs (ours, from gga/agent.py, plus the keys it names)."""
+
+    def __init__(self, info: dict):
+        t = ((info.get("controls") or "") + " \n " + (info.get("description") or "")).lower()
+        self.text = t
+        self.arrows = "arrow" in t
+        self.wasd = "wasd" in t or re.search(r"\bw\s*,?\s*a\s*,?\s*s\s*,?\s*d\b", t) is not None
+        self.step_keys = any(s in t for s in ("per press", "turn-based", "one grid step", "each press", "one step"))
+        self.mouse_aim = "aim" in t or "hold the left mouse" in t or "fire" in t
+        self.clicks = bool(re.search(r"\bclick|\bdig|\bselect|\btap", t))
+        self.right_click = "right-click" in t or "right click" in t
+        self.space = "space" in t
+        self.enter = "enter" in t
+        self.any_key = "any key" in t
+        self.restart_key = None
+        m = re.search(r"press\s+'?\"?([a-z0-9])'?\"?\s+to\s+(?:play|restart|try|start)", t)
+        if m:
+            self.restart_key = m.group(1)
+        self.build_keys = sorted(set(re.findall(r"\b([qwer])\b(?=[^.]*build)", t))) if "build" in t else []
+        self.play_button = "play" in t and "click" in t
+        self.jump = "jump" in t
+        named = re.findall(r"(?:press|hold|key|keys|use)\s+'?\"?([a-z0-9]|space|enter|shift|ctrl|esc)\b", t)
+        self.named_keys = [k for k in (canon_key(n) for n in named) if k and k not in MOVE_KEYS]
+
+    def openers(self):
+        o = []
+        if self.play_button:
+            o.append(("click_center",))
+        if self.space or self.any_key:
+            o.append(("key", "Space"))
+        if self.enter:
+            o.append(("key", "Enter"))
+        if self.restart_key:
+            o.append(("key", self.restart_key))
+        return o or [("key", "Space"), ("key", "Enter"), ("click_center",)]
+
+    def move_keys(self):
+        if self.wasd and not self.arrows:
+            return ["w", "a", "s", "d"]
+        return ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
+
+
+# ---- hold policy (ours) ---------------------------------------------------------------------------------------
+class HoldPolicy:
+    """Hold lengths from the measured reply latency.
+
+    A reply takes effect at the first grid point after it arrives, so with a reply latency L the next change of
+    inputs lands ceil(L / GRID_S) grid points after the observation (at least 1). A movement hold shorter than that
+    leaves the character idle; one much longer cannot be steered. So:
+        gap      = GRID_S * max(1, ceil(p90(L) / GRID_S))          the time to the next possible change
+        hold_ms  = clip(base_ms + 1000 * gap, HOLD_MIN_MS, HOLD_MAX_MS)
+        refresh  = gap + GRID_S / 2   reply (replace) when the running program has less than this left, else skip
+    p90 rather than the mean, because an idle character costs more than a slightly long hold."""
+
+    def __init__(self):
+        self.lat = deque(maxlen=LAT_WINDOW)
+
+    def observe(self, last_action: dict):
+        v = (last_action or {}).get("wall_latency_s")
+        if isinstance(v, (int, float)) and v >= 0 and math.isfinite(v):
+            self.lat.append(float(v))
+
+    def p90(self) -> float:
+        if not self.lat:
+            return GRID_S / 2
+        s = sorted(self.lat)
+        return s[min(len(s) - 1, int(0.9 * len(s)))]
+
+    def gap(self) -> float:
+        return GRID_S * max(1, math.ceil(self.p90() / GRID_S - 1e-9))
+
+    def hold_ms(self, base_ms: int) -> int:
+        return int(min(HOLD_MAX_MS, max(HOLD_MIN_MS, base_ms + 1000 * self.gap())))
+
+    def refresh_s(self) -> float:
+        return self.gap() + GRID_S / 2
+
+
+# ---- slow layer (ours) ----------------------------------------------------------------------------------------
+class Plan:
+    __slots__ = ("phase", "move", "act", "click", "goal", "game", "made_at", "raw")
+
+    def __init__(self, phase="play", move=(), act=None, click=None, goal="", game=0, made_at=0.0, raw=""):
+        self.phase, self.move, self.act, self.click, self.goal = phase, tuple(move), act, click, goal
+        self.game, self.made_at, self.raw = game, made_at, raw
+
+    def short(self) -> str:
+        c = "none" if self.click is None else f"{self.click[0]:.0f},{self.click[1]:.0f}"
+        return f"{self.phase} move={'+'.join(self.move) or 'none'} act={self.act or 'none'} click={c}"
+
+
+SYSTEM_PROMPT = (
+    "You steer a fast reflex controller that plays an unknown browser game for you. The controller presses keys and "
+    "clicks many times per second; you only set its direction every few seconds from one screenshot. "
+    "Answer with exactly five lines and nothing else:\n"
+    "PHASE: menu | play | over   (menu = title/settings/instructions screen, over = lost/won/result screen)\n"
+    "MOVE: the keys that move the player toward the goal now, joined by +, or none\n"
+    "ACT: one key that acts (jump, shoot, confirm, start), or none\n"
+    "CLICK: x,y in percent of the screen (0-100) of the one thing to click now (a button, a target), or none\n"
+    "GOAL: what to do next, under 12 words")
+
+
+def build_user_text(brief_info: dict, prev: Plan | None, notes: dict) -> str:
+    """Our state for the planner: the brief, the previous plan and what the controller saw since."""
+    lines = [f"Game description: {(brief_info.get('description') or '').strip()[:600]}",
+             f"Controls: {(brief_info.get('controls') or '').strip()[:400]}",
+             f"Time played: {notes.get('elapsed', 0):.0f} s of {notes.get('total', 600):.0f} s."]
+    if prev is not None:
+        lines.append(f"Your previous plan: {prev.short()}; goal: {prev.goal or '-'}.")
+        lines.append(f"Since then the screen was {'still (stuck?)' if notes.get('still') else 'changing'}; "
+                     f"stuck episodes: {notes.get('stucks', 0)}; restarts seen: {notes.get('restarts', 0)}.")
+        if notes.get("best_family"):
+            lines.append(f"Inputs that changed the screen most: {notes['best_family']}.")
+    lines.append("Give the five lines for the screenshot below.")
+    return "\n".join(lines)
+
+
+_LINE = re.compile(r"^\s*\**\s*(PHASE|MOVE|ACT|CLICK|GOAL)\s*\**\s*[:=]\s*(.*)$", re.I)
+
+
+def parse_plan(text: str, game: int = 0, made_at: float = 0.0):
+    """The planner's answer as a Plan, or None when no usable field is in it. Unknown keys are dropped."""
+    if not isinstance(text, str):
+        return None
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
+    f = {}
+    for line in text.splitlines():
+        m = _LINE.match(line)
+        if m and m.group(1).upper() not in f:
+            f[m.group(1).upper()] = m.group(2).strip()
+    if not f:
+        return None
+    phase = (f.get("PHASE", "play").split() or ["play"])[0].lower().strip("|.,")
+    phase = phase if phase in ("menu", "play", "over") else "play"
+    move = []
+    for tok in re.split(r"[+,/\s]+", f.get("MOVE", "")):
+        k = canon_key(tok)
+        if k in MOVE_KEYS and k not in move:
+            move.append(k)
+    act = None
+    for tok in re.split(r"[+,/\s]+", f.get("ACT", "")):
+        act = canon_key(tok)
+        if act:
+            break
+    click = None
+    m = re.search(r"(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)", f.get("CLICK", ""))
+    if m:
+        x, y = float(m.group(1)), float(m.group(2))
+        if x <= 1.0 and y <= 1.0 and "." in m.group(0):   # fractions instead of percent
+            x, y = x * 100, y * 100
+        if 0 <= x <= 100 and 0 <= y <= 100:
+            click = (x, y)
+    return Plan(phase, move[:3], act, click, f.get("GOAL", "")[:80], game, made_at, text[:300])
+
+
+def jpeg_for_llm(jpeg: bytes) -> str | None:
+    if Image is None or not jpeg:
+        return None
+    try:
+        im = Image.open(io.BytesIO(jpeg)).convert("RGB")
+        s = IMG_SIDE / max(im.size)
+        if s < 1:
+            im = im.resize((max(1, int(im.size[0] * s)), max(1, int(im.size[1] * s))))
+        buf = io.BytesIO()
+        im.save(buf, "JPEG", quality=80)
+        return base64.b64encode(buf.getvalue()).decode()
+    except Exception:
+        return None
+
+
+class HttpBackend:
+    """An OpenAI-compatible chat endpoint (the served LLM is a component; the request is ours)."""
+
+    def __init__(self, url: str, model: str, timeout: float = 15.0, max_tokens: int = 90):
+        self.url, self.model, self.timeout, self.max_tokens = url.rstrip("/"), model, timeout, max_tokens
+
+    def ask(self, system: str, user: str, image_b64: str | None) -> str:
+        content = [{"type": "text", "text": user}]
+        if image_b64:
+            content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + image_b64}})
+        body = {"model": self.model, "max_tokens": self.max_tokens, "temperature": 0.2,
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}],
+                "chat_template_kwargs": {"enable_thinking": False}}
+        req = urllib.request.Request(self.url + "/v1/chat/completions", data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            out = json.loads(r.read().decode())
+        return out["choices"][0]["message"].get("content") or ""
+
+
+class DummyBackend:
+    """A fake planner for CPU tests: waits `latency` seconds (+-30%), then answers from the brief alone (keys it
+    names, random click spots), and about 1 answer in 10 is malformed, to exercise the parser and the fallbacks."""
+
+    def __init__(self, latency: float = 0.8, seed: int = 7):
+        self.latency, self.rng = latency, random.Random(seed)
+
+    def ask(self, system: str, user: str, image_b64: str | None) -> str:
+        r = self.rng
+        time.sleep(max(0.0, self.latency * r.uniform(0.7, 1.3)))
+        if r.random() < 0.1:
+            return r.choice(["", "I think you should move right.", "PHASE: ???\nMOVE: teleport", "<think>hmm"])
+        t = user.lower()
+        keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]
+        if "wasd" in t and "arrow" not in t:
+            keys = ["a", "d", "w", "s"]
+        move = "+".join(r.sample(keys, r.choice([1, 1, 2])))
+        act = "Space" if "space" in t else ("Enter" if "enter" in t else "none")
+        click = f"{r.randint(20, 80)},{r.randint(25, 85)}" if "click" in t and r.random() < 0.6 else "none"
+        phase = r.choice(["play"] * 6 + ["menu", "over"])
+        return f"PHASE: {phase}\nMOVE: {move}\nACT: {act}\nCLICK: {click}\nGOAL: try the {move} direction"
+
+
+def make_backend(spec: str | None):
+    spec = (spec or "off").strip()
+    if spec.startswith("dummy"):
+        lat = float(spec.split(":", 1)[1]) if ":" in spec else 0.8
+        return DummyBackend(lat)
+    if spec.startswith("http"):
+        return HttpBackend(spec, os.environ.get("GGA_OWN_MODEL", "default"))
+    return None
+
+
+class Planner:
+    """The slow layer: one background thread, at most one request in flight. step() hands it the newest frame and
+    notes (never waits); the thread asks the backend when PLAN_EVERY_S has passed or an urgent event came (a new
+    game, a stuck screen) and publishes the parsed Plan. Plans from an older game are dropped."""
+
+    def __init__(self, backend):
+        self.backend = backend
+        self.lock = threading.Lock()
+        self.wake = threading.Event()
+        self.game = 0
+        self.info: dict = {}
+        self.frame = None
+        self.notes: dict = {}
+        self.plan: Plan | None = None
+        self.last_ask = 0.0
+        self.urgent = False
+        self.stats = {"asked": 0, "parsed": 0, "failed": 0, "lat": []}
+        self.thread = None
+        if backend is not None:
+            self.thread = threading.Thread(target=self._loop, name="planner", daemon=True)
+            self.thread.start()
+
+    def new_game(self, game: int, info: dict):
+        with self.lock:
+            self.game, self.info, self.plan, self.frame, self.urgent = game, dict(info or {}), None, None, True
+            self.stats = {"asked": 0, "parsed": 0, "failed": 0, "lat": []}
+        self.wake.set()
+
+    def feed(self, jpeg: bytes, notes: dict, urgent: bool = False):
+        with self.lock:
+            self.frame, self.notes = jpeg, dict(notes)
+            self.urgent = self.urgent or urgent
+        if urgent or time.monotonic() - self.last_ask >= PLAN_EVERY_S:
+            self.wake.set()
+
+    def current(self):
+        with self.lock:
+            return self.plan
+
+    def _loop(self):
+        while True:
+            self.wake.wait(timeout=PLAN_EVERY_S)
+            self.wake.clear()
+            with self.lock:
+                frame, notes, info, game, prev = self.frame, self.notes, self.info, self.game, self.plan
+                due = self.urgent or time.monotonic() - self.last_ask >= PLAN_EVERY_S
+                if frame is None or not due:
+                    continue
+                self.urgent = False
+            self.last_ask = t0 = time.monotonic()
+            text, plan = "", None
+            try:
+                text = self.backend.ask(SYSTEM_PROMPT, build_user_text(info, prev, notes), jpeg_for_llm(frame))
+                plan = parse_plan(text, game, notes.get("elapsed", 0.0))
+            except Exception as e:  # a dead server or a timeout: the fast layer plays on
+                text = f"error {type(e).__name__}"
+            dt = time.monotonic() - t0
+            with self.lock:
+                if game != self.game:
+                    continue
+                self.stats["asked"] += 1
+                self.stats["lat"].append(round(dt, 3))
+                if plan is None:
+                    self.stats["failed"] += 1
+                else:
+                    self.stats["parsed"] += 1
+                    self.plan = plan
+
+
+# ---- the agent ------------------------------------------------------------------------------------------------
+class Agent:
+    def __init__(self) -> None:
+        self.rng = random.Random(12345)
+        self.last_elapsed = float("inf")
+        self.games = 0
+        self.planner = Planner(make_backend(os.environ.get("GGA_OWN_LLM")))
+        self.hold = HoldPolicy()
+        self._new_game(None)
+
+    # per-game state
+    def _new_game(self, obs) -> None:
+        if obs is not None:
+            if self.games:
+                self._report()
+            self.games += 1
+            self.planner.new_game(self.games, obs.info or {})
+        self.brief = Brief(obs.info) if obs is not None else None
+        self.turn = 0
+        self.restarts = 0
+        self.stucks = 0
+        self.prev = None
+        self.still_since = None
+        self.active_since = None
+        self.queue: list = []
+        self.arm = None
+        self.arm_stats: dict = {}
+        self.sweep_i = 0
+        self.tried: set = set()
+        self.w = self.h = None
+        self.plan_used = None       # the plan whose one-off click / phase inputs were queued
+        self.counts = {"fast": 0, "plan": 0, "skip": 0, "open": 0}
+
+    def _report(self):
+        st = self.planner.stats
+        lat = sorted(st["lat"])
+        med = lat[len(lat) // 2] if lat else None
+        print(f"own: game {self.games} turns={self.turn} stucks={self.stucks} restarts={self.restarts} "
+              f"counts={self.counts} plans asked={st['asked']} parsed={st['parsed']} failed={st['failed']} "
+              f"plan_lat_med={med} hold_gap={self.hold.gap():.1f}s", flush=True)
+
+    def _plan(self, elapsed):
+        p = self.planner.current()
+        if p is None or p.game != self.games or elapsed - p.made_at > PLAN_TTL_S:
+            return None
+        return p
+
+    def _families(self, plan):
+        b = self.brief
+        fam = []
+        if b.arrows or b.wasd:
+            fam += ["step"] if b.step_keys else ["hold_move", "tap_move"]
+        if b.mouse_aim:
+            fam.append("aim_fire")
+        if b.clicks:
+            fam.append("click_rand")
+        if b.right_click:
+            fam.append("right_click")
+        if b.build_keys:
+            fam.append("build")
+        if b.jump or b.space:
+            fam.append("space")
+        if not fam:
+            fam = ["hold_move", "click_rand", "space", "tap_move"]
+        if plan is not None:
+            if plan.move:
+                fam.append("plan_move")
+            if plan.act:
+                fam.append("plan_act")
+            if plan.click is not None:
+                fam.append("plan_click")
+        return list(dict.fromkeys(fam))
+
+    def _choose(self, fams):
+        best, bv = None, -1.0
+        for f in fams:
+            n, s = self.arm_stats.get(f, (0, 0.0))
+            prior = PLAN_BONUS if f.startswith("plan_") else 0.0
+            v = (s + prior) / (n + (1 if prior else 0)) if (n or prior) else 50.0
+            v += 6.0 * math.sqrt(math.log(self.turn + 2) / (n + 1))
+            if v > bv:
+                best, bv = f, v
+        return best
+
+    def _xy(self):
+        r = self.rng
+        return int(self.w * r.uniform(0.12, 0.88)), int(self.h * r.uniform(0.12, 0.88))
+
+    def _plan_xy(self, plan, jitter=0.02):
+        r = self.rng
+        x = min(max(plan.click[0] / 100 + r.uniform(-jitter, jitter), 0.01), 0.99)
+        y = min(max(plan.click[1] / 100 + r.uniform(-jitter, jitter), 0.01), 0.99)
+        return int(self.w * x), int(self.h * y)
+
+    def _act(self, fam, plan):
+        r, b = self.rng, self.brief
+        if fam in ("step", "tap_move"):
+            return Action("press_key", {"key": r.choice(b.move_keys())})
+        if fam in ("hold_move", "plan_move"):
+            ks = list(plan.move) if fam == "plan_move" else b.move_keys()
+            k = [r.choice(ks)]
+            if fam == "plan_move" and len(ks) > 1 and r.random() < 0.5:
+                k = ks[:2]
+            elif fam == "hold_move" and r.random() < 0.3:
+                k.append(r.choice(ks))
+            ms = 100 if b.step_keys else self.hold.hold_ms(r.choice([200, 500, 800]))
+            return Action("sequence", {"steps": [{"keys": sorted(set(k)), "duration_ms": ms},
+                                                 {"keys": [], "duration_ms": 0}]})
+        if fam == "aim_fire":
+            x, y = self._plan_xy(plan, 0.05) if plan is not None and plan.click else self._xy()
+            k = [r.choice(b.move_keys())] if r.random() < 0.7 else []
+            ms = self.hold.hold_ms(r.choice([300, 700]))
+            return Action("sequence", {"steps": [{"keys": k, "buttons": ["left"], "x": x, "y": y, "duration_ms": ms},
+                                                 {"keys": [], "buttons": ["left"], "x": x, "y": y, "duration_ms": 0}]})
+        if fam in ("click_rand", "right_click"):
+            x, y = self._xy()
+            p = {"x": x, "y": y}
+            if fam == "right_click":
+                p["button"] = "right"
+            return Action("click", p)
+        if fam == "plan_click":
+            x, y = self._plan_xy(plan)
+            return Action("click", {"x": x, "y": y})
+        if fam == "plan_act":
+            return Action("press_key", {"key": plan.act})
+        if fam == "build":
+            x, y = self._xy()
+            return Action("sequence", {"steps": [{"keys": [], "x": x, "y": y, "duration_ms": 100},
+                                                 {"keys": [r.choice(b.build_keys)], "x": x, "y": y, "duration_ms": 100},
+                                                 {"keys": [], "x": x, "y": y, "duration_ms": 0}]})
+        if fam == "space":
+            return Action("press_key", {"key": "Space"})
+        return Action("skip", {})
+
+    def _opener_action(self, o):
+        if o[0] == "click_center":
+            return Action("click", {"x": self.w // 2, "y": self.h // 2})
+        if o[0] == "click":
+            return Action("click", {"x": o[1], "y": o[2]})
+        return Action("press_key", {"key": o[1]})
+
+    def _unstick(self, jpeg, plan):
+        """Start inputs again, then likely button spots: the plan's click first (the LLM read the screen), then the
+        detected text/button bands (title band last), then a fixed sweep."""
+        seq = list(self.brief.openers())
+        if plan is not None and plan.act:
+            seq.insert(0, ("key", plan.act))
+        found = menu_spots(jpeg, self.w, self.h) if jpeg else []
+        if len(found) >= 2:
+            found = found[1:] + found[:1]
+        for x, y in found[:4]:
+            if ("click", x, y) not in self.tried:
+                self.tried.add(("click", x, y))
+                seq.insert(0, ("click", x, y))
+                break
+        if plan is not None and plan.click is not None:
+            x, y = self._plan_xy(plan, 0.0)
+            seq.insert(0, ("click", x, y))
+        spots = [(0.5, 0.5), (0.5, 0.62), (0.5, 0.72), (0.5, 0.4), (0.5, 0.82), (0.35, 0.6), (0.65, 0.6), (0.5, 0.3)]
+        fx, fy = spots[self.sweep_i % len(spots)]
+        self.sweep_i += 1
+        seq.append(("click", int(self.w * fx), int(self.h * fy)))
+        for k in ("Space", "Enter", "r"):
+            if ("key", k) not in seq:
+                seq.append(("key", k))
+        return seq
+
+    def _best_family(self):
+        best = [(s / n, f) for f, (n, s) in self.arm_stats.items() if n >= 3]
+        return ", ".join(f for _, f in sorted(best, reverse=True)[:2])
+
+    def step(self, obs, tools):
+        a = self._step(obs)
+        if self.turn % 50 == 0 and self.planner.backend is not None:   # slow-layer counts, for report.py
+            st = self.planner.stats
+            lat = sorted(st["lat"])
+            try:
+                a.meta = dict(a.meta or {}, pst=[st["asked"], st["parsed"], st["failed"],
+                                                 lat[len(lat) // 2] if lat else None])
+            except Exception:
+                pass
+        return a
+
+    def _step(self, obs):
+        info = obs.info or {}
+        la = obs.last_action or {}
+        if obs.elapsed_s < self.last_elapsed or (obs.elapsed_s == self.last_elapsed and not la):
+            self._new_game(obs)
+        elif self.restarts < 3 and any(d.get("code") in RESTARTS for d in la.get("dropped", []) or []):
+            self.restarts += 1
+            self.queue = list(self.brief.openers())
+        self.last_elapsed = obs.elapsed_s
+        self.turn += 1
+        self.hold.observe(la)
+        if self.w is None:
+            self.w, self.h = int(info.get("width", 1600)), int(info.get("height", 900))
+            self.queue = list(self.brief.openers())
+            if self.brief.play_button:
+                spots = menu_spots(obs.image, self.w, self.h)
+                if len(spots) >= 2:
+                    x, y = spots[1]
+                    self.tried.add(("click", x, y))
+                    self.queue = [("click", x, y)] + [q for q in self.queue if q[0] != "click_center"]
+
+        cur = thumb(obs.image)
+        d = diff(cur, self.prev) if self.prev is not None else 0.0
+        self.prev = cur
+        if self.arm is not None:
+            n, s = self.arm_stats.get(self.arm, (0, 0.0))
+            self.arm_stats[self.arm] = (n + 1, s + min(d, 60.0))
+            self.arm = None
+        if d < DIFF_STILL:
+            self.still_since = obs.elapsed_s if self.still_since is None else self.still_since
+            if obs.elapsed_s - self.still_since > 1.0:
+                self.active_since = None
+        else:
+            self.still_since = None
+            self.active_since = obs.elapsed_s if self.active_since is None else self.active_since
+            if obs.elapsed_s - self.active_since > ACTIVE_RESET_S and self.tried:
+                self.tried.clear()
+                self.sweep_i = 0
+
+        stuck = self.still_since is not None and obs.elapsed_s - self.still_since > STUCK_S
+        total = obs.elapsed_s + float(info.get("remaining_s") or 0)
+        self.planner.feed(obs.image, {"elapsed": obs.elapsed_s, "total": total or 600,
+                                      "still": self.still_since is not None, "stucks": self.stucks,
+                                      "restarts": self.restarts, "best_family": self._best_family()},
+                          urgent=stuck or self.turn == 1)
+        plan = self._plan(obs.elapsed_s)
+
+        # a fresh plan that reads a menu / result screen: its click and act key once, before anything else
+        if plan is not None and plan is not self.plan_used and plan.phase in ("menu", "over") and not self.queue:
+            self.plan_used = plan
+            q = []
+            if plan.click is not None:
+                q.append(("click",) + self._plan_xy(plan, 0.0))
+            if plan.act:
+                q.append(("key", plan.act))
+            self.queue = q
+
+        if self.queue:
+            self.counts["open"] += 1
+            return self._opener_action(self.queue.pop(0))
+        if stuck:
+            self.still_since = obs.elapsed_s
+            self.stucks += 1
+            self.queue = self._unstick(obs.image, plan)
+            self.counts["open"] += 1
+            return self._opener_action(self.queue.pop(0))
+
+        # let a running hold play until the next reply can take over (hold policy)
+        if (obs.program_left_s or 0) > self.hold.refresh_s():
+            self.counts["skip"] += 1
+            return Action("skip", {})
+        fam = self._choose(self._families(plan))
+        self.arm = fam
+        self.counts["plan" if fam.startswith("plan_") else "fast"] += 1
+        a = self._act(fam, plan)
+        try:
+            a.meta = {"fam": fam, "plan": plan.short() if plan is not None else None}
+        except Exception:
+            pass
+        return a

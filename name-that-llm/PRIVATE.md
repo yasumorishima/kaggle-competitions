@@ -13,3 +13,7 @@
 - `name-that-llm/kernels/ntl4`
 - `name-that-llm/kernels/ntl5`
 - `name-that-llm/kernels/ntlconf`
+
+## 出典の表示（CC BY-SA 4.0）
+
+2026-12-10 まで、この repo の `name-that-llm/kernels/` に置いていた `pool_v19_weights.b64`（2 ファイル、今は削除済み・git の履歴には残る）は、crtproduction の Kaggle dataset「name-that-llm-open-pool」v19 の match_weight 列から作ったものです。元のデータは CC BY-SA 4.0（https://creativecommons.org/licenses/by-sa/4.0/）で提供されており、この派生物も同じ CC BY-SA 4.0 です。

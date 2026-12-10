@@ -1,0 +1,9 @@
+request: ntl6-p18famev-1
+run: 48445595121  status: failure  action: kernel  dir: name-that-llm/kernels/ntl6/p18  submit: yes
+kernel: yasunorim/ntl6-p18famev  version: 
+memo: ntl6-p18famev: own system only (no public notebook code). Same as ntl6-famev (ntl0-rel + own-famev lam 0.5 gap 0.4) plus a second own reader: an 18-class LinearSVC we fit on the Open Pool v19 prefix (1,500 rows per model, data only), z-scored and added with w 0.35 before the family gate (kernels/ntl6/ours_famev.py). Hypothesis: the pool as a whole (not only within families) adds a reader whose errors differ from our train+matched-clean stack. Prompt-grouped OOF (tools/own_famev_oof.py, data/sim/own_famev_oof_1210.json): on ntl0-rel (0.496) +0.017 [0.005, 0.029] (201 fixed / 155 broken; half-split confirm +0.008 / +0.017; 24 settings tried); on the plain stack (0.455) +0.035 [0.019, 0.051]; pool 18-class reader alone 0.383. Pair with ntl6-famev: the LB difference is the pool 18-class reader (OOF +0.004 over famev alone, within noise on the rel base). Expected LB +0.005 to +0.03 vs ntl0-rel 0.451. CPU kernel. kaggle-notes #26.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel push error: Maximum batch CPU session count of 5 reached.
+
+output files:

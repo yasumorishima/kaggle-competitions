@@ -81,7 +81,7 @@
 - LB の線は数日おきに取り直します。
 
 ### 出典（土台にしたもの）
-- 探索の C++：Wang Jakie「Arithmetic Recipe Pool and MILP」と Atakan Aldemir「Joint Recipes for Large Puzzles」（Apache-2.0）。goodpjw2008 の dataset `santa-2026-dag-lns-programs` から、変更なしで `third_party/` に写しました（NOTICE.md あり）。
+- 探索の C++：Wang Jakie「Arithmetic Recipe Pool and MILP」と Atakan Aldemir「Joint Recipes for Large Puzzles」（Apache-2.0）。goodpjw2008 の dataset `santa-2026-dag-lns-programs` から、変更なしで写しました。12-10 から中身は公開 repo に置かず、私用 dataset `santa26-work` の `third_party/` にだけ置きます（出典は repo に残した NOTICE.md、控えの場所は `PRIVATE.md`）。
 - 合わせる解：`requests/public_sources.txt` の公開 dataset と notebook の出力（Apache-2.0・CC0）。
 - 自分のもの：`tools/`（検証・合わせ）、`search/runner.py`（新しく良くなった問題を先に、種を変えて探し直す順番づけ。近い長さの別解を保存庫にして交叉に使うこと。shard 分け）、ワークフローです。
 
@@ -102,7 +102,7 @@
 - 11-25 11:00：c7 で g2（16 本）と Kaggle の shard 4 本（c4 の WJ 版）を回収しました。自分の削減は **0**（GHA 33,547 job・shard 2,934 job）。公開の 7 題・7 命令の更新を取り込み、128,239（公開の線と同点）を提出しました（11-25 の 2 本目・481 位）。
   - 保存庫の行が 0 なのは仕様でした。WJ のエンジンは best より短いときしか違う解を返しません。入出力の形も、WJ・Atakan とも runner と一致していました（壊れてはいない）。
   - 原因の見立て：goodpjw2008 の notebook の実測では、公開のエンジンは収束した解で約 1.2 命令/時（20 コア）で、私たちの約 900 コア時間で 0 と矛盾しません。同じ表で、作者の新しいエンジン **triwalk**（値の集合の焼きなまし）は **48 命令/時**でした。
-  - **部品：triwalk を探索の主にしました**（Apache-2.0 の dataset から変更なしで `third_party/goodpjw2008/` に写し、NOTICE 付き）。自分の分は、runner への組み込み（等長の別解 V を保存庫に入れて半分の job の出発点にする、新しく縮んだ題を先に、16＋5 本への分割と回収）です。PR #94 で main に入れました。
+  - **部品：triwalk を探索の主にしました**（Apache-2.0 の dataset から変更なしで写し、NOTICE 付き。12-10 から中身は私用 dataset にだけ置く）。自分の分は、runner への組み込み（等長の別解 V を保存庫に入れて半分の job の出発点にする、新しく縮んだ題を先に、16＋5 本への分割と回収）です。PR #94 で main に入れました。
   - 走る場所：Kaggle の shard 0〜3 は WJ 版のまま 21:40 ごろまで（実行中は押し直さない作り）。空いた CPU 枠で shard-4 を triwalk で回します（c8）。GHA は g3（WJ 版・15:40 ごろまで）のあと、triwalk 版で走ります。
   - 効果量の見込み：作者が既に公開の線に triwalk を回した後なので、実測の 1/10 と見て、GHA 1 回で 10〜80 命令です。合格基準は `pool < public only` と、`strat triwalk` の行の better の数です。
   - GitHub の cron は数時間遅れるか発火しません（07:17・10:17 は発火なし）。サイクルは send_later の点検から手で回します。

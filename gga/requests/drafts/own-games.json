@@ -1,0 +1,7 @@
+{
+ "id": "own-games",
+ "action": "dataset",
+ "dir": "datasets/practicegames",
+ "message": "practice-ground games (js13kGames 2024 entries of gga/practice/games.json), private, for the own agent's GPU comparison",
+ "memo": "自前の agent の GPU 練習場（#14）のための私用 dataset。games.json の js13k 13 本を GHA 上で取り、private で上げる（repo には入れない）。12-13 までに push する。"
+}

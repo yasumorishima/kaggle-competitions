@@ -1,0 +1,8 @@
+{
+ "id": "ntl6-famev-2",
+ "action": "kernel",
+ "dir": "kernels/ntl6/famev",
+ "submit": "submit",
+ "memo": "ntl6-famev: own system only (no public notebook code). ntl0-rel (own TF-IDF stack + prompt-relative style head, LB 0.451) + own-famev: within-family LinearSVC readers (claude/gpt/gemini/glm) that we fit on the Open Pool pinned to its v19 prefix (crtproduction/name-that-llm-open-pool, used as data: text + model label; prefix fingerprint checked), added with lam 0.5 to a family's columns when the row's top answer is in the family and the within-family top-two softmax gap < 0.4 (kernels/ntl6/ours_famev.py). Hypothesis: pool-learned family evidence fixes close sibling calls that train-only readers miss. Prompt-grouped OOF (tools/own_famev_oof.py, data/sim/own_famev_oof_1210.json): on ntl0-rel (OOF 0.496) +0.013 [0.002, 0.024] (149 fixed / 113 broken; half-split confirm +0.005 / +0.016; 20 settings tried); on the plain stack (0.455) +0.016 [0.004, 0.027]. Below the +0.02 target; expected LB +0.005 to +0.02 vs ntl0-rel 0.451. Read: >= 0.461 = the pool evidence carries to the hidden test. CPU kernel. kaggle-notes #26.",
+ "message": "ntl6-famev: own TF-IDF stack + rel head + own within-family readers fit on Open Pool v19 (data only) (#26)"
+}

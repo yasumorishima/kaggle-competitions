@@ -126,10 +126,12 @@ def fp(smi):
 FUSE = "exp50_0.2"
 TP_F, TP_L = 0.7, 0.5  # demotion of train structures whose spectra do not match
 LA_A, LA_L = 0.0, 9.0  # boost of library matches in [LA_L, gate)
-EN_SLOTS = []  # 1-based ranks for Enamine-tier candidates (empty = off)
+EN_SLOTS = [2, 4, 6, 8, 10]  # 1-based ranks for Enamine-tier candidates (empty = off)
 EN_MERGE = 0.0  # > 0: the top 10 Enamine candidates compete with the pool on EN_MERGE * score
 EN_T, EN_W = 50.0, 0.2  # Enamine ranking: analog + EN_W * exp((ll - max ll) / EN_T)
-_en_path = glob.glob("/kaggle/input/**/enamine_tier.parquet", recursive=True)
+EN_LIBMAX = 0.5  # tier slots only when the best library match is below this (and below the gate)
+EN_FP2 = True  # True: tier candidates ranked by fp2 log-likelihood alone
+_en_path = sorted(glob.glob("/kaggle/input/**/pubchem_tier.parquet", recursive=True), key=len)
 POP_MU = 0.0  # popularity prior weight (log1p PubMed links per InChIKey14)
 _pop_path = glob.glob("/kaggle/input/**/pubchem_pop.parquet", recursive=True)
 POP = dict(zip(*pd.read_parquet(_pop_path[0], columns=["inchikey14", "n_pmid"]).values.T)) if POP_MU and _pop_path else {}
@@ -4196,7 +4198,7 @@ def main():
         E = E[~E.inchikey14.isin(set(S.inchikey14))].sort_values("fM")
         em, eik, esm = E.fM.values, E.inchikey14.values, E.smiles.values
         del E
-        log("enamine tier (not in pool)", len(em), "slots", EN_SLOTS)
+        log("tier", _en_path[0], "(not in pool)", len(em), "slots", EN_SLOTS, "libmax", EN_LIBMAX, "fp2 rank", EN_FP2)
 
     test["M"] = [neutral_mass(m, a) for m, a in zip(test.precursor_mz, test.adduct)]
     tm = test.groupby("molecule_id").agg(M=("M", "median"))
@@ -4343,14 +4345,17 @@ def main():
                     eb, ebok = fp2_bits(list(es))
                     ell = eb @ np.log(p) + (1 - eb) @ np.log(1 - p)
                     ell[~ebok] = -1e9
-                    epred = np.sort(EM, 0)[-TOP_K:].sum(0) + EN_W * np.exp((ell - ell.max()) / EN_T)
+                    if EN_FP2:
+                        epred = ell + 1e-3 * np.sort(EM, 0)[-TOP_K:].sum(0)
+                    else:
+                        epred = np.sort(EM, 0)[-TOP_K:].sum(0) + EN_W * np.exp((ell - ell.max()) / EN_T)
                     epred[[f is None for f in efp]] = -1e9
                     top = np.argsort(-epred, kind="stable")[:10 if EN_MERGE else len(EN_SLOTS)]
                     etop = [(ek[i], es[i], float(epred[i])) for i in top if epred[i] > -1e8]
             # the library gate keeps its LB-checked role; the re-ranker orders everything else
             score = {c: (1000.0 + lib[c] if lib[c] >= LIB_GATE else 0.0) + float(pr) for c, pr in zip(cands, pred)}
         ranked = sorted(cands, key=lambda c: -score[c])[:25]
-        if etop and not any(lib[c] >= LIB_GATE for c in cands):
+        if etop and not any(lib[c] >= min(LIB_GATE, EN_LIBMAX) for c in cands):
             for k_, s_, _ in etop:
                 smi[k_] = s_
             if EN_MERGE:
