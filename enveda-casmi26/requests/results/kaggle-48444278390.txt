@@ -1,0 +1,9 @@
+request: b5v-ownpc-1
+run: 48444278390  status: failure  action: kernel  dir: enveda-casmi26/kernels/b5v  submit: no
+kernel: yasunorim/casmi26-b5v-ownpc  version: 
+memo: Validation only (never a submission): b5 (own CPU line) with the own PubChem tier scored per molecule; paired arms base vs tier slots (fp2 or analog order, lib<0.5 or <0.8, slots 2-10 or 21-25) on 400 e180-not-in-train molecules (aryanawasthiteykik, CC BY 4.0) and 250 np-examples with their library spectra removed. Output val_ranks.csv / val_summary.json.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel push error: Maximum batch CPU session count of 5 reached.
+
+output files:
