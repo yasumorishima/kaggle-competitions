@@ -25,3 +25,4 @@
 - `enveda-casmi26/requests/results/ds-ds-v4b-1/code/fe_v4`
 - `enveda-casmi26/requests/results/ds-ds-v4b-1/code/fe_v4/fams`
 - `enveda-casmi26/requests/results/ds-ds-v4b-1/code/fe_v4/res/frag2`
+- `enveda-casmi26/kernels/e3/ours_dn.py`（12-10 追加）
