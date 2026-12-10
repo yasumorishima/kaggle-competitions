@@ -13,3 +13,7 @@
 - `gga/kernels/gpu14`
 - `gga/kernels/gpu15`
 - `gga/kernels/gpu16`
+
+## 🔒 練習場のゲームの出典と license（2026-12-10）
+- 一覧（ゲーム名・URL・license・採否）は非公開の repo にだけ置きます：https://github.com/yasumorishima/kaggle-private/blob/main/gga/practice_games_sources.md
+- Kaggle の私用 dataset `gga-practice-games`（private）には、明示の open-source license がある 4 本だけを入れます（`datasets/practicegames/prepare.sh` が GHA 上で取る。ゲームのファイルはこの公開 repo に入れません）。

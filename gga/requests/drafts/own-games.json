@@ -2,6 +2,6 @@
  "id": "own-games",
  "action": "dataset",
  "dir": "datasets/practicegames",
- "message": "practice-ground games (js13kGames 2024 entries of gga/practice/games.json), private, for the own agent's GPU comparison",
- "memo": "自前の agent の GPU 練習場（#14）のための私用 dataset。games.json の js13k 13 本を GHA 上で取り、private で上げる（repo には入れない）。12-13 までに push する。"
+ "message": "practice-ground games for the own agent's GPU comparison: only js13kGames 2024 entries whose repo has an explicit open-source license (4 games), private",
+ "memo": "user 承認（12-10）の条件どおり：明示の open-source license がある 4 本だけ（13C Gauntlet・Bee B 13＝MIT、National Accident Day＝GPL-3.0、XIII Days＝MIT〔package.json〕）。license なし 8 本と独自の license 1 本は除外。出典の一覧は kaggle-private/gga/practice_games_sources.md。dataset は private（CLI の既定・metadata の isPrivate）。ゲームのファイルは公開 repo に入れない（prepare.sh が GHA 上で取る）。"
 }

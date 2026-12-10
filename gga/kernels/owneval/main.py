@@ -74,6 +74,10 @@ th = own_serve.start()
 kit = Path(_root)                                  # the competition dataset (gga/, kaggle_evaluation/, kit/, assets/)
 src = next(p.parent for p in sorted(Path('/kaggle/input').rglob('PRACTICE_GAMES.txt')))   # our private dataset
 pg = Path('/tmp/pg')
+cfg = json.loads(PR_GAMES)          # only the games the private dataset holds (licensed ones)
+cfg['games'] = {k: v for k, v in cfg['games'].items() if (src / v['slug']).is_dir()}
+print('practice games in the dataset:', sorted(cfg['games']), flush=True)
+(W / 'games.json').write_text(json.dumps(cfg))
 subprocess.run([sys.executable, str(W / 'install.py'), str(kit), str(src), str(pg), '--config', str(W / 'games.json')], check=True)
 subprocess.run(f'pip install -q --no-index --find-links {kit}/kit/wheels playwright', shell=True, check=True)
 subprocess.run(f'cp -r {kit}/kit/browsers /tmp/browsers && chmod -R +x /tmp/browsers', shell=True, check=True)
