@@ -72,7 +72,17 @@ sys.path.insert(0, str(W))
 import own_serve
 th = own_serve.start()
 kit = Path(_root)                                  # the competition dataset (gga/, kaggle_evaluation/, kit/, assets/)
-src = next(p.parent for p in sorted(Path('/kaggle/input').rglob('PRACTICE_GAMES.txt')))   # our private dataset
+src0 = next(p.parent for p in sorted(Path('/kaggle/input').rglob('PRACTICE_GAMES.txt')))   # our private dataset
+src = Path('/tmp/games'); src.mkdir(exist_ok=True)   # game folders, whether Kaggle unpacked the uploaded zips or not
+for p in src0.iterdir():
+    if p.is_dir() and not (src / p.name).exists():
+        shutil.copytree(p, src / p.name)
+    elif p.suffix == '.zip' and not (src / p.stem).exists():
+        shutil.unpack_archive(str(p), str(src / p.stem))
+for d in list(src.iterdir()):                       # a zip that kept its folder name: lift the folder up
+    subs = [x for x in d.iterdir()] if d.is_dir() else []
+    if d.is_dir() and not (d / 'index.html').exists() and len(subs) == 1 and (subs[0] / 'index.html').exists():
+        tmp = src / (d.name + '.tmp'); subs[0].rename(tmp); d.rmdir(); tmp.rename(d)
 pg = Path('/tmp/pg')
 cfg = json.loads(PR_GAMES)          # only the games the private dataset holds (licensed ones)
 cfg['games'] = {k: v for k, v in cfg['games'].items() if (src / v['slug']).is_dir()}
