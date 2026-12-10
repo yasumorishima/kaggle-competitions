@@ -1,0 +1,99 @@
+# 🔒 非公開の置き場所
+
+他人の公開ノートブック・セル・dataset の写しと、それを少し変えたものは、2026-12-10 に公開 repo から消し、非公開の repo へ移しました（公開 commit c24ff28）。
+
+- 🔒 置き場所：https://github.com/yasumorishima/kaggle-private/tree/main/from-public/gemma4-agent （owner だけが開けます）
+- 判断の理由：kaggle-private の `from-public/PURGE_1210.md`
+
+移したディレクトリ（パスは公開 repo と同じ）：
+
+- `gemma4-agent/bases/pub013`
+- `gemma4-agent/bases/pub013/configs`
+- `gemma4-agent/bases/pub013/prompts`
+- `gemma4-agent/bases/pub013/skills/swe-workflow`
+- `gemma4-agent/bases/pub013/skills/verify-before-submit`
+- `gemma4-agent/bases/pub013/sub_agents`
+- `gemma4-agent/bases/pub024`
+- `gemma4-agent/bases/pub024/configs`
+- `gemma4-agent/bases/pub024/prompts`
+- `gemma4-agent/bases/pub024v4`
+- `gemma4-agent/bases/pub024v4/configs`
+- `gemma4-agent/bases/pub024v4/prompts`
+- `gemma4-agent/bases/v13`
+- `gemma4-agent/bases/v13/configs`
+- `gemma4-agent/bases/v13/prompts`
+- `gemma4-agent/bases/v13/skills/swe-workflow`
+- `gemma4-agent/bases/v13/skills/verify-before-submit`
+- `gemma4-agent/bases/v13/sub_agents`
+- `gemma4-agent/bases/v14`
+- `gemma4-agent/bases/v14/configs`
+- `gemma4-agent/bases/v14/prompts`
+- `gemma4-agent/bases/v14/skills/swe-workflow`
+- `gemma4-agent/bases/v14/skills/verify-before-submit`
+- `gemma4-agent/bases/v14/sub_agents`
+- `gemma4-agent/bases/v15`
+- `gemma4-agent/bases/v15/configs`
+- `gemma4-agent/bases/v15/prompts`
+- `gemma4-agent/bases/v16`
+- `gemma4-agent/bases/v16/configs`
+- `gemma4-agent/bases/v16/prompts`
+- `gemma4-agent/bases/v17`
+- `gemma4-agent/bases/v17/configs`
+- `gemma4-agent/bases/v17/prompts`
+- `gemma4-agent/bases/v18`
+- `gemma4-agent/bases/v18/configs`
+- `gemma4-agent/bases/v18/prompts`
+- `gemma4-agent/bases/v19`
+- `gemma4-agent/bases/v19/configs`
+- `gemma4-agent/bases/v19/prompts`
+- `gemma4-agent/bases/v20`
+- `gemma4-agent/bases/v21`
+- `gemma4-agent/bases/v21/configs`
+- `gemma4-agent/bases/v21/prompts`
+- `gemma4-agent/bases/v22`
+- `gemma4-agent/bases/v22/configs`
+- `gemma4-agent/bases/v22/prompts`
+- `gemma4-agent/bases/v24probe`
+- `gemma4-agent/bases/v24probe/configs`
+- `gemma4-agent/bases/v24probe/prompts`
+- `gemma4-agent/bases/v25`
+- `gemma4-agent/bases/v25/configs`
+- `gemma4-agent/bases/v25/prompts`
+- `gemma4-agent/bases/v26`
+- `gemma4-agent/bases/v26/configs`
+- `gemma4-agent/bases/v26/prompts`
+- `gemma4-agent/bases/v27`
+- `gemma4-agent/bases/v27/configs`
+- `gemma4-agent/bases/v27/prompts`
+- `gemma4-agent/bases/v28`
+- `gemma4-agent/bases/v28/configs`
+- `gemma4-agent/bases/v28/prompts`
+- `gemma4-agent/bases/v29`
+- `gemma4-agent/bases/v29/configs`
+- `gemma4-agent/bases/v29/prompts`
+- `gemma4-agent/bases/v30`
+- `gemma4-agent/bases/v30/configs`
+- `gemma4-agent/bases/v30/prompts`
+- `gemma4-agent/bases/v31`
+- `gemma4-agent/bases/v31/configs`
+- `gemma4-agent/bases/v31/prompts`
+- `gemma4-agent/bases/v32p`
+- `gemma4-agent/bases/v32p/configs`
+- `gemma4-agent/bases/v32p/prompts`
+- `gemma4-agent/bases/v33`
+- `gemma4-agent/bases/v33/configs`
+- `gemma4-agent/bases/v33/prompts`
+- `gemma4-agent/bases/v34`
+- `gemma4-agent/bases/v34/configs`
+- `gemma4-agent/bases/v34/prompts`
+- `gemma4-agent/bases/v35`
+- `gemma4-agent/bases/v35/configs`
+- `gemma4-agent/bases/v35/prompts`
+- `gemma4-agent/bases/v36`
+- `gemma4-agent/bases/v36/configs`
+- `gemma4-agent/bases/v36/prompts`
+- `gemma4-agent/kernels/pack`
+- `gemma4-agent/kernels/tpueval`
+- `gemma4-agent/submission`
+- `gemma4-agent/submission/configs`
+- `gemma4-agent/submission/prompts`
