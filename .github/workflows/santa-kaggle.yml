@@ -173,7 +173,11 @@ jobs:
         run: |
           set -o pipefail
           W=/tmp/santa/work
-          cp -r santa-2026/search santa-2026/tools santa-2026/third_party $W/
+          cp -r santa-2026/search santa-2026/tools $W/
+          # the public C++ engines (Apache-2.0, NOTICE.md in each folder) are kept only in this private dataset, not in
+          # the public repo: carry them over from the previous version (backup: from-public/ in our private repo)
+          test -f /tmp/santa/prev/third_party/goodpjw2008/triwalk.cpp || { echo "third_party is missing from the previous dataset version"; exit 1; }
+          rm -rf $W/third_party; cp -r /tmp/santa/prev/third_party $W/
           find $W -name '__pycache__' -prune -exec rm -rf {} +
           # the key pair for the GHA search: kept in the private dataset only; the search jobs delete the private half
           if [ -f /tmp/santa/prev/gha_key.pem ]; then cp /tmp/santa/prev/gha_key.pem $W/

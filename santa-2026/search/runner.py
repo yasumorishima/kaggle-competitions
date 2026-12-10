@@ -1,7 +1,7 @@
 """Our search runner for Santa 2026 (runs inside a Kaggle kernel, not in the cloud session).
 
 Runs the public C++ strategies in third_party/ (Wang Jakie's graph search, Atakan Aldemir's optimizers; Apache-2.0,
-see the NOTICE.md files) on our pool, rotating strategies and seeds until a time budget runs out. What is ours:
+see the NOTICE.md files; they ship in our private dataset, not in the public repo) on our pool, rotating strategies and seeds until a time budget runs out. What is ours:
 the scheduling (fresh-first: a puzzle that just improved is re-searched at once with new seeds), the per-puzzle
 archive of near-length distinct programs fed back as crossover tapes, and the sharding over many free machines.
 Every program an engine returns is replayed by our referee (tools/common.py) before it counts.
