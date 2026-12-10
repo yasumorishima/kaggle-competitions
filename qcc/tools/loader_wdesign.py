@@ -188,7 +188,16 @@ class Design:
             s.alive, s.ev, s.nq, s.births = pickle.load(open(st, 'rb')); s.G = span_of(LIN + [e[5] for e in s.ev if e[0] == 'birth'])
             print('loaded build-up state', st, flush=True)
         else:
-            s.untargeted(s.na)
+            if os.environ.get('LOADER_GREEDY_ANCHORS'):   # 12-10: anchors maximising dim Quad(Lin + anchors) (teardown margin)
+                for _ in range(s.na):
+                    best = None; base = LIN + [v for _, v in s.alive]
+                    for _t in range(150):
+                        u_, v_ = s.rand_in(base), s.rand_in(base); d = u_ & v_
+                        if s.G.has(d) or not inH(d): continue
+                        V5 = base + [d]; qd = span_of(V5 + [a & b for i_, a in enumerate(V5) for b in V5[i_ + 1:]]).dim()
+                        if best is None or qd > best[0]: best = (qd, u_, v_)
+                    s.birth(best[1], best[2], 0); print('  greedy anchor, dim Quad', best[0], flush=True)
+            else: s.untargeted(s.na)
             Pinit = [P[i][j] for i in order[:K] for j in (0, 1)]
             p = span_of(LIN + Pinit).dim() - 9
             nw = s.cap - p - s.na
@@ -226,6 +235,18 @@ class Design:
                     if qs:
                         q = qs[0]; s.exact_birth(q); anchors.append(q)
                         print(f'  last birth as a chain vector at product #{t} (anchors {len(anchors)})', flush=True); continue
+                # 12-10 (LOADER_CHAINQ, 153-bit mode): any birth may be a chain vector q in (W + g) cap Quad(Lin + anchors)
+                # (q = g + w, so the window still gets g and G + q = G + g); q is kept to the end as one more anchor
+                if os.environ.get('LOADER_CHAINQ') and len(anchors) < s.na + int(os.environ.get('LOADER_CHAINQ')):
+                    nd = span_of(LIN + need + anchors).dim() - 9
+                    if os.environ.get('LOADER_DEBUG'): print('  chainq-nd t', t, nd, flush=True)
+                    if nd <= s.cap - int(os.environ.get('LOADER_ROOM', '4')):
+                        Wsp = span_of(s.W()); cand = [x for x in intersect(span_of(s.W() + [g]), QA) if not Wsp.has(x)]
+                        if os.environ.get('LOADER_DEBUG'): print('  chainq t', t, 'dim W', Wsp.dim(), 'dim W+QA', span_of(s.W() + QA).dim(), 'dim W cap QA', len(intersect(Wsp, QA)), 'cand', len(cand), flush=True)
+                        if cand:
+                            s.exact_birth(cand[0]); anchors.append(cand[0])
+                            V5 = LIN + anchors; QA = [p_[0] for p_ in span_of(V5 + [a & b for i_, a in enumerate(V5) for b in V5[i_ + 1:]]).piv.values()]
+                            print(f'  chain birth at product #{t} (anchors {len(anchors)}, dim QA {len(QA)})', flush=True); continue
                 s.exact_birth(g)
             S = span_of(s.W()); assert S.has(P[i][0]) and S.has(P[i][1])
             s.ev.append(('prod', i)); maxw = max(maxw, len(s.alive))
@@ -243,6 +264,7 @@ class Design:
                     for _ in range(200):
                         x = s.rand_in(cand)
                         if not s.G.has(x) and inH(x): q = x; break
+                    if os.environ.get('LOADER_DEBUG'): print('  late-anchor candidates', len(cand), 'q', q is not None, flush=True)
                     if q is not None:
                         Wsp = span_of(s.W())
                         keep = [v for v in intersect(s.G, Fn + [q]) if Wsp.has(v)] + need + anchors
