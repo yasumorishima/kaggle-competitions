@@ -1,0 +1,7 @@
+{
+ "id": "owneval-1",
+ "action": "kernel",
+ "dir": "kernels/owneval",
+ "wait": "no",
+ "memo": "自前の agent（gga/own/）の最初の GPU の対：同じ練習場 13 本×10 分・同じ種で、own_llm（速い層＋自前の LLM の遅い層）と own_off（速い層だけ）。問い：遅い層が見たことのないゲームの平均を上げるか。合格：own_llm − own_off ≥ +0.10（練習場の平均）、例外・時間切れ 0、LLM の返答の中央 ≤ 2 秒、計画の parse 率 ≥ 90%。serve が立たなければ own_serve.log で直して owneval-2。約 5 GPU 時間（serve の導入 20〜40 分＋2×13×10 分）。12-14 00:0x 以降（Enveda の締切の日。Enveda の GPU を先に残す）。提出なし。"
+}
