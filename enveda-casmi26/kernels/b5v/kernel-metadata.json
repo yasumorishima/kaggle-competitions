@@ -1,0 +1,29 @@
+{
+  "id": "yasunorim/casmi26-b5v-ownpc",
+  "title": "casmi26 b5v ownpc",
+  "code_file": "main.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_tpu": "false",
+  "enable_internet": "false",
+  "dataset_sources": [
+    "yasunorim/casmi26-offline-wheels",
+    "yasunorim/casmi26-own-coconut-candidates",
+    "yasunorim/casmi26-own-pubchem-popularity",
+    "yasunorim/casmi26-own-enamine-tier",
+    "yasunorim/casmi26-own-pubchem-tier",
+    "aryanawasthiteykik/casmi26-e180-not-in-train"
+  ],
+  "competition_sources": [
+    "enveda-CASMI26-molecule-id-mass-spectra"
+  ],
+  "kernel_sources": [
+    "yasunorim/casmi26-fp2-peak-transformer",
+    "yasunorim/casmi26-fp2all-heldout",
+    "yasunorim/casmi26-fp2s1",
+    "yasunorim/casmi26-fp2s2"
+  ],
+  "model_sources": []
+}

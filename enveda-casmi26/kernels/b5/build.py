@@ -32,6 +32,10 @@ Options appended with "+":
   ewT_W   Enamine ranking: analog + W * exp((ll - max ll) / T) (default T 50, W 0.2)
   sens    average fp2 v2 with the seed members (fp2s1, fp2s2; fp2all stays out: it cost 0.009 on the LB)
   onlyX   use only the fp2 weights whose path contains X (e.g. onlyfp2s2 = the 24-epoch seed alone)
+  pcR.R.R own-pc: the same fixed-rank insertion as enR.R.R, but from the own PubChem tier (datasets/pubchem-tier,
+          PubMed-linked structures, yasunorim/casmi26-own-pubchem-tier) instead of the Enamine tier
+  elL     tier slots only when the molecule's best library match is below L (default: below the gate)
+  ef      rank the tier candidates by fp2 alone (log-likelihood; analog only breaks ties) instead of ewT_W
   ppmX    candidate window +-X ppm instead of 10 (enveda-180 errors: 99% < 4.4 ppm, max 7.1;
           eval/ppm_window.py: 5 ppm -> c2 +0.004, c1 unchanged)
 e.g. exp50_0.2+ens+g0.75, exp50_0.2+tp0.7, exp50_0.2+tp0.7_0.5+en5.10.15.20.25
@@ -51,6 +55,11 @@ POP = next((float(o[3:]) for o in OPTS if o.startswith("pop")), 0.0)
 LA = next((o[2:].split("_") for o in OPTS if o.startswith("la")), None)
 LA_A, LA_L = (float(LA[0]), float(LA[1])) if LA else (0.0, 9.0)
 EN = next(([int(x) for x in o[2:].split(".")] for o in OPTS if o.startswith("en") and o != "ens"), [])
+PC = next(([int(x) for x in o[2:].split(".")] for o in OPTS if o.startswith("pc")), [])
+EN_FILE = "pubchem_tier.parquet" if PC else "enamine_tier.parquet"
+EN = EN or PC
+EL = next((float(o[2:]) for o in OPTS if o.startswith("el")), 9.0)
+EF = "ef" in OPTS
 EM = next((float(o[2:]) for o in OPTS if o.startswith("em")), 0.0)
 EW = next((o[2:].split("_") for o in OPTS if o.startswith("ew")), None)
 EN_T, EN_W = (float(EW[0]), float(EW[1])) if EW else (50.0, 0.2)
@@ -81,7 +90,9 @@ LA_A, LA_L = ''' + repr(LA_A) + ", " + repr(LA_L) + '''  # boost of library matc
 EN_SLOTS = ''' + repr(EN) + '''  # 1-based ranks for Enamine-tier candidates (empty = off)
 EN_MERGE = ''' + repr(EM) + '''  # > 0: the top 10 Enamine candidates compete with the pool on EN_MERGE * score
 EN_T, EN_W = ''' + repr(EN_T) + ", " + repr(EN_W) + '''  # Enamine ranking: analog + EN_W * exp((ll - max ll) / EN_T)
-_en_path = glob.glob("/kaggle/input/**/enamine_tier.parquet", recursive=True)
+EN_LIBMAX = ''' + repr(EL) + '''  # tier slots only when the best library match is below this (and below the gate)
+EN_FP2 = ''' + repr(EF) + '''  # True: tier candidates ranked by fp2 log-likelihood alone
+_en_path = sorted(glob.glob("/kaggle/input/**/''' + EN_FILE + '''", recursive=True), key=len)
 POP_MU = ''' + repr(POP) + '''  # popularity prior weight (log1p PubMed links per InChIKey14)
 _pop_path = glob.glob("/kaggle/input/**/pubchem_pop.parquet", recursive=True)
 POP = dict(zip(*pd.read_parquet(_pop_path[0], columns=["inchikey14", "n_pmid"]).values.T)) if POP_MU and _pop_path else {}
@@ -244,7 +255,7 @@ src = src.replace(old, old + '''    em = None
         E = E[~E.inchikey14.isin(set(S.inchikey14))].sort_values("fM")
         em, eik, esm = E.fM.values, E.inchikey14.values, E.smiles.values
         del E
-        log("enamine tier (not in pool)", len(em), "slots", EN_SLOTS)
+        log("tier", _en_path[0], "(not in pool)", len(em), "slots", EN_SLOTS, "libmax", EN_LIBMAX, "fp2 rank", EN_FP2)
 ''', 1)
 old = '''    for mid, g in test.groupby("molecule_id"):
         cands = cand[mid]
@@ -266,14 +277,17 @@ src = src.replace(old, '''            if em is not None and np.isfinite(tm.M[mid
                     eb, ebok = fp2_bits(list(es))
                     ell = eb @ np.log(p) + (1 - eb) @ np.log(1 - p)
                     ell[~ebok] = -1e9
-                    epred = np.sort(EM, 0)[-TOP_K:].sum(0) + EN_W * np.exp((ell - ell.max()) / EN_T)
+                    if EN_FP2:
+                        epred = ell + 1e-3 * np.sort(EM, 0)[-TOP_K:].sum(0)
+                    else:
+                        epred = np.sort(EM, 0)[-TOP_K:].sum(0) + EN_W * np.exp((ell - ell.max()) / EN_T)
                     epred[[f is None for f in efp]] = -1e9
                     top = np.argsort(-epred, kind="stable")[:10 if EN_MERGE else len(EN_SLOTS)]
                     etop = [(ek[i], es[i], float(epred[i])) for i in top if epred[i] > -1e8]
 ''' + old, 1)
 old = "        ranked = sorted(cands, key=lambda c: -score[c])[:25]\n"
 assert old in src
-src = src.replace(old, old + '''        if etop and not any(lib[c] >= LIB_GATE for c in cands):
+src = src.replace(old, old + '''        if etop and not any(lib[c] >= min(LIB_GATE, EN_LIBMAX) for c in cands):
             for k_, s_, _ in etop:
                 smi[k_] = s_
             if EN_MERGE:

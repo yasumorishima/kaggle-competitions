@@ -12,7 +12,8 @@
     "yasunorim/casmi26-offline-wheels",
     "yasunorim/casmi26-own-coconut-candidates",
     "yasunorim/casmi26-own-pubchem-popularity",
-    "yasunorim/casmi26-own-enamine-tier"
+    "yasunorim/casmi26-own-enamine-tier",
+    "yasunorim/casmi26-own-pubchem-tier"
   ],
   "competition_sources": [
     "enveda-CASMI26-molecule-id-mass-spectra"
