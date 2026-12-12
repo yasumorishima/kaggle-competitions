@@ -7,3 +7,7 @@
   (kernels/b5x2/val_rules.py; 75 settings TAU x K x P, exploration / confirmation halves). No setting beats b5x's rule:
   best on exploration (TAU 0.95, K 1, P 0.20) is -0.0015 on confirmation; the truth is among the products for only 7-8
   of 400 e180 molecules at any TAU, so wider insertion has almost nothing to find.
+- `b5x3/bound_20261212.json`: upper bound for a wider analog-edit vocabulary (eval/ae/bound3.py; e180-not-in-train 400):
+  truth among the products 7 (b5x vocabulary, tau 0.95) -> 10 (all vocabularies, 0.95) -> 13 (0.80-0.85); the NP
+  additions add 0, the gain comes from med-chem series edits and substituent moves. 6 extra molecules / 400 = 1.95
+  public molecules even if every one were ranked first, so b5x3 was stopped at the bound (coordinator rule: >= 2).
