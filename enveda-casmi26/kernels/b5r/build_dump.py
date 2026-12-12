@@ -8,6 +8,9 @@ Run b5r_dump.py with CASMI_COMP / CASMI_COCO / CASMI_INPUT and B5R_SET:
          COCONUT (any instrument, timsTOF rows first); np-examples structures are excluded. All their spectra are
          stripped from the library and the analog index (= class 2: structure in the pool, no public spectra).
   c4     the 250 enveda-np-examples molecules, stripped the same way (the never-trained check set).
+  c1np   the same 250 molecules with nothing stripped (class-1 type: the library still holds their spectra).
+  c1o    the same 250 molecules with only their Enveda (timsTOF) spectra stripped: other labs' spectra stay
+         (class 1 matched across instruments; partial library matches of the truth, the LB-sensitive case).
 Writes b5r_feats_<set>.parquet (molecule_id, key, label, features) and the base ranks (exp50_0.2+tp0.7_0.5).
 """
 import os
@@ -42,13 +45,13 @@ def make_set():
             "instrument_type", "ingest_lib"]
     npk = set(pq.read_table(tp, columns=["inchikey14"], filters=[("ingest_lib", "=", "enveda-np-examples")])
               .column(0).to_pylist())
-    if B5R_SET == "c4":
+    if B5R_SET in ("c4", "c1np", "c1o"):
         q = pq.read_table(tp, columns=cols, filters=[("ingest_lib", "=", "enveda-np-examples")]).to_pandas()
         q = q[q.adduct.isin(VAL_TADD)].sample(frac=1.0, random_state=0).groupby("inchikey14", sort=True).head(3)
     else:
         md = pq.read_table(tp, columns=["inchikey14", "adduct", "instrument_type", "ingest_lib"]).to_pandas()
         md = md[md.adduct.isin(VAL_TADD) & ~md.inchikey14.isin(npk)]
-        rs = np.random.RandomState(7)
+        rs = np.random.RandomState(int(os.environ.get("B5R_SEED", "7")))
         e = sorted(md.inchikey14[md.ingest_lib == "enveda-180"].unique())
         e = set(rs.choice(e, min(B5R_NE, len(e)), replace=False))
         ck = set(pickle.load(open(COCO + "/coco_meta.pkl", "rb"))["keys"]) if COCO else set()
@@ -63,7 +66,7 @@ def make_set():
         q = q.groupby("inchikey14", sort=True).head(3)
     rows, truth = [], {}
     for i, (k, g) in enumerate(q.groupby("inchikey14", sort=True)):
-        mid = f"r_{B5R_SET}_{i:05d}"
+        mid = f"r_{B5R_SET}{os.environ.get('B5R_SEED', '')}_{i:05d}"
         truth[mid] = k
         for _, r in g.iterrows():
             rows.append((mid, float(r.precursor_mz), r.adduct, r.ionization_mode, list(r.ms2_mzs),
@@ -71,7 +74,16 @@ def make_set():
     test = pd.DataFrame(rows, columns=["molecule_id", "precursor_mz", "adduct", "ionization_mode", "ms2_mzs",
                                        "ms2_normalized_intensities"])
     log("B5R set", B5R_SET, test.molecule_id.nunique(), "molecules", len(test), "spectra")
-    return test, truth, set(truth.values())
+    return test, truth, (set() if B5R_SET == "c1np" else set(truth.values()))
+
+
+def strip_mask(meta, strip):
+    """rows to drop from the library / analog index: all rows of the stripped structures, or for c1o only their
+    Enveda rows (timsTOF: enveda-np-examples, enveda-180), so other instruments' spectra stay (class 1, other lab)."""
+    m = meta.inchikey14.isin(strip).values.copy()
+    if B5R_SET == "c1o":
+        m &= meta.ingest_lib.isin(["enveda-np-examples", "enveda-180"]).values
+    return m
 
 '''
 anchor = "\n\ndef main():"
@@ -82,8 +94,10 @@ rep('    test = pd.read_parquet(COMP + "/test.parquet")\n    log("train"',
 rep('    smi = dict(zip(S.inchikey14, S.smiles))\n',
     '    smi = dict(zip(S.inchikey14, S.smiles))\n    fmass = dict(zip(S.inchikey14, S.fM))\n')
 rep('    lib_rows = meta.row.values[meta.inchikey14.isin(need).values]\n',
-    '    lib_rows = meta.row.values[meta.inchikey14.isin(need).values & ~meta.inchikey14.isin(B5R_STRIP).values]\n')
-rep('    m2 = meta.copy()\n', '    m2 = meta[~meta.inchikey14.isin(B5R_STRIP)].copy()\n')
+    '    lib_rows = meta.row.values[meta.inchikey14.isin(need).values & ~strip_mask(meta, B5R_STRIP)]\n')
+rep('    m2 = meta.copy()\n', '    m2 = meta[~strip_mask(meta, B5R_STRIP)].copy()\n')
+rep('"adduct", "instrument_type", "ionization_mode", "num_peaks"])\n    test, B5R_TRUTH',
+    '"adduct", "instrument_type", "ionization_mode", "num_peaks", "ingest_lib"])\n    test, B5R_TRUTH')
 rep('            ll[~okb] = -1e9\n',
     '            ll[~okb] = -1e9\n'
     '            _X = b5r_feats(cands, np.array([ana[c] for c in cands]), ll, np.array([lib[c] for c in cands]), M, items,\n'
@@ -95,7 +109,7 @@ rep('            ll[~okb] = -1e9\n',
 rep("    if B5X_PARTS:\n        b5x_bundle()\n",
     "    _d = pd.DataFrame(B5R_ROWS, columns=['molecule_id', 'key', 'label'])\n"
     "    _d = pd.concat([_d, pd.DataFrame(np.concatenate(B5R_X), columns=FEATS)], axis=1)\n"
-    "    _d.to_parquet(f'b5r_feats_{B5R_SET}.parquet', index=False)\n"
+    "    _d.to_parquet(f'b5r_feats_{B5R_SET}{os.environ.get(\"B5R_SEED\", \"\")}.parquet', index=False)\n"
     "    _s = pd.read_csv('submission.csv', dtype=str, keep_default_na=False)\n"
     "    _rk = []\n"
     "    for m, s in zip(_s.molecule_id, _s.smiles):\n"
