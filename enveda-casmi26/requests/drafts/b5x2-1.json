@@ -1,0 +1,8 @@
+{
+ "id": "b5x2-1",
+ "memo": "RECOMMENDATION: do not submit (local pair = 0; kept as a draft only because it was requested). Own line only (own share 100% of the decision code: b5 + b5x bundle F+AE + kernels/b5x2/bundle2.py; AE idea credited to heliosli's r3p, code ours; no public notebook code or public dataset in the kernel). Change vs b5x-1 (0.315): the analog-edit part (AE) is widened: every product of the molecule is scored by our site model and up to K = 3 products with p >= 0.10 go to ranks 2, 3, 4 (best at rank 1 under b5x's rule p >= 0.5 and own library match < 0.7); analog gate TAU 0.95. Hypothesis: more of the hidden answers outside the candidate pool are reachable by one natural-product edit of a library analog than one inserted product covers. Local test (kernels/b5x2/val_rules.py on 400 e180-not-in-train + 250 np-examples, exploration / confirmation halves, 75 settings tried = TAU {0.95, 0.90, 0.85} x K {1, 2, 3, 5, 8} x P {0.03, 0.05, 0.10, 0.20, 0.30}): no setting beats b5x; best on exploration (TAU 0.95, K 1, P 0.20) is -0.0015 [-0.0046, 0] on confirmation; this build (K 3, P 0.10, TAU 0.95) is identical to b5x on all 650 molecules. Reason: the truth is among the products for only 7 (TAU 0.95/0.90) to 8 (0.85) of 400 e180 molecules; b5x already inserts 4 of them, the rest have p 0.002-0.127. Upper bound of any insertion rule over b5x: about +0.3 molecules on the public LB (~130 molecules, 1 molecule = 0.008); effect estimate 0 (range -0.3..+0.3 molecules). Pair = b5x-1 (0.315). Runtime as b5x-1 + 30 s (local smoke on the visible 400: 244 s, AE 23 molecules / 40 products).",
+ "action": "kernel",
+ "dir": "kernels/b5x2",
+ "submit": "submit",
+ "message": "b5x2-1: b5x with widened analog-edit insert (K 3, p >= 0.10)"
+}
