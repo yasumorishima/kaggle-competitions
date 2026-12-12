@@ -5,3 +5,9 @@
 - `sim/family_pool_check_1208.json`: tools/family_pool_check.py — within-family (claude/gpt/gemini/glm) balanced accuracy on train.csv of TF-IDF LinearSVC evidence trained on train (prompt-grouped OOF), on pool v19, on pool v19+fresh; paired differences with prompt-bootstrap 95% intervals.
 - `sim/famev_sim_1208.json`: tools/famev_sim.py — the pool within-family evidence added to a stand-in stack on close family calls; weak stand-in (0.39, half-split chosen/confirmed) and oracle-strengthened stand-ins at 0.55 / 0.65 / 0.73.
 - `sim/own_famev_oof_1210.json`: tools/own_famev_oof.py — own-famev (within-family readers fit on Open Pool v19) and a pool 18-class reader added to our own stack (ntl0, OOF 0.455) and to ntl0-rel (OOF 0.496, true-prompt centring); half-split chosen/confirmed, full-data best with prompt-bootstrap 95% intervals, fixed/broken counts and per-class recall.
+- `sim/p18_confusion_1212.json`: tools/p18_confusion.py — confusion of ntl6-p18famev (LB 0.473) on the prompt-grouped OOF (0.513): per-class recall, family confusion, within/cross-family error counts, top true->pred pairs, full 18x18 matrix.
+- `sim/meta_oof_1212.json`: tools/meta_oof.py — learned multinomial-LR stacking of all reader scores in place of the hand rule (C chosen on half, confirmed on the other half).
+- `sim/prel_oof_1212.json`: tools/prel_oof.py — pool style readers (sty: style features; prel: prompt-centred style features, both fit on Open Pool v19) added to p18famev.
+- `sim/preln_oof_1212.json`: tools/preln_oof.py — prompt-centred SVD n-gram pool reader (prel-ngram) alone and with prel, on p18famev; also without the train rel head.
+- `sim/preln_robust_1212.json`: tools/preln_robust.py — prel + prel-ngram under imperfect groupings (rows dropped from prompts, two prompts merged, recovered capped-agglomeration groups).
+- `sim/ntl7_breakdown_1212.json`: per-class recall and within/cross-family errors, p18famev vs ntl7-prel (ngram 0.75, prel 0.5) on the OOF.
