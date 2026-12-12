@@ -17,6 +17,17 @@ What this does, in a background thread so the kernel can start the competition s
   4. publish the URL in os.environ["GGA_OWN_LLM"] at once (the agent's planner simply fails and retries until the
      server answers /health, so games before that are played by the fast layer alone).
 Every step logs to /kaggle/working/own_serve.log with its wall time.
+
+own3 (12-12, after own2-1 did not come up in 2,400 s: install 645 s, then 35/38 shards in 28 min):
+  - the weights are read into the page cache from the first second, in SGLang's loader order, by our own threads,
+    in parallel with the install (prefetch_plan picks the threads and a byte budget from /proc/meminfo, leaving room
+    for the PLE embeddings that SGLang keeps in host memory);
+  - the venv comes from our own prebuilt archive when one is attached (kernel gga-ownvenv, built by
+    gga/own/build.py venv from the same wheelhouse and lock; restore_venv checks the lock's sha256), and the uv
+    install is only the fallback, with its cache on the venv's filesystem so files are hard-linked, not copied;
+  - SGLang loads the shards one at a time with its own one-shard lookahead prefetch and drops each shard from the
+    page cache after use (its default, 8 loader threads each holding a whole shard in host memory next to the
+    102 GB of PLE, is what crawled in own2-1).
 """
 from __future__ import annotations
 
@@ -36,6 +47,8 @@ PORT = 8011
 PREFIX = Path("/tmp/own-llm")
 LOG = Path("/kaggle/working/own_serve.log")
 T0 = time.time()
+GB = 1 << 30
+VENV_TAR = "own-venv.tar.zst"         # our prebuilt venv (kernel gga-ownvenv output), with own-venv.json beside it
 
 
 def log(msg: str):
@@ -64,6 +77,102 @@ def find_inputs(root=Path("/kaggle/input")):
     return lock, wheels, (idx.parent if idx else None)
 
 
+def meminfo() -> dict:
+    """/proc/meminfo in bytes (empty when unreadable)."""
+    out = {}
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            k, v = line.split(":", 1)
+            out[k] = int(v.split()[0]) * 1024
+    except Exception:
+        pass
+    return out
+
+
+def shard_files(model: Path) -> list:
+    """The checkpoint shards in SGLang's loader order (it sorts the paths; SGLANG_SORT_WEIGHT_FILES=0)."""
+    import json
+    idx = model / "model.safetensors.index.json"
+    names = set()
+    try:
+        names = set(json.loads(idx.read_text())["weight_map"].values())
+    except Exception:
+        pass
+    files = [model / n for n in names if (model / n).is_file()] or list(model.glob("*.safetensors"))
+    return sorted(files, key=str)
+
+
+def prefetch_plan(sizes: list, mem_total: int, mem_avail: int, reserve: int = 112 * GB) -> tuple:
+    """(threads, number of leading shards to read, bytes). The budget is what the page cache can hold until SGLang
+    gets there: available memory minus a reserve for the PLE embeddings SGLang copies to host memory (about 102 GB
+    in BF16 for this checkpoint) and the processes (10 GB). Threads follow the machine's memory: 4 on a big
+    machine (each reads a whole shard sequentially in 16 MB blocks), 2 on a small one, none without a budget."""
+    budget = max(0, min(mem_total, mem_avail) - reserve)
+    n, used = 0, 0
+    for sz in sizes:
+        if used + sz > budget:
+            break
+        used += sz
+        n += 1
+    threads = 0 if n == 0 else (4 if mem_total >= 128 * GB else 2)
+    return threads, n, used
+
+
+def loaded_shards(text: str) -> int:
+    """How many shards SGLang has loaded, from the last progress bar in its log (0 when none yet)."""
+    hits = re.findall(r"\|\s*(\d+)/(\d+) \[", text[-4000:])
+    return int(hits[-1][0]) if hits else 0
+
+
+def _read_file(path: Path, stop: threading.Event, block: int = 16 << 20) -> int:
+    n = 0
+    with open(path, "rb", buffering=0) as f:
+        while not stop.is_set():
+            b = f.read(block)
+            if not b:
+                break
+            n += len(b)
+    return n
+
+
+def prefetch(model: Path):
+    """Read the first shards into the page cache while the venv is being made (background, best effort)."""
+    import concurrent.futures as cf
+    files = shard_files(model)
+    sizes = [f.stat().st_size for f in files]
+    mi = meminfo()
+    threads, n, nbytes = prefetch_plan(sizes, mi.get("MemTotal", 0), mi.get("MemAvailable", 0))
+    log(f"prefetch plan: MemTotal {mi.get('MemTotal', 0) / GB:.0f} GB, available {mi.get('MemAvailable', 0) / GB:.0f} GB,"
+        f" checkpoint {len(files)} shards {sum(sizes) / GB:.1f} GB -> {threads} threads, first {n} shards"
+        f" {nbytes / GB:.1f} GB")
+    STATE["prefetch"] = {"threads": threads, "shards": n, "planned_gb": round(nbytes / GB, 1), "read_gb": 0.0}
+    if not threads:
+        return
+    stop = threading.Event()
+    STATE["prefetch_stop"] = stop
+    sg = Path("/kaggle/working/own_sglang.log")
+    t, done = time.time(), 0
+
+    def one(i):
+        try:
+            if sg.exists() and loaded_shards(sg.read_text(errors="replace")) > i:
+                return 0                       # SGLang is already past this shard: do not refill what it dropped
+        except Exception:
+            pass
+        return _read_file(files[i], stop)
+
+    with cf.ThreadPoolExecutor(max_workers=threads, thread_name_prefix="own-prefetch") as ex:
+        for k, got in enumerate(ex.map(one, range(n)), 1):
+            done += got
+            STATE["prefetch"]["read_gb"] = round(done / GB, 1)
+            if k % 4 == 0 or k == n:
+                mi = meminfo()
+                el = max(time.time() - t, 1e-6)
+                log(f"prefetch {k}/{n} shards {done / GB:.1f} GB in {el:.0f}s ({done / el / 1e6:.0f} MB/s);"
+                    f" available {mi.get('MemAvailable', 0) / GB:.0f} GB, cached {mi.get('Cached', 0) / GB:.0f} GB")
+    STATE["prefetch"]["s"] = round(time.time() - t, 1)
+
+
 def py_version(exe):
     try:
         out = subprocess.run([str(exe), "-c", "import sys; print(sys.version_info[0], sys.version_info[1])"],
@@ -90,38 +199,122 @@ def python312(root=Path("/kaggle/input")):
     raise RuntimeError("no Python 3.12 (image or python-build-standalone tarball)")
 
 
-def run(cmd, env=None):
+def run(cmd, env=None, out_log: Path | None = None):
     t = time.time()
     r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, env=env)
     log(f"{Path(str(cmd[0])).name} {' '.join(map(str, cmd[1:4]))} ... rc={r.returncode} {time.time() - t:.0f}s")
+    if out_log is not None:
+        try:
+            with out_log.open("a") as f:
+                f.write(f"$ {' '.join(map(str, cmd))}\n{r.stdout}{r.stderr}\n")
+        except Exception:
+            pass
     if r.returncode:
         log((r.stdout + r.stderr)[-3000:])
         raise RuntimeError(f"failed: {cmd[:3]}")
     return r
 
 
-def install(lock: Path, wheels: Path) -> Path:
-    venv = PREFIX / "venv"
-    py = venv / "bin/python"
-    env = dict(os.environ, UV_OFFLINE="1", UV_PYTHON_DOWNLOADS="never", PYTHONNOUSERSITE="1")
+def uv_env(prefix: Path = PREFIX, fast: bool = True) -> dict:
+    """uv's settings. fast: the cache on the venv's filesystem (so the default hard-link mode links instead of
+    falling back to copying every file across filesystems), no bytecode compilation, one install job per CPU.
+    not fast: uv's defaults, as own2-1 ran (the cache under ~/.cache), for the builder's A/B timing."""
+    env = dict(os.environ, UV_OFFLINE="1", UV_PYTHON_DOWNLOADS="never", PYTHONNOUSERSITE="1", UV_NO_PROGRESS="1")
     env.pop("PYTHONPATH", None)
+    if fast:
+        env.update(UV_CACHE_DIR=str(prefix / "uv-cache"), UV_LINK_MODE="hardlink", UV_COMPILE_BYTECODE="0",
+                   UV_CONCURRENT_INSTALLS=str(max(4, os.cpu_count() or 4)))
+    return env
+
+
+def uv_binary(wheels: Path, prefix: Path = PREFIX) -> Path:
     uvw = sorted(wheels.glob("uv-*.whl"))
     if len(uvw) != 1:
         raise RuntimeError(f"expected one uv wheel, found {len(uvw)}")
-    uv = PREFIX / "bin/uv"
-    uv.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(uvw[0]) as z:
-        name = next(n for n in z.namelist() if n.endswith("/uv") or n == "uv")
-        uv.write_bytes(z.read(name))
-    uv.chmod(0o755)
+    uv = prefix / "bin/uv"
+    if not uv.exists():
+        uv.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(uvw[0]) as z:
+            name = next(n for n in z.namelist() if n.endswith("/uv") or n == "uv")
+            uv.write_bytes(z.read(name))
+        uv.chmod(0o755)
+    return uv
+
+
+def install(lock: Path, wheels: Path, prefix: Path = PREFIX, fast: bool = True) -> Path:
+    venv = prefix / "venv"
+    py = venv / "bin/python"
+    env = uv_env(prefix, fast)
+    uv = uv_binary(wheels, prefix)
+    uvlog = Path(f"/kaggle/working/own_uv{'' if fast else '_default'}.log")
     if not py.exists():
         run([uv, "venv", "--python", python312(), venv], env)
     pip = [uv, "pip", "install", "--python", py, "--no-index", "--find-links", wheels]
-    run(pip + ["-r", lock], env)
+    run(pip + ["-v", "-r", lock], env, uvlog)
     sg = sorted(wheels.glob("sglang-*.whl"))
     if len(sg) == 1:
-        run(pip + ["--reinstall", "--no-deps", sg[0]], env)
+        run(pip + ["--reinstall", "--no-deps", sg[0]], env, uvlog)
     return venv
+
+
+def file_sha256(p: Path) -> str:
+    import hashlib
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def find_venv_tar(root=Path("/kaggle/input")):
+    return next(iter(sorted(root.rglob(VENV_TAR))), None)
+
+
+def restore_venv(lock: Path, wheels: Path, root=Path("/kaggle/input"), prefix: Path = PREFIX):
+    """Unpack our prebuilt venv when it is attached and was built from this very lock; None otherwise (the caller
+    then installs). zstd's command line when the image has it, else the zstandard wheel from the wheelhouse."""
+    import json
+    tar = find_venv_tar(root)
+    if tar is None:
+        log("no prebuilt venv attached -> uv install")
+        return None
+    try:
+        man = json.loads((tar.parent / "own-venv.json").read_text())
+    except Exception as e:
+        log(f"prebuilt venv without a readable own-venv.json ({e}) -> uv install")
+        return None
+    if man.get("lock_sha256") != file_sha256(lock):
+        log("prebuilt venv was built from another lock -> uv install")
+        return None
+    venv = prefix / "venv"
+    if venv.exists():
+        shutil.rmtree(venv, ignore_errors=True)
+    dest = prefix.parent
+    t = time.time()
+    try:
+        if shutil.which("zstd") and shutil.which("tar"):
+            z = subprocess.Popen(["zstd", "-d", "-q", "-c", "-T0", str(tar)], stdout=subprocess.PIPE)
+            r = subprocess.run(["tar", "-x", "-C", str(dest)], stdin=z.stdout, capture_output=True, text=True)
+            z.stdout.close()
+            zr = z.wait()
+            if r.returncode or zr:
+                raise RuntimeError(f"zstd rc={zr} tar rc={r.returncode} {r.stderr[-500:]}")
+            how = "zstd+tar"
+        else:
+            zw = sorted(wheels.glob("zstandard-*.whl"))
+            lib = prefix / "zstd-lib"
+            with zipfile.ZipFile(zw[0]) as zf:
+                zf.extractall(lib)
+            code = ("import sys, tarfile; sys.path.insert(0, sys.argv[1]); import zstandard\n"
+                    "with open(sys.argv[2], 'rb') as f, zstandard.ZstdDecompressor().stream_reader(f) as r,"
+                    " tarfile.open(fileobj=r, mode='r|') as t:\n"
+                    "    t.extractall(sys.argv[3], **({'filter': 'fully_trusted'} if hasattr(tarfile, 'fully_trusted_filter') else {}))\n")
+            run([python312(), "-I", "-c", code, lib, tar, dest])
+            how = "python zstandard"
+        log(f"prebuilt venv {tar} ({tar.stat().st_size / GB:.1f} GB, built {man.get('built', '?')}) unpacked with"
+            f" {how} in {time.time() - t:.0f}s")
+        run([venv / "bin/python", "-c", "import sglang, torch; print(sglang.__version__, torch.__version__)"])
+        return venv
+    except Exception as e:
+        log(f"prebuilt venv failed ({type(e).__name__}: {e}) -> uv install")
+        shutil.rmtree(venv, ignore_errors=True)
+        return None
 
 
 def cuda_env(venv: Path) -> dict:
@@ -154,6 +347,7 @@ def cuda_env(venv: Path) -> dict:
         (cache / sub).mkdir(parents=True, exist_ok=True)
         env.setdefault(k, str(cache / sub))
     env.setdefault("MAX_JOBS", str(max(2, (os.cpu_count() or 4) // 2)))
+    env.setdefault("SGLANG_WEIGHT_LOADER_PREFETCH_LOOKAHEAD", "true")   # one shard ahead of the serial loader
     return env
 
 
@@ -168,7 +362,11 @@ def serve_args(venv: Path, model: Path) -> list:
          "--host", "127.0.0.1", "--port", PORT, "--trust-remote-code", "--dtype", "bfloat16",
          "--quantization", "auto-round", "--context-length", 8192, "--max-running-requests", 2,
          "--mem-fraction-static", 0.90, "--kv-cache-dtype", "fp8_e4m3", "--max-mamba-cache-size", 16,
-         "--ple-offload-embedding", "--reasoning-parser", "qwen3"]
+         "--ple-offload-embedding", "--reasoning-parser", "qwen3",
+         # loading (own3): serial loader + SGLang's own one-shard lookahead prefetch with 4 range readers, each shard
+         # dropped from the page cache once copied (own2-1's default multi-thread load crawled at ~110 MB/s)
+         "--load-format", "safetensors", "--weight-loader-prefetch-checkpoints",
+         "--weight-loader-prefetch-num-threads", 4, "--weight-loader-drop-cache-after-load"]
     if (model / "chat_template.jinja").is_file():
         a += ["--chat-template", model / "chat_template.jinja"]
     return [str(x) for x in a]
@@ -182,7 +380,27 @@ def healthy(timeout=2.0) -> bool:
         return False
 
 
-STATE = {"proc": None, "error": None, "ready_s": None}
+STATE = {"proc": None, "error": None, "ready_s": None, "venv": None, "venv_s": None, "prefetch": None,
+         "prefetch_stop": None}
+
+
+def diagnostics():
+    mi = meminfo()
+    log(f"machine: {os.cpu_count()} CPUs, MemTotal {mi.get('MemTotal', 0) / GB:.0f} GB, available"
+        f" {mi.get('MemAvailable', 0) / GB:.0f} GB")
+    for d in ("/tmp", "/root", "/kaggle/working", "/dev/shm"):
+        try:
+            u = shutil.disk_usage(d)
+            log(f"disk {d}: free {u.free / GB:.0f} of {u.total / GB:.0f} GB, device {os.stat(d).st_dev}")
+        except Exception:
+            pass
+
+
+def _prefetch_safe(model: Path):
+    try:
+        prefetch(model)
+    except Exception as e:
+        log(f"prefetch stopped: {type(e).__name__}: {e}")
 
 
 def _worker():
@@ -191,7 +409,14 @@ def _worker():
         log(f"inputs lock={lock} wheels={wheels} model={model}")
         if not (lock and wheels and model):
             raise RuntimeError("missing input: attach the wheelhouse dataset and the w4a16 model")
-        venv = install(lock, wheels)
+        diagnostics()
+        threading.Thread(target=_prefetch_safe, args=(model,), name="own-prefetch", daemon=True).start()
+        t = time.time()
+        venv = restore_venv(lock, wheels)
+        STATE["venv"] = "prebuilt" if venv else "uv"
+        venv = venv or install(lock, wheels)
+        STATE["venv_s"] = round(time.time() - t, 1)
+        log(f"venv ready ({STATE['venv']}) in {STATE['venv_s']}s")
         env = cuda_env(venv)
         args = serve_args(venv, model)
         log("launch " + " ".join(args[1:]))
@@ -219,7 +444,7 @@ def wait_ready(timeout_s: float) -> dict:
     end = time.time() + timeout_s
     while time.time() < end and STATE["ready_s"] is None and STATE["error"] is None:
         time.sleep(5)
-    return {k: v for k, v in STATE.items() if k != "proc"}
+    return {k: v for k, v in STATE.items() if k not in ("proc", "prefetch_stop")}
 
 
 def gate(state: dict, probe: dict | None, max_ready_s: float = 900.0, min_parse: float = 0.9,

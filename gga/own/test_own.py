@@ -156,5 +156,48 @@ check("serve args: PLE offload, fp8 KV, 16 mamba slots, 0.90",
       "--ple-offload-embedding" in args and args[args.index("--kv-cache-dtype") + 1] == "fp8_e4m3"
       and args[args.index("--max-mamba-cache-size") + 1] == "16" and args[args.index("--mem-fraction-static") + 1] == "0.9")
 
+# own3: start-up within 900 s (prefetch plan, loader progress, shard order, load flags, prebuilt venv checks)
+G = S.GB
+th, n, nb = S.prefetch_plan([5 * G] * 38, 185 * G, 182 * G)
+check("prefetch plan: 185 GB machine -> 4 threads, 14 shards (70 GB) under the PLE reserve", (th, n, nb) == (4, 14, 70 * G))
+check("prefetch plan: small machine -> no prefetch", S.prefetch_plan([5 * G] * 38, 100 * G, 95 * G) == (0, 0, 0))
+check("prefetch plan: mid machine -> 2 threads", S.prefetch_plan([5 * G] * 38, 126 * G, 124 * G)[0] == 2)
+bar = "Multi-thread loading shards:  89% Completed | 34/38 [27:36<02:09, 32.29s/it]Loading safetensors checkpoint shards:  13% Completed | 5/38 [00:40<"
+check("loaded shards: last progress bar wins", S.loaded_shards(bar) == 5 and S.loaded_shards("no bar yet") == 0)
+import json as _json, tempfile as _tf, shutil as _sh
+_tmp = Path(_tf.mkdtemp())
+try:
+    (_tmp / "m").mkdir()
+    for nm in ("model-00010-of-00038.safetensors", "model-00002-of-00038.safetensors", "model-00001-of-00038.safetensors",
+               "drafter.safetensors"):
+        (_tmp / "m" / nm).write_bytes(b"x" * 10)
+    (_tmp / "m" / "model.safetensors.index.json").write_text(_json.dumps({"weight_map": {
+        "a": "model-00010-of-00038.safetensors", "b": "model-00001-of-00038.safetensors",
+        "c": "model-00002-of-00038.safetensors", "d": "model-00001-of-00038.safetensors"}}))
+    check("shard files: index only, sorted like SGLang",
+          [f.name for f in S.shard_files(_tmp / "m")] == ["model-00001-of-00038.safetensors",
+                                                         "model-00002-of-00038.safetensors", "model-00010-of-00038.safetensors"])
+    S.LOG = _tmp / "serve.log"
+    lock = _tmp / "requirements.lock"; lock.write_text("sglang==0.5.19\n")
+    wh = _tmp / "wheels"; wh.mkdir()
+    inp = _tmp / "input"; inp.mkdir()
+    check("restore: nothing attached -> None", S.restore_venv(lock, wh, root=inp, prefix=_tmp / "own-llm") is None)
+    (inp / S.VENV_TAR).write_bytes(b"not an archive")
+    (inp / "own-venv.json").write_text(_json.dumps({"lock_sha256": "0" * 64}))
+    check("restore: other lock -> None", S.restore_venv(lock, wh, root=inp, prefix=_tmp / "own-llm") is None)
+    (inp / "own-venv.json").write_text(_json.dumps({"lock_sha256": S.file_sha256(lock)}))
+    check("restore: broken archive -> None, no half venv left",
+          S.restore_venv(lock, wh, root=inp, prefix=_tmp / "own-llm") is None and not (_tmp / "own-llm/venv").exists())
+    e = S.uv_env(_tmp / "own-llm", True)
+    check("uv env: cache beside the venv, hard links, no bytecode; defaults untouched when not fast",
+          e["UV_CACHE_DIR"] == str(_tmp / "own-llm/uv-cache") and e["UV_LINK_MODE"] == "hardlink"
+          and e["UV_COMPILE_BYTECODE"] == "0" and "UV_LINK_MODE" not in S.uv_env(_tmp, False))
+finally:
+    _sh.rmtree(_tmp, ignore_errors=True)
+check("serve args: serial load + SGLang lookahead prefetch (4 readers) + drop cache",
+      "--weight-loader-prefetch-checkpoints" in args and "--weight-loader-drop-cache-after-load" in args
+      and args[args.index("--weight-loader-prefetch-num-threads") + 1] == "4"
+      and args[args.index("--load-format") + 1] == "safetensors")
+
 print(f"\n{'ALL PASS' if not FAILS else 'FAILED: ' + ', '.join(FAILS)} (validate={'on' if validate else 'off'})")
 sys.exit(1 if FAILS else 0)
