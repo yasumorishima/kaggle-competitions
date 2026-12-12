@@ -131,5 +131,30 @@ for i in range(30):
 time.sleep(0.5)
 check("dead server: valid actions, failures counted", ok and ag.planner.stats["failed"] >= 1)
 
+# start-up self-check (commit run): probe with the slow layer's own prompt/parser, and the gate's verdict
+st = A.probe(A.DummyBackend(latency=0.01, seed=3), n=20)
+check(f"probe dummy: counts add up ({st['asked']}, {st['parsed']}, {st['failed']})",
+      st["asked"] == 20 and st["parsed"] + st["failed"] == 20 and st["parsed"] >= 14)
+check("probe dummy: latency stats", st["lat_med"] is not None and st["lat_p90"] >= st["lat_med"] and st["lat_max"] < 1)
+check("probe frames: 3 synthetic 1600x900 screens", len(A.probe_frames()) == 3
+      and Image.open(io.BytesIO(A.probe_frames()[0])).size == (1600, 900))
+st_dead = A.probe(A.make_backend("http://127.0.0.1:9"), n=3)
+check("probe dead server: all failed, errors kept", st_dead["failed"] == 3 and st_dead["parse_rate"] == 0
+      and st_dead["errors"])
+sspec = importlib.util.spec_from_file_location("own_serve", HERE / "serve.py")
+S = importlib.util.module_from_spec(sspec)
+sspec.loader.exec_module(S)
+good = {"asked": 12, "parse_rate": 1.0, "lat_med": 0.9}
+check("gate: ready + good probe -> ok", S.gate({"ready_s": 420.0, "error": None}, good) == (True, []))
+check("gate: server failed -> not ok", not S.gate({"ready_s": None, "error": "RuntimeError: x"}, None)[0])
+check("gate: not ready -> not ok", not S.gate({"ready_s": None, "error": None}, None)[0])
+check("gate: too late -> not ok", not S.gate({"ready_s": 1200.0, "error": None}, good)[0])
+check("gate: low parse -> not ok", not S.gate({"ready_s": 400.0, "error": None}, dict(good, parse_rate=0.5))[0])
+check("gate: slow answers -> not ok", not S.gate({"ready_s": 400.0, "error": None}, dict(good, lat_med=6.0))[0])
+args = S.serve_args(Path("/v"), Path("/m"))
+check("serve args: PLE offload, fp8 KV, 16 mamba slots, 0.90",
+      "--ple-offload-embedding" in args and args[args.index("--kv-cache-dtype") + 1] == "fp8_e4m3"
+      and args[args.index("--max-mamba-cache-size") + 1] == "16" and args[args.index("--mem-fraction-static") + 1] == "0.9")
+
 print(f"\n{'ALL PASS' if not FAILS else 'FAILED: ' + ', '.join(FAILS)} (validate={'on' if validate else 'off'})")
 sys.exit(1 if FAILS else 0)

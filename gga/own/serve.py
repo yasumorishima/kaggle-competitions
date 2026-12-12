@@ -1,5 +1,6 @@
-"""Start the served vision LLM for the slow layer on a Kaggle GPU kernel (ours; not yet run on a GPU: first run is the
-12-14 smoke test).
+"""Start the served vision LLM for the slow layer on a Kaggle GPU kernel (ours). own1-1 (12-12) submitted it without
+ever running it: the commit run exits after the placeholder, so nothing of the start-up was seen. From own2 on, the
+commit run waits for the server and probes it (wait_ready, gate; agent.probe) and fails before submission.
 
 Components (attached as kernel inputs, used as libraries, credited in the kernel's SOURCE.txt):
 - the serving library: an offline wheelhouse of an SGLang build (dataset dfranzen/pennyroyal-v253: wheels/,
@@ -145,16 +146,29 @@ def cuda_env(venv: Path) -> dict:
                    LD_LIBRARY_PATH=f"{lib}:" + env.get("LD_LIBRARY_PATH", ""))
     else:
         env["PATH"] = f"{venv}/bin:" + env.get("PATH", "")
+    # JIT caches on the local disk (no prebuilt cache: the kernels compile on first use, which the self-check times)
+    cache = PREFIX / "cache"
+    for k, sub in (("TORCHINDUCTOR_CACHE_DIR", "torchinductor"), ("TRITON_CACHE_DIR", "triton"),
+                   ("FLASHINFER_WORKSPACE_BASE", "flashinfer"), ("SGLANG_CACHE_DIR", "sglang"),
+                   ("TVM_FFI_CACHE_DIR", "tvm_ffi"), ("TILELANG_CACHE_DIR", "tilelang")):
+        (cache / sub).mkdir(parents=True, exist_ok=True)
+        env.setdefault(k, str(cache / sub))
+    env.setdefault("MAX_JOBS", str(max(2, (os.cpu_count() or 4) // 2)))
     return env
 
 
 def serve_args(venv: Path, model: Path) -> list:
     """A conservative argument set: one request at a time (the planner sends at most one), a short context
     (one image + a few hundred tokens of text), no speculative decoding."""
+    # Memory values seen to fit this checkpoint on the RTX Pro 6000 (96 GB) in our v14gpu run's SGLang log: the
+    # weights take 69.9 GB on the GPU with the PLE embeddings in host memory (on by default for BF16 on CUDA, set
+    # here explicitly), a 16-slot mamba state cache 0.9 GB, an FP8 KV cache. 0.80 left about 6 GB for the KV and
+    # mamba pools with SGLang's default mamba sizing, which our own start-up never exercised.
     a = [venv / "bin/sglang", "serve", "--model-path", model, "--served-model-name", "own",
          "--host", "127.0.0.1", "--port", PORT, "--trust-remote-code", "--dtype", "bfloat16",
          "--quantization", "auto-round", "--context-length", 8192, "--max-running-requests", 2,
-         "--mem-fraction-static", 0.80, "--reasoning-parser", "qwen3"]
+         "--mem-fraction-static", 0.90, "--kv-cache-dtype", "fp8_e4m3", "--max-mamba-cache-size", 16,
+         "--ple-offload-embedding", "--reasoning-parser", "qwen3"]
     if (model / "chat_template.jinja").is_file():
         a += ["--chat-template", model / "chat_template.jinja"]
     return [str(x) for x in a]
@@ -193,6 +207,41 @@ def _worker():
     except Exception as e:
         STATE["error"] = f"{type(e).__name__}: {e}"
         log("FAILED " + STATE["error"] + " -> the agent plays with the fast layer only")
+        try:
+            log("own_sglang.log tail:\n" + Path("/kaggle/working/own_sglang.log").read_text(errors="replace")[-3000:])
+        except Exception:
+            pass
+
+
+def wait_ready(timeout_s: float) -> dict:
+    """Block until the server answers /health, the worker failed, or timeout_s passed (the commit-run self-check;
+    the scoring run never waits). Returns a copy of STATE without the process handle."""
+    end = time.time() + timeout_s
+    while time.time() < end and STATE["ready_s"] is None and STATE["error"] is None:
+        time.sleep(5)
+    return {k: v for k, v in STATE.items() if k != "proc"}
+
+
+def gate(state: dict, probe: dict | None, max_ready_s: float = 900.0, min_parse: float = 0.9,
+         max_lat_med: float = 3.0) -> tuple:
+    """The self-check verdict: (ok, reasons). ok only when the server came up within max_ready_s and the probe
+    parsed at least min_parse of its answers with a median latency of at most max_lat_med seconds."""
+    why = []
+    if state.get("error"):
+        why.append(f"server failed: {state['error']}")
+    elif state.get("ready_s") is None:
+        why.append("server not ready before the wait ran out")
+    elif state["ready_s"] > max_ready_s:
+        why.append(f"ready at {state['ready_s']} s > {max_ready_s:.0f} s")
+    if not why:
+        if not probe or not probe.get("asked"):
+            why.append("no probe")
+        else:
+            if probe.get("parse_rate", 0) < min_parse:
+                why.append(f"parse rate {probe.get('parse_rate')} < {min_parse}")
+            if probe.get("lat_med") is None or probe["lat_med"] > max_lat_med:
+                why.append(f"median latency {probe.get('lat_med')} s > {max_lat_med} s")
+    return (not why), why
 
 
 def start() -> threading.Thread:

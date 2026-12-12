@@ -28,6 +28,25 @@ own_serve.start()        # background: install + launch; the agent plays with it
 print('own agent', len(OWN_AGENT), 'bytes; LLM', os.environ.get('GGA_OWN_LLM'), flush=True)
 from kaggle_evaluation.gga.gga_inference_server import GGAInferenceServer
 GGAInferenceServer().run()
+# ---- ours: start-up self-check, commit run only (the scoring rerun never gets here: run() serves until the end) ----
+# own1-1 was submitted with a server nobody had seen start. Here the commit run waits for it, asks it 12 times as
+# the slow layer does, logs the numbers to /kaggle/working/own_selfcheck.json, and fails (no submission) when the
+# server did not come up, came up too late, or answered badly.
+if os.getenv('KAGGLE_IS_COMPETITION_RERUN') is None and os.getenv('OWN_SELFCHECK', '1') != '0':
+    import json, time
+    import agent as _own_agent
+    _wait = float(os.getenv('OWN_SELFCHECK_WAIT_S', '2400'))
+    _state = own_serve.wait_ready(_wait)
+    _probe = None
+    if _state.get('ready_s') is not None:
+        _be = _own_agent.make_backend(os.environ['GGA_OWN_LLM'])
+        _probe = _own_agent.probe(_be, n=12)
+    _ok, _why = own_serve.gate(_state, _probe)
+    _rep = {'ok': _ok, 'why': _why, 'state': _state, 'probe': _probe, 'commit_wall_s': round(time.time() - own_serve.T0, 1)}
+    Path('/kaggle/working/own_selfcheck.json').write_text(json.dumps(_rep, indent=1, default=str))
+    print('own self-check', json.dumps(_rep, default=str)[:3000], flush=True)
+    if not _ok:
+        raise SystemExit('own self-check failed: ' + '; '.join(_why))
 '''
 
 EVAL_DRIVER = '''
