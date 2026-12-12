@@ -11,3 +11,4 @@
 - `sim/preln_oof_1212.json`: tools/preln_oof.py — prompt-centred SVD n-gram pool reader (prel-ngram) alone and with prel, on p18famev; also without the train rel head.
 - `sim/preln_robust_1212.json`: tools/preln_robust.py — prel + prel-ngram under imperfect groupings (rows dropped from prompts, two prompts merged, recovered capped-agglomeration groups).
 - `sim/ntl7_breakdown_1212.json`: per-class recall and within/cross-family errors, p18famev vs ntl7-prel (ngram 0.75, prel 0.5) on the OOF.
+- `sim/prel_transfer_1212.json`: tools/prel_transfer.py — why ntl7-prel (OOF +0.016) scored LB −0.002: 1,600-row public-LB-like draws of the paired gain (equal and Dirichlet class shares), groups of ~2–4 rows, the gemini-3.7↔3.8 swap and the pool's gemini rows inside the prompt groups, OOF→LB transfer of earlier parts.
