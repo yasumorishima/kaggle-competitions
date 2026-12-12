@@ -16,6 +16,11 @@ they beat the current table, including envelope/lift entries).
 Usage: python3 fastopt.py OUT_DIR NMIN NMAX STEP OFFSET SECONDS_BASE        (penalty squeeze)
        python3 fastopt.py multi OUT_DIR NMIN NMAX STEP OFFSET SECONDS_BASE  (separating-line multistart, main)
 """
+import os as _os
+# single-threaded BLAS: the L-BFGS-B step (setulb) was 50x slower with
+# threaded OpenBLAS on a shared machine (47.8 s -> 0.88 s per n=29 start)
+for _v in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
+    _os.environ.setdefault(_v, '1')
 import json
 import math
 import os

@@ -1,7 +1,9 @@
 """Search build.bandc_build over (r, c, c2, e, e2) and keep recipes that beat
 a per_n table (parameters only).
 
-Usage: python3 bandc_search.py PART NPARTS OUT.json PER_N.csv [RMAX] [WL]
+Usage: python3 bandc_search.py PART NPARTS OUT.json PER_N.csv [RMAX] [WL] [MODE]
+  MODE ii (default): c, c2 integers; is: c integer, c2 a multiple of
+  1/sqrt2 (either order); ss: both multiples of 1/sqrt2.
   Configurations whose side L cannot help even with L^2 - WL*L squares
   (default WL=0.88, below every efficiency seen) are skipped.
 """
@@ -23,18 +25,28 @@ def main():
     ours = {int(r['n']): float(r['L']) for r in csv.DictReader(open(sys.argv[4]))}
     rmax = int(sys.argv[5]) if len(sys.argv) > 5 else 45
     wl = float(sys.argv[6]) if len(sys.argv) > 6 else 0.88
+    mode = sys.argv[7] if len(sys.argv) > 7 else 'ii'
+    vi = [float(i) for i in range(0, 33)]
+    vs = [m / SQ2 for m in range(0, 47)]
+    A, B = {'ii': (vi, vi), 'is': (vi, vs), 'ss': (vs, vs)}[mode]
     jobs = []
     for r in range(1, rmax + 1):
-        for cs in range(0, 66):
-            L = (cs + r * SQ2) / 2
-            if L > 32.0 or L < 2:
-                continue
-            nmax = min(1000, math.floor(L * L - wl * L))
-            lo = max(1, math.floor((L - 1) ** 2))
-            if not any(ours[n] > L + 1e-9 for n in range(lo, nmax + 1)):
-                continue
-            for c in range(max(0, cs - math.floor(L), (cs - 3) // 2), cs // 2 + 1):
-                jobs.append((r, c, cs - c, L))
+        for a in A:
+            for b in B:
+                if mode != 'is' and b < a:
+                    continue
+                if abs(a - b) > 3.01:
+                    continue
+                L = (a + b + r * SQ2) / 2
+                if L > 32.0 or L < 2 or a > L or b > L:
+                    continue
+                nmax = min(1000, math.floor(L * L - wl * L))
+                lo = max(1, math.floor((L - 1) ** 2))
+                if not any(ours[n] > L + 1e-9 for n in range(lo, nmax + 1)):
+                    continue
+                jobs.append((r, a, b, L))
+                if mode == 'is':
+                    jobs.append((r, b, a, L))
     jobs = jobs[part::nparts]
     print('jobs', len(jobs), flush=True)
     res = []
