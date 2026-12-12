@@ -253,6 +253,33 @@ def band_build3(r, c, c2, spec, i, j):
     return L, sqs
 
 
+def brect_build(r, c, c2, e, p):
+    """Tilted block: r rows x p squares at 45 degrees forming an exact
+    rectangle whose long sides lie on x+y=c and x+y=c+r*sqrt2 (box side
+    L=(c+c2+r*sqrt2)/2) and whose short sides are flush lines x-y=-L+e and
+    x-y=-L+e+p*sqrt2.  Unlike the band (rows run wall to wall and end in
+    45-degree triangles at the walls), the short ends face axis staircases
+    filled greedily from the box corners: the block's whole boundary is a
+    45-degree staircase (0.354 per unit length), while a band also pays
+    0.354 per unit of the longer wall contact at each end (about 0.29 per
+    row in total).  Returns (L, squares) or (L, None) if the block does
+    not fit."""
+    L = (c + c2 + r * SQ2) / 2
+    eu = (1 / SQ2, -1 / SQ2)
+    es = (1 / SQ2, 1 / SQ2)
+    ulo = (-L + e) / SQ2
+    sqs = []
+    for t in range(r):
+        w = (c + t * SQ2) / SQ2 + 0.5
+        for q in range(p):
+            u = ulo + 0.5 + q
+            s = (u * eu[0] + w * es[0], u * eu[1] + w * es[1], Q)
+            if not inside(s, L):
+                return L, None
+            sqs.append(s)
+    return L, greedy_fill(sqs, L)
+
+
 def greedy_fill(sqs, L, H=None):
     W = L
     if H is None:
@@ -312,6 +339,9 @@ def build_recipe(n, rec, best):
     if kind == 'bandr':
         _, r, c, c2, spec, i, j = rec
         return band_build3(r, c, c2, spec, i, j)
+    if kind == 'brect':
+        _, r, c, c2, e, p = rec
+        return brect_build(r, c, c2, e, p)
     if kind == 'lift':
         _, n0, k = rec
         L0, small = build_recipe(n0, best[n0][1], best)
@@ -390,6 +420,15 @@ def make_table(opt_dir=None, log=print):
                 spec = None if spec is None else tuple(tuple(s) for s in spec)
                 L, sqs = band_build3(r, c, c2, spec, i, j)
                 offer(min(len(sqs), NMAX), L, ('bandr', r, c, c2, spec, i, j))
+    # tilted rectangle block with flush ends (recipes from a search over the
+    # family's integer parameters, stored as parameters only)
+    bt = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'brect.json')
+    if os.path.exists(bt):
+        with open(bt) as f:
+            for r, c, c2, e, p in json.load(f):
+                L, sqs = brect_build(r, c, c2, e, p)
+                if sqs is not None:
+                    offer(min(len(sqs), NMAX), L, ('brect', r, c, c2, e, p))
     # optimizer results
     if opt_dir and os.path.isdir(opt_dir):
         for fn in os.listdir(opt_dir):
