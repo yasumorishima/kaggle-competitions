@@ -31,6 +31,7 @@ import build  # noqa: E402
 import check  # noqa: E402
 
 MARGIN = 2e-9
+RANDOM_FRAC = float(os.environ.get('SQSQ_RANDOM_FRAC', '0.55'))  # share of random starts in run_n2
 AK = np.array([1.0, -1.0, -1.0, 1.0])
 BK = np.array([1.0, 1.0, -1.0, -1.0])
 
@@ -427,7 +428,7 @@ def run_n2(n, best, out_dir, budget, rng):
     while time.time() - t0 < budget:
         it += 1
         r = rng.random()
-        if r < 0.55:
+        if r < RANDOM_FRAC:
             L0 = found[0] * rng.uniform(1.0, 1.08)
             S = np.stack([rng.uniform(0.5, L0 - 0.5, n), rng.uniform(0.5, L0 - 0.5, n),
                           rng.uniform(0, math.pi / 2, n)], 1)
