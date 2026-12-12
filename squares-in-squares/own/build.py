@@ -280,6 +280,74 @@ def brect_build(r, c, c2, e, p):
     return L, greedy_fill(sqs, L)
 
 
+def zone_fill(sqs, L, c, c2):
+    """Greedy axis fill where each candidate is first taken from the lattice
+    of the box corner that owns its zone (below x+y=c: lower-left; above
+    x+y=2L-c2: upper-right; else the top-left / bottom-right corner by the
+    side of x=y), then a last pass over all four lattices.  On a plain band
+    this reproduces the exact staircases (greedy_fill does not)."""
+    g = Grid()
+    for s in sqs:
+        g.add(s)
+    out = list(sqs)
+    K = int(math.floor(L + EPS))
+
+    def zone(x, y):
+        if x + y < c + 1e-9:
+            return 0
+        if x + y > 2 * L - c2 - 1e-9:
+            return 3
+        return 1 if x < y else 2
+    cand = []
+    for i in range(K):
+        for j in range(K):
+            for z, (x, y) in enumerate(((i + 0.5, j + 0.5), (i + 0.5, L - j - 0.5),
+                                        (L - i - 0.5, j + 0.5), (L - i - 0.5, L - j - 0.5))):
+                cand.append((0 if zone(x, y) == z else 1, i + j, (x, y, 0.0)))
+    cand.sort(key=lambda t: (t[0], t[1]))
+    for _, _, s in cand:
+        if inside(s, L) and not g.hits(s):
+            g.add(s)
+            out.append(s)
+    return out
+
+
+def bandc_build(r, c, c2, e, e2):
+    """Band whose rows are also cut by the flush lines x-y=-L+e (top-left
+    corner) and x-y=L-e2 (bottom-right corner).  A row cut on one side is
+    packed against that line (so the corner staircase meets a straight edge),
+    otherwise against the start of its free chord.  e=e2=0 is the plain band;
+    large cuts give the tilted block of brect_build.  Axis squares by
+    zone_fill."""
+    L = (c + c2 + r * SQ2) / 2
+    LS = L * SQ2
+    eu = (1 / SQ2, -1 / SQ2)
+    es = (1 / SQ2, 1 / SQ2)
+    ul, uh = (-L + e) / SQ2, (L - e2) / SQ2
+    sqs = []
+    for t in range(r):
+        w = (c + t * SQ2) / SQ2 + 0.5
+        lo, hi = -1e18, 1e18
+        for b in (w - 0.5, w + 0.5):
+            lo = max(lo, -b, b - LS)
+            hi = min(hi, LS - b, b)
+        cutlo, cuthi = ul > lo, uh < hi
+        a, bnd = max(lo, ul), min(hi, uh)
+        m = math.floor(bnd - a + 1e-9)
+        if m <= 0:
+            continue
+        if cuthi and not cutlo:
+            start = bnd - m
+        elif cutlo or cuthi:
+            start = a
+        else:
+            start = (a + bnd) / 2 - m / 2
+        for q in range(m):
+            u = start + 0.5 + q
+            sqs.append((u * eu[0] + w * es[0], u * eu[1] + w * es[1], Q))
+    return L, zone_fill(sqs, L, c, c2)
+
+
 def greedy_fill(sqs, L, H=None):
     W = L
     if H is None:
@@ -339,6 +407,9 @@ def build_recipe(n, rec, best):
     if kind == 'bandr':
         _, r, c, c2, spec, i, j = rec
         return band_build3(r, c, c2, spec, i, j)
+    if kind == 'bandc':
+        _, r, c, c2, e, e2 = rec
+        return bandc_build(r, c, c2, e, e2)
     if kind == 'brect':
         _, r, c, c2, e, p = rec
         return brect_build(r, c, c2, e, p)
@@ -429,6 +500,13 @@ def make_table(opt_dir=None, log=print):
                 L, sqs = brect_build(r, c, c2, e, p)
                 if sqs is not None:
                     offer(min(len(sqs), NMAX), L, ('brect', r, c, c2, e, p))
+    # band cut by flush lines at the two band-end corners (search recipes)
+    bcp = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'bandc.json')
+    if os.path.exists(bcp):
+        with open(bcp) as f:
+            for r, c, c2, e, e2 in json.load(f):
+                L, sqs = bandc_build(r, c, c2, e, e2)
+                offer(min(len(sqs), NMAX), L, ('bandc', r, c, c2, e, e2))
     # optimizer results
     if opt_dir and os.path.isdir(opt_dir):
         for fn in os.listdir(opt_dir):
