@@ -31,6 +31,7 @@ import build  # noqa: E402
 import check  # noqa: E402
 
 MARGIN = 2e-9
+PLUS_FRAC = float(os.environ.get('SQSQ_PLUS_FRAC', '0.0'))  # share of 'n-1 plus one' starts
 RANDOM_FRAC = float(os.environ.get('SQSQ_RANDOM_FRAC', '0.55'))  # share of random starts in run_n2
 AK = np.array([1.0, -1.0, -1.0, 1.0])
 BK = np.array([1.0, 1.0, -1.0, -1.0])
@@ -422,13 +423,24 @@ def run_n2(n, best, out_dir, budget, rng):
     if n + 1 <= build.NMAX:
         _, s1 = build.build_recipe(n + 1, best[n + 1][1], best)
         s1 = np.array(s1[:n + 1], float)
+    s0 = None
+    if n - 1 >= 1:
+        Lm, s0 = build.build_recipe(n - 1, best[n - 1][1], best)
+        s0 = np.array(s0[:n - 1], float)
     t0 = time.time()
     found = (L_cur, None)
     it = 0
     while time.time() - t0 < budget:
         it += 1
         r = rng.random()
-        if r < RANDOM_FRAC:
+        if s0 is not None and rng.random() < PLUS_FRAC:
+            # best of n-1 plus one square dropped at a random spot
+            Lb = check.side_length(s0[:, 0], s0[:, 1], s0[:, 2])
+            extra = np.array([[rng.uniform(0.5, Lb - 0.5), rng.uniform(0.5, Lb - 0.5),
+                               rng.uniform(0, math.pi / 2)]])
+            S = np.vstack([s0, extra]) + rng.normal(0, rng.uniform(0.01, 0.1), (n, 3))
+            L0 = check.side_length(S[:, 0], S[:, 1], S[:, 2])
+        elif r < RANDOM_FRAC:
             L0 = found[0] * rng.uniform(1.0, 1.08)
             S = np.stack([rng.uniform(0.5, L0 - 0.5, n), rng.uniform(0.5, L0 - 0.5, n),
                           rng.uniform(0, math.pi / 2, n)], 1)
