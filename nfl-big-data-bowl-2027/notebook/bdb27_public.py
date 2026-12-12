@@ -633,27 +633,69 @@ ax.tick_params(axis="y", length=0)
 headline(fig, 4, "Faster through the hoop, quicker off the ball, inside every situation",
          f"{len(ids)} DL / edge rookies, 2023–25 drafts. Blue rows compare players on the same kind of play only "
          "(get-off averaged within the situation, players with 10+ such plays, position-adjusted); grey rows split by "
-         "draft class. All five situations stay above zero, so usage does not explain the link. "
-         "Bars: player bootstrap 95% intervals; dotted line: pooled ρ. Play-level mixed model with the situation of "
-         f"each play added: {m_ctx.fe_params['z_hoop']:+.3f} s quicker get-off per SD of hoop time "
-         f"[{CI_CTX[0]:+.3f}, {CI_CTX[1]:+.3f}], p {m_ctx.pvalues['z_hoop']:.2f}; {BOOT_POS_CTX:.0f}% of "
-         "whole-player resamples stay positive.".replace("-0", "−0"))
+         "draft class. Bars: player bootstrap 95% intervals; dotted line: pooled ρ. Play-level mixed model, get-off per "
+         f"SD of hoop time: {m_base.fe_params['z_hoop']:+.3f} s [{CI_BASE[0]:+.3f}, {CI_BASE[1]:+.3f}], p "
+         f"{P_BASE:.2f}, with position and the stopwatch base; {m_ctx.fe_params['z_hoop']:+.3f} s "
+         f"[{CI_CTX[0]:+.3f}, {CI_CTX[1]:+.3f}], p {m_ctx.pvalues['z_hoop']:.2f}, with each play's situation added "
+         f"({BOOT_POS_CTX:.0f}% of whole-player resamples positive).".replace("-0", "−0"))
 save(fig, "fig4_within_forest.png")
 
+# %% [markdown]
+# **Figure 1, redrawn 2026-12-12 so the claim reads at a glance.** The 106-point cloud is wide (ρ +0.37), so the left
+# panel now adds the mean get-off of each fifth of hoop time with a player-bootstrap 95% interval (players resampled
+# within each fifth, 4,000 resamples). Pass rule, fixed before the run: the slowest fifth minus the fastest fifth is
+# above zero and its 95% interval excludes zero. Beside it (reported, no rule): the same contrast with fifths taken
+# within position, since hoop time differs by position (edge rushers are faster). The subtitle is cut to two lines;
+# the play-level interval moves to Figure 4 (the usage figure) and the new-class numbers move into the right panel.
+
+# %%
+def fifths(groups, y, B=4000, seed=1212):
+    """Mean of y per fifth, bootstrap 95% CI per fifth, and slowest-minus-fastest contrast with its 95% CI."""
+    g = pd.Series(groups, index=y.index)
+    rng_ = np.random.default_rng(seed)
+    mean = y.groupby(g).mean()
+    bs = np.empty((B, 5))
+    vals = [y[g == k].values for k in range(5)]
+    for b_ in range(B):
+        bs[b_] = [rng_.choice(v, len(v)).mean() for v in vals]
+    ci_k = np.percentile(bs, [2.5, 97.5], axis=0)
+    d_bs = bs[:, 4] - bs[:, 0]
+    return mean, ci_k, mean[4] - mean[0], np.percentile(d_bs, [2.5, 97.5]), [len(v) for v in vals]
+
+
+q_raw = pd.qcut(x_hoop.rank(method="first"), 5, labels=False).values
+F_mean, F_ci, F_d, F_dci, F_n = fifths(q_raw, blup)
+F_x = x_hoop.groupby(q_raw).mean().values
+q_pos = pd.qcut(x_hoop.groupby(pos).rank(pct=True, method="first").rank(method="first"), 5, labels=False).values
+_, _, FP_d, FP_dci, _ = fifths(q_pos, blup)
+print("Figure 1: fifths of hoop time")
+print("  fifth sizes", F_n, " hoop means", np.round(F_x, 2), " get-off means", np.round(F_mean.values, 3))
+rep("Fig1", "slowest minus fastest fifth of hoop time, get-off (s)", "+0.06", f"{F_d:+.2f}")
+rep("Fig1", "its 95% interval", "[+0.02, +0.09]", f"[{F_dci[0]:+.2f}, {F_dci[1]:+.2f}]")
+rep("Fig1", "pass rule met (interval above zero)", "yes", "yes" if F_dci[0] > 0 else "no")
+rep("Fig1", "same, fifths within position (s)", "+0.07", f"{FP_d:+.2f}")
+rep("Fig1", "its 95% interval", "[+0.04, +0.10]", f"[{FP_dci[0]:+.2f}, {FP_dci[1]:+.2f}]")
+
 # Figure 1: the claim in one picture (shrunken target, n=106, the same set as the R² on its right)
-fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 5.4), gridspec_kw={"width_ratios": [3, 2]})
+fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 5.6), gridspec_kw={"width_ratios": [3, 2]})
 for v in (2023, 2024, 2025):
     k = yr == v
-    ax[0].scatter(x_hoop[k], blup[k], s=26, color=YEAR_COL[v], alpha=0.85, edgecolor="white", lw=0.5,
-                  label=f"{v} draft class: ρ {spearmanr(x_hoop[k], blup[k])[0]:+.2f} (n={int(k.sum())})")
-b = np.polyfit(x_hoop, blup, 1)
-xs = np.linspace(x_hoop.min(), x_hoop.max(), 50)
-ax[0].plot(xs, np.polyval(b, xs), color=INK, lw=1.4)
-ax[0].set_xlabel("run-the-hoop time at the Combine (s)")
-ax[0].set_ylabel("game get-off vs position peers (s)\nlower = quicker off the ball")
+    ax[0].scatter(x_hoop[k], blup[k], s=18, color=YEAR_COL[v], alpha=0.45, edgecolor="none",
+                  label=f"{v} class: ρ {spearmanr(x_hoop[k], blup[k])[0]:+.2f} (n={int(k.sum())})")
+ax[0].plot(F_x, F_mean.values, color=INK, lw=1.6, zorder=4)
+ax[0].errorbar(F_x, F_mean.values, yerr=[F_mean.values - F_ci[0], F_ci[1] - F_mean.values], fmt="D", ms=7,
+               color=INK, mfc=INK, mec="white", ecolor=INK, elinewidth=1.6, capsize=3, zorder=5,
+               label="mean of each fifth of hoop time, 95% CI")
+ax[0].axhline(0, color=GREY, lw=0.7, ls=":", zorder=0)
+ax[0].set_xlabel("run-the-hoop time at the Combine (s)   ← faster")
+ax[0].set_ylabel("game get-off vs position peers (s)\n← quicker off the ball")
 lo_, hi_ = blup.min(), blup.max()
-ax[0].set_ylim(lo_ - 0.01, hi_ + 0.35 * (hi_ - lo_))
-ax[0].legend(frameon=False, fontsize=8.5, loc="upper left")
+ax[0].set_ylim(lo_ - 0.01, hi_ + 0.40 * (hi_ - lo_))
+ax[0].legend(frameon=False, fontsize=8.3, loc="upper left", handletextpad=0.3)
+ax[0].annotate(f"fastest fifth gets off {F_d:.2f} s\nquicker than the slowest fifth,\n"
+               f"95% [{F_dci[0]:.2f}, {F_dci[1]:.2f}]; fifths within\nposition: {FP_d:.2f} s".replace("-0", "−0"),
+               xy=(F_x[0], F_mean.values[0]), xytext=(F_x[0] + 1.05, lo_ + 0.005), fontsize=8.8, color=INK,
+               ha="left", va="bottom", arrowprops=dict(arrowstyle="->", color=INK, lw=0.9))
 r1 = [("stopwatch drills\n+ draft slot", shr["base"], GREY), ("hoop time\nalone", shr["alone"], BLUE),
       ("stopwatch + draft\nslot + hoop time", shr["both"], "#1b4f91")]
 yb = np.arange(len(r1))[::-1]
@@ -667,21 +709,23 @@ ax[1].set_xticks([0, 0.05, 0.10])
 ax[1].set_xlabel("out-of-sample R² for game get-off")
 ax[1].annotate("", xy=(shr["both"], yb[2] - 0.45), xytext=(shr["base"], yb[2] - 0.45),
                arrowprops=dict(arrowstyle="->", color=INK, lw=1.2))
-ax[1].text((shr["both"] + shr["base"]) / 2, yb[2] - 0.55, f"hoop adds {shr['up']:+.3f}\n"
-           f"90% [{shr['ci90'][0]:+.3f}, {shr['ci90'][1]:+.3f}]\n95% [{shr['ci95'][0]:+.3f}, {shr['ci95'][1]:+.3f}]",
-           ha="center", va="top", fontsize=9)
-ax[1].set_ylim(yb[2] - 1.55, yb[0] + 0.5)
+FIG1_RIGHT = (f"hoop adds {shr['up']:+.3f}\n90% [{shr['ci90'][0]:+.3f}, {shr['ci90'][1]:+.3f}]\n"
+              f"95% [{shr['ci95'][0]:+.3f}, {shr['ci95'][1]:+.3f}]")
+FIG1_NEW = (f"Unseen 2025 class (fit on {len(tr_fw)}, scored on {len(te_fw)}):\nranks it at ρ {r_fw:+.2f}, "
+            f"90% [{ci_fw[0]:+.2f}, {ci_fw[1]:+.2f}]\nadds {g_fw:+.3f} R², 90% [{ci_g[0]:+.3f}, {ci_g[1]:+.3f}]")
+ax[1].text(0.004, yb[2] - 0.55, FIG1_RIGHT, ha="left", va="top", fontsize=8.8)
+ax[1].text(0.0, yb[2] - 1.65, FIG1_NEW, ha="left", va="top", fontsize=8.8, color="#1b4f91",
+           bbox=dict(boxstyle="round,pad=0.35", fc="#eef4fb", ec="none"))
+ax[1].set_ylim(yb[2] - 2.75, yb[0] + 0.5)
 ax[1].tick_params(axis="y", length=0)
 r_ = FR.loc["All plays (pooled)"]
+FIG1_SUB = (f"{len(ids)} DL / edge rookies, 2023–25 drafts. Left: Combine hoop time against shrunken game get-off, "
+            f"ρ {r_.rho:+.2f} [{r_.lo:+.2f}, {r_.hi:+.2f}]. Right: ridge, 20 × 5-fold cross-validation over players. "
+            "Intervals: player bootstrap.").replace("-0", "−0")
 headline(fig, 1, "Rookies who run the hoop faster get off the ball faster, and the stopwatch drills miss it",
-         f"Left: {len(ids)} DL / edge rookies of the 2023–25 drafts; Combine hoop time against shrunken game get-off; "
-         f"Spearman ρ {r_.rho:+.2f} [{r_.lo:+.2f}, {r_.hi:+.2f}], positive in all three classes. Right: ridge "
-         "regression, 20 × 5-fold cross-validation over players; the eight stopwatch measurements and draft slot "
-         "predict almost nothing, the one tracked hoop number does. Intervals: player bootstrap. Play level (mixed "
-         f"model, same base): {m_base.fe_params['z_hoop']:+.3f} s quicker per SD of hoop time "
-         f"[{CI_BASE[0]:+.3f}, {CI_BASE[1]:+.3f}], p {P_BASE:.2f}. New class (fit on {len(tr_fw)} rookies of "
-         f"2023–24, scored on {len(te_fw)} of 2025): ρ {r_fw:+.2f}, 90% [{ci_fw[0]:+.2f}, {ci_fw[1]:+.2f}]; R² gain "
-         f"over the base {g_fw:+.3f}, 90% [{ci_g[0]:+.3f}, {ci_g[1]:+.3f}].".replace("-0", "−0"))
+         FIG1_SUB)
+CAPTIONS[-1] += ("In figure: " + FIG1_RIGHT + " " + FIG1_NEW + " slowest fifth vs fastest fifth "
+                 f"{F_d:+.2f} [{F_dci[0]:+.2f}, {F_dci[1]:+.2f}], within position {FP_d:+.2f}\n").replace("\n", " ")
 save(fig, "fig1_hoop_getoff.png")
 print(f"  Figure 1 reading: shrunken base {shr['base']:+.3f}, hoop alone {shr['alone']:+.3f}, base + hoop "
       f"{shr['both']:+.3f}")
