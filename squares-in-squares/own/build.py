@@ -157,6 +157,48 @@ def band_build(r, c, c2, drop=0, greedy=False):
     return L, sqs
 
 
+def band_build2(r, c, c2, spec):
+    """Band with per-row choices.  spec[t] = (drop, pos): row t keeps m-drop
+    squares, packed at the start (pos=0), centred (1) or at the end (2) of
+    its free chord.  Free corners are then filled greedily (axis squares)."""
+    L = (c + c2 + r * SQ2) / 2
+    sqs = []
+    for cc, mirror in ((c, False), (c2, True)):
+        j = 0
+        while j + 1 <= L + EPS:
+            m = math.floor(min(L, cc - j - 1) + EPS)
+            if m <= 0:
+                break
+            for i in range(m):
+                x, y = i + 0.5, j + 0.5
+                sqs.append((L - x, L - y, 0.0) if mirror else (x, y, 0.0))
+            j += 1
+    eu = (1 / SQ2, -1 / SQ2)
+    es = (1 / SQ2, 1 / SQ2)
+    LS = L * SQ2
+    for t in range(r):
+        s0 = c + t * SQ2
+        w = s0 / SQ2 + 0.5
+        lo, hi = -1e18, 1e18
+        for b in (w - 0.5, w + 0.5):
+            lo = max(lo, -b, b - LS)
+            hi = min(hi, LS - b, b)
+        m = math.floor(hi - lo + EPS)
+        drop, pos = spec[t]
+        k = m - drop
+        if k <= 0:
+            continue
+        for i in range(k):
+            if pos == 0:
+                u = lo + 0.5 + i
+            elif pos == 2:
+                u = hi - 0.5 - i
+            else:
+                u = (lo + hi) / 2 + (i - (k - 1) / 2)
+            sqs.append((u * eu[0] + w * es[0], u * eu[1] + w * es[1], Q))
+    return L, greedy_fill(sqs, L)
+
+
 def greedy_fill(sqs, L):
     g = Grid()
     for s in sqs:
@@ -206,6 +248,9 @@ def build_recipe(n, rec, best):
         _, r, c, c2, drop, greedy = rec
         L, sqs = band_build(r, c, c2, drop, greedy)
         return L, sqs
+    if kind == 'bandx':
+        _, r, c, c2, spec = rec
+        return band_build2(r, c, c2, spec)
     if kind == 'lift':
         _, n0, k = rec
         L0, small = build_recipe(n0, best[n0][1], best)
@@ -247,7 +292,7 @@ def make_table(opt_dir=None, log=print):
 
     # band, analytic enumeration
     C = band_candidates()
-    for r in range(1, 6):
+    for r in range(1, 15):
         for a in range(len(C)):
             for b in range(a, len(C)):
                 c, c2 = C[a], C[b]
@@ -267,6 +312,15 @@ def make_table(opt_dir=None, log=print):
                 for drop in (0, 1, 2):
                     L, sqs = band_build(r, c, c2, drop, True)
                     offer(min(len(sqs), NMAX), L, ('band', r, c, c2, drop, True))
+    # band with per-row drops/positions + greedy corners (recipes found by a
+    # search over this family, stored as parameters only)
+    bx = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'bandx.json')
+    if os.path.exists(bx):
+        with open(bx) as f:
+            for r, c, c2, spec in json.load(f):
+                spec = tuple(tuple(s) for s in spec)
+                L, sqs = band_build2(r, c, c2, spec)
+                offer(min(len(sqs), NMAX), L, ('bandx', r, c, c2, spec))
     # optimizer results
     if opt_dir and os.path.isdir(opt_dir):
         for fn in os.listdir(opt_dir):
