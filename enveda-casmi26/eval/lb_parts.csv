@@ -134,4 +134,4 @@ e3s531mlibs-1,s531,0,np;ownco;lfrag;mlibs
 e3s531e1-1,s531,0,np;ownco;lfrag;e1
 e3s531c-1,s531,0,np;ownco;lfrag;armc
 b5pc-1,b5,1,pc
-b5x-1,b5,1,frag+ae
+b5x-1,b5,1,frag;ae
