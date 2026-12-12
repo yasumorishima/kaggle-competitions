@@ -75,6 +75,13 @@ def inside(s, L, tol=EPS):
     return True
 
 
+def inside_rect(s, W, H, tol=EPS):
+    for x, y in sq_corners(s):
+        if x < -tol or y < -tol or x > W + tol or y > H + tol:
+            return False
+    return True
+
+
 class Grid:
     """Spatial hash for greedy insertion."""
 
@@ -199,21 +206,72 @@ def band_build2(r, c, c2, spec):
     return L, greedy_fill(sqs, L)
 
 
-def greedy_fill(sqs, L):
+def band_build3(r, c, c2, spec, i, j):
+    """Band of band_build2 inside the rectangle [0,W]x[0,H] (W=L-i, H=L-j)
+    with i axis columns on the right and j axis rows on top.  The 45-degree
+    lines are x+y=c and x+y=W+H-c2, so W+H = c+c2+r*sqrt2.  spec=None keeps
+    every row full and skips the greedy fill."""
+    L = (c + c2 + r * SQ2 + i + j) / 2
+    W, H = L - i, L - j
+    sqs = []
+    for cc, mirror in ((c, False), (c2, True)):
+        jj = 0
+        while jj + 1 <= H + EPS:
+            m = math.floor(min(W, cc - jj - 1) + EPS)
+            if m <= 0:
+                break
+            for ii in range(m):
+                x, y = ii + 0.5, jj + 0.5
+                sqs.append((W - x, H - y, 0.0) if mirror else (x, y, 0.0))
+            jj += 1
+    eu = (1 / SQ2, -1 / SQ2)
+    es = (1 / SQ2, 1 / SQ2)
+    for t in range(r):
+        w = (c + t * SQ2) / SQ2 + 0.5
+        lo, hi = -1e18, 1e18
+        for b in (w - 0.5, w + 0.5):
+            lo = max(lo, -b, b - H * SQ2)
+            hi = min(hi, W * SQ2 - b, b)
+        m = math.floor(hi - lo + EPS)
+        drop, pos = spec[t] if spec is not None else (0, 0)
+        k = m - drop
+        for q in range(max(0, k)):
+            if pos == 0:
+                u = lo + 0.5 + q
+            elif pos == 2:
+                u = hi - 0.5 - q
+            else:
+                u = (lo + hi) / 2 + (q - (k - 1) / 2)
+            sqs.append((u * eu[0] + w * es[0], u * eu[1] + w * es[1], Q))
+    if spec is not None:
+        sqs = greedy_fill(sqs, W, H)
+    K = math.floor(L + EPS)
+    for jj in range(j):
+        sqs += [(ii + 0.5, H + jj + 0.5, 0.0) for ii in range(K)]
+    for ii in range(i):
+        sqs += [(W + ii + 0.5, jj + 0.5, 0.0) for jj in range(math.floor(H + EPS))]
+    return L, sqs
+
+
+def greedy_fill(sqs, L, H=None):
+    W = L
+    if H is None:
+        H = L
     g = Grid()
     for s in sqs:
         g.add(s)
     out = list(sqs)
-    K = int(math.floor(L + EPS))
+    KX = int(math.floor(W + EPS))
+    KY = int(math.floor(H + EPS))
     cand = []
-    for i in range(K):
-        for j in range(K):
-            for (x, y) in ((i + 0.5, j + 0.5), (i + 0.5, L - j - 0.5),
-                           (L - i - 0.5, j + 0.5), (L - i - 0.5, L - j - 0.5)):
+    for i in range(KX):
+        for j in range(KY):
+            for (x, y) in ((i + 0.5, j + 0.5), (i + 0.5, H - j - 0.5),
+                           (W - i - 0.5, j + 0.5), (W - i - 0.5, H - j - 0.5)):
                 cand.append((i + j, (x, y, 0.0)))
     cand.sort(key=lambda t: t[0])
     for _, s in cand:
-        if inside(s, L) and not g.hits(s):
+        if inside_rect(s, W, H) and not g.hits(s):
             g.add(s)
             out.append(s)
     return out
@@ -251,6 +309,9 @@ def build_recipe(n, rec, best):
     if kind == 'bandx':
         _, r, c, c2, spec = rec
         return band_build2(r, c, c2, spec)
+    if kind == 'bandr':
+        _, r, c, c2, spec, i, j = rec
+        return band_build3(r, c, c2, spec, i, j)
     if kind == 'lift':
         _, n0, k = rec
         L0, small = build_recipe(n0, best[n0][1], best)
@@ -321,6 +382,14 @@ def make_table(opt_dir=None, log=print):
                 spec = tuple(tuple(s) for s in spec)
                 L, sqs = band_build2(r, c, c2, spec)
                 offer(min(len(sqs), NMAX), L, ('bandx', r, c, c2, spec))
+    # band in an (L-i)x(L-j) rectangle plus i axis columns / j axis rows
+    br = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'bandr.json')
+    if os.path.exists(br):
+        with open(br) as f:
+            for r, c, c2, spec, i, j in json.load(f):
+                spec = None if spec is None else tuple(tuple(s) for s in spec)
+                L, sqs = band_build3(r, c, c2, spec, i, j)
+                offer(min(len(sqs), NMAX), L, ('bandr', r, c, c2, spec, i, j))
     # optimizer results
     if opt_dir and os.path.isdir(opt_dir):
         for fn in os.listdir(opt_dir):
