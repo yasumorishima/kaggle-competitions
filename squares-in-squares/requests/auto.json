@@ -1,0 +1,8 @@
+{
+ "enabled": "yes",
+ "submit": "yes",
+ "minutes": 25,
+ "workers": 4,
+ "sec_per_n": 300,
+ "note": "first run on the work branch: a short test cycle (25 min). The relay on main then runs 280-minute cycles with 900 s per n."
+}
