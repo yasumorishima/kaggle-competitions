@@ -101,7 +101,7 @@ jobs:
           for i in 1 2 3 4 5; do git pull -q --rebase origin "$BR" && git push -q origin "HEAD:$BR" && break; sleep $((i*7)); done
 
       - name: Relay the next run
-        if: always() && github.ref_name == 'main' && env.ENABLED == 'yes'
+        if: always() && env.ENABLED == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
