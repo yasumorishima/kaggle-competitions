@@ -1,0 +1,110 @@
+name: Squares in Squares auto
+
+# Automatic cycle (user, 2026-12-13: 「Squaresも自動で回して」), the same shape as Santa's loop.
+# Each run: our own smalln.py on the least-tried n (squares-in-squares/own/auto.py), certified
+# improvements go into squares-in-squares/data/opt, the full packing is rebuilt with our own build.py,
+# checked with our own check.py, and submitted only when the total beats the last submitted total
+# (at most 8 a day of the 10). Own code only; no third-party coordinates.
+# The work branch holds the code and the results; on main this file only relays the next run.
+# Settings: squares-in-squares/requests/auto.json (minutes, workers, sec_per_n, submit "yes"/"no").
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7 */6 * * *'   # fallback that restarts the relay if it broke
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'squares-in-squares/requests/auto.json'
+
+permissions:
+  contents: write
+  actions: write   # the relay step dispatches the next run
+
+concurrency:
+  group: sqsq-auto
+  cancel-in-progress: false
+
+env:
+  COMP: squares-in-squares
+  WORK_BRANCH: claude/kaggriculture-cloud-check-hbq2ii
+
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Pick the branch
+        run: |
+          if [ "$GITHUB_REF_NAME" = main ]; then echo "BR=$WORK_BRANCH" >> $GITHUB_ENV; else echo "BR=$GITHUB_REF_NAME" >> $GITHUB_ENV; fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BR }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Read the settings
+        run: |
+          python - <<'PY'
+          import json, os
+          r = json.load(open("squares-in-squares/requests/auto.json", encoding="utf-8"))
+          with open(os.environ["GITHUB_ENV"], "a") as g:
+              g.write(f"MINUTES={float(r.get('minutes', 280))}\nWORKERS={int(r.get('workers', 4))}\n")
+              g.write(f"SECN={float(r.get('sec_per_n', 900))}\nALLOW={'yes' if r.get('submit') == 'yes' else 'no'}\n")
+              g.write(f"ENABLED={'no' if r.get('enabled') == 'no' else 'yes'}\n")
+          print(r)
+          PY
+
+      - name: Install
+        if: env.ENABLED == 'yes'
+        run: pip install -q numpy scipy mpmath numba six 'kaggle==2.0.0' 'kagglesdk==0.1.15'
+
+      - name: Optimise (our own smalln.py)
+        if: env.ENABLED == 'yes'
+        run: |
+          set -o pipefail
+          nproc
+          python squares-in-squares/own/auto.py run "$MINUTES" "$WORKERS" "$SECN" 2>&1 | tee /tmp/out.txt
+
+      - name: Build, check and decide
+        if: env.ENABLED == 'yes'
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/sub
+          python squares-in-squares/own/build.py /tmp/sub/submission.csv squares-in-squares/data/opt 2>&1 | tail -3 | tee /tmp/build.txt
+          python squares-in-squares/own/check.py /tmp/sub/submission.csv 2>&1 | tail -8 | tee /tmp/check.txt
+          python squares-in-squares/own/auto.py decide /tmp/build.txt /tmp/check.txt | tee /tmp/decide.txt
+          grep -E '^(SUBMIT|TOTAL)=' /tmp/decide.txt >> $GITHUB_ENV
+          cat /tmp/build.txt /tmp/check.txt /tmp/decide.txt >> /tmp/out.txt
+
+      - name: Submit
+        if: env.ENABLED == 'yes' && env.SUBMIT == 'yes' && env.ALLOW == 'yes'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -o pipefail
+          kaggle competitions submit "$COMP" -f /tmp/sub/submission.csv -m "auto: own smalln.py cycle, total $TOTAL [run ${GITHUB_RUN_ID}]" 2>&1 | tail -3 | tee -a /tmp/out.txt
+          python squares-in-squares/own/auto.py submitted "$TOTAL"
+          echo "SENT=yes" >> $GITHUB_ENV
+
+      - name: Record
+        if: always() && env.ENABLED == 'yes'
+        run: |
+          mkdir -p squares-in-squares/requests/results; F=squares-in-squares/requests/results/auto-${GITHUB_RUN_ID}.txt
+          { echo "auto cycle run ${GITHUB_RUN_ID}  submit: ${SUBMIT:-no} allowed: $ALLOW sent: ${SENT:-no}"; echo "---"; tail -c 20000 /tmp/out.txt 2>/dev/null; } > $F
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add $F squares-in-squares/data/opt squares-in-squares/data/auto
+          git commit -q -m "squares-in-squares: auto cycle ${GITHUB_RUN_ID} (total ${TOTAL:-?}, sent ${SENT:-no})"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin "$BR" && git push -q origin "HEAD:$BR" && break; sleep $((i*7)); done
+
+      - name: Relay the next run
+        if: always() && github.ref_name == 'main' && env.ENABLED == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$(gh run list -R "$GITHUB_REPOSITORY" -w sqsq-auto.yml --status queued --json databaseId -q 'length' 2>/dev/null || echo 0)
+          if [ "${N:-0}" != "0" ]; then echo "another run is waiting; no relay"; exit 0; fi
+          gh workflow run sqsq-auto.yml -R "$GITHUB_REPOSITORY" --ref main && echo "next run dispatched"
