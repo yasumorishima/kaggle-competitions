@@ -1,8 +1,8 @@
 {
  "enabled": "yes",
  "submit": "yes",
- "minutes": 25,
+ "minutes": 280,
  "workers": 4,
- "sec_per_n": 300,
- "note": "first run on the work branch: a short test cycle (25 min). The relay on main then runs 280-minute cycles with 900 s per n."
+ "sec_per_n": 900,
+ "note": "production cycle: 280 minutes, 900 s per n, 4 workers. Test run 49047394693 (25 min) improved n=70 and submitted 22.945186."
 }
