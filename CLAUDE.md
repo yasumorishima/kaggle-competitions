@@ -88,6 +88,7 @@
 | Santa | `santa-2026/` | 2027-01-28 | 1 日 100 本 | 自動 | 今の自動の回り方のまま。提出数と LB の確認 |
 | Name That LLM | `name-that-llm/` | 2027-01-13 | 1 日 5 本 | 通常 | 12-03 開始（user 指示）。Gemma の空いた枠で回す。Enveda を崩さない（GPU は Enveda の分を残してから） |
 | HFE Tasks | `hfe/` | 2026-12-15 | 全部で 2 本 | 通常 | 12-06 開始（user 指示・原文「これ面白そうじゃん」「やる」「論文に名前乗るとか…十分ok」）。メダルなし・賞はグッズと名前の掲載だが、user の判断で対象にする。最先端モデルが間違える日常の問題を作って出す。Enveda を崩さない。GPU は使わない |
+| Squares in Squares | `squares-in-squares/` | 2027-07-18（途中賞 2027-01-17・04-18） | 1 日 10 本・最終 1 本 | 通常 | 12-12 開始（user 承認「はい」）。メダルなし・賞金 $50,000（1〜5 位と途中の 1 位）。自前の作図と最適化で、判断のコードは自前。公開の記録の座標表をそのまま出す前に user に聞く |
 
 - **メダルか賞金のあるコンペだけをやる（2026-11-29 user 指示・原文「メダルとかあるやつだけやる方針もね」「賞金あるなら一応やる」）。** 賞金がグッズだけ（Playground など）のものはやらない。 判定は API の `competitions/list?search=<名前>` の `awardsPoints`（True＝メダルあり）。11-29 の判定：
   - メダルあり：QCC・Enveda・Gemma・GGA・Santa・Name That LLM。
@@ -183,6 +184,7 @@ GitHub の無料枠（個人アカウント）：Actions は**非公開リポジ
   コードの監査・実装・調査・待ちの見張りには使わない。許可は 1 回ごと（前の許可を次に持ち越さない）。
 
 - **提出と依頼の push をするのは、この cloud セッションだけ（2026-12-01 user 確認・原文「あなたしかいない　ローカルはあくまで外から見てコメントするだけ」）。** ローカルや kaggle チャンネルの Claude は外から見てコメントするだけで、提出も push もしない。担当の割り振りや提出の台帳は要らない。
+- **ローカルの Claude に宛てる文（依頼文・コメント）は、冒頭で必ず名乗る（2026-12-12 user 指示・原文「ローカルにコメントするときは名乗るルール。二度と言わせないで。」）。** 名乗りには、担当・branch に加えて**セッションの ID と URL を必ず入れる**（2026-12-15 他セッションからの指摘）。例：「こちらは cloud セッション（kaggle-competitions の点検担当・branch claude/kaggriculture-cloud-check-hbq2ii・セッション ID session_01GNS5mWzU1hvsZ2JVZ3rsPV・URL https://claude.ai/code/session_01GNS5mWzU1hvsZ2JVZ3rsPV）の Claude です。」。user に渡して貼ってもらう文も、ほかのセッションへの返事も同じ。
 - **作業は cloud セッションだけで完結させる。** user に手元の PC などへ持っていかせない。
 - **Kaggle と GitHub Actions の操作**：
   - cloud から api.kaggle.com には届かない。Kaggle API は `www.kaggle.com/api/v1` を使う。
