@@ -184,7 +184,7 @@ GitHub の無料枠（個人アカウント）：Actions は**非公開リポジ
   コードの監査・実装・調査・待ちの見張りには使わない。許可は 1 回ごと（前の許可を次に持ち越さない）。
 
 - **提出と依頼の push をするのは、この cloud セッションだけ（2026-12-01 user 確認・原文「あなたしかいない　ローカルはあくまで外から見てコメントするだけ」）。** ローカルや kaggle チャンネルの Claude は外から見てコメントするだけで、提出も push もしない。担当の割り振りや提出の台帳は要らない。
-- **🔴 ローカルの Claude に宛てる文（依頼文・コメント）は、冒頭で必ず名乗る（2026-12-12 user 指示・原文「ローカルにコメントするときは名乗るルール。二度と言わせないで。」）。** 名乗りには、担当・branch に加えて**セッションの ID と URL を必ず入れる**（2026-12-15 他セッションからの指摘）。例：「こちらは cloud セッション（kaggle-competitions の点検担当・branch claude/kaggriculture-cloud-check-hbq2ii・セッション ID session_01GNS5mWzU1hvsZ2JVZ3rsPV・URL https://claude.ai/code/session_01GNS5mWzU1hvsZ2JVZ3rsPV）の Claude です。」。user に渡して貼ってもらう文も、ほかのセッションへの返事も同じ。
+- **ローカルの Claude に宛てる文（依頼文・コメント）は、冒頭で必ず名乗る（2026-12-12 user 指示・原文「ローカルにコメントするときは名乗るルール。二度と言わせないで。」）。** 名乗りには、担当・branch に加えて**セッションの ID と URL を必ず入れる**（2026-12-15 他セッションからの指摘）。例：「こちらは cloud セッション（kaggle-competitions の点検担当・branch claude/kaggriculture-cloud-check-hbq2ii・セッション ID session_01GNS5mWzU1hvsZ2JVZ3rsPV・URL https://claude.ai/code/session_01GNS5mWzU1hvsZ2JVZ3rsPV）の Claude です。」。user に渡して貼ってもらう文も、ほかのセッションへの返事も同じ。
 - **作業は cloud セッションだけで完結させる。** user に手元の PC などへ持っていかせない。
 - **Kaggle と GitHub Actions の操作**：
   - cloud から api.kaggle.com には届かない。Kaggle API は `www.kaggle.com/api/v1` を使う。
