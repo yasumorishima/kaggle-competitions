@@ -12,7 +12,7 @@ def dbt_scores(texts, cls, maxlen=256, bs=32, log=print, root_in="/kaggle/input"
     root = os.path.dirname(bdir[0]); rep = json.load(open(f"{root}/report.json"))
     assert list(rep["classes"]) == list(cls), "class order differs"
     torch.set_num_threads(os.cpu_count() or 4)
-    tok = AutoTokenizer.from_pretrained(bdir[0]); bb = AutoModel.from_pretrained(bdir[0], torch_dtype=torch.float32).eval()
+    tok = AutoTokenizer.from_pretrained(bdir[0]); bb = AutoModel.from_pretrained(bdir[0]).float().eval()
     hd = torch.load(f"{root}/head.pt"); head = torch.nn.Linear(hd["weight"].shape[1], hd["weight"].shape[0]); head.load_state_dict(hd)
     X = tok(list(texts), truncation=True, max_length=maxlen)["input_ids"]; order = np.argsort([len(x) for x in X])
     out = np.zeros((len(X), len(cls)), np.float32); t0 = time.time()
