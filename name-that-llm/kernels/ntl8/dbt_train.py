@@ -61,7 +61,8 @@ if SMOKE and os.environ.get("DBT_TINY"):
     cfg = AutoConfig.from_pretrained(MODEL); cfg.num_hidden_layers = 2; cfg.hidden_size = 64; cfg.intermediate_size = 128
     cfg.num_attention_heads = 2; bb = AutoModel.from_config(cfg)
 else:
-    bb = AutoModel.from_pretrained(MODEL)
+    bb = AutoModel.from_pretrained(MODEL, dtype=torch.float32)
+bb = bb.float()   # 12-18: transformers 5.x loads the checkpoint dtype (fp16) by default -> run 1 died "Half and Float"
 net = Reader(bb)
 def enc(texts):
     e = tok(list(texts), truncation=True, max_length=MAXLEN)
