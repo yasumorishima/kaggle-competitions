@@ -121,6 +121,27 @@ check(f"dummy: plans parsed ({st})", st["parsed"] >= 1 and st["asked"] >= 2)
 check("dummy: some actions under a plan", used > 0)
 check(f"dummy: step never waits for the planner (worst {worst*1000:.0f} ms < 100)", worst < 0.1)
 
+# own4 actor: a fresh in-play plan is carried out directly on most turns; menu plans and stale plans are not
+os.environ["GGA_OWN_LLM"] = "off"
+ag = A.Agent()
+ag.step(obs(0.0, jpeg()), [])
+ag.queue = []
+fresh = A.Plan("play", ("ArrowRight",), "Space", None, "go right", ag.games, 10.0)
+fams = [ag._follow(fresh, 11.0) for _ in range(400)]
+share = sum(f is not None for f in fams) / 400
+check(f"actor: follows a fresh play plan ~PLAN_FOLLOW of turns ({share:.2f})", abs(share - A.PLAN_FOLLOW) < 0.08)
+check("actor: only plan families", set(f for f in fams if f) <= {"plan_move", "plan_act"})
+check("actor: stale plan -> bandit", all(ag._follow(fresh, 10.0 + A.FOLLOW_TTL_S + 0.5) is None for _ in range(50)))
+check("actor: menu plan -> not followed here",
+      all(ag._follow(A.Plan("menu", (), None, (50, 50), "", ag.games, 10.0), 11.0) is None for _ in range(50)))
+check("actor: keyboard game ignores plan clicks",
+      all(ag._follow(A.Plan("play", (), None, (50, 50), "", ag.games, 10.0), 11.0) is None for _ in range(50)))
+ok = True
+for i in range(60):
+    a = ag._act(ag._follow(fresh, 11.0) or "space", fresh)
+    ok = ok and valid(a)
+check("actor: followed actions valid", ok)
+
 # a dead http server: no exception, fast layer plays on
 os.environ["GGA_OWN_LLM"] = "http://127.0.0.1:9"
 ag = A.Agent()
@@ -148,7 +169,8 @@ good = {"asked": 12, "parse_rate": 1.0, "lat_med": 0.9}
 check("gate: ready + good probe -> ok", S.gate({"ready_s": 420.0, "error": None}, good) == (True, []))
 check("gate: server failed -> not ok", not S.gate({"ready_s": None, "error": "RuntimeError: x"}, None)[0])
 check("gate: not ready -> not ok", not S.gate({"ready_s": None, "error": None}, None)[0])
-check("gate: too late -> not ok", not S.gate({"ready_s": 1200.0, "error": None}, good)[0])
+check("gate: too late -> not ok", not S.gate({"ready_s": 2400.0, "error": None}, good)[0])
+check("gate: 1500 s is in time (own3-1: LLM may come up after the harness start)", S.gate({"ready_s": 1500.0, "error": None}, good)[0])
 check("gate: low parse -> not ok", not S.gate({"ready_s": 400.0, "error": None}, dict(good, parse_rate=0.5))[0])
 check("gate: slow answers -> not ok", not S.gate({"ready_s": 400.0, "error": None}, dict(good, lat_med=6.0))[0])
 args = S.serve_args(Path("/v"), Path("/m"))
