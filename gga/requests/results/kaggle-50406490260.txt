@@ -1,0 +1,55 @@
+request: own3-1
+run: 50406490260  status: failure  action: kernel  dir: gga/kernels/own1  submit: yes
+kernel: yasunorim/gga-own1  version: 3
+memo: 12-18 実行（下書きは 12-12・前段 ownvenv-1 は 12-12 に完了：own-venv.tar.zst 5.2 GB・unpack_check_ok true・展開 132 秒〔4 CPU〕・lock sha256 4b0ee128…）。own1-1 が 0.063 だった主な理由：遅い層の LLM が一度も立っていなかった（＝速い層だけ）。この版で初めて自前の 2 層が LB で動くかを確かめる。main.py は gga/own/build.py sub で組み直してバイト一致・単体試験 ALL PASS。12-12 own2-1（GHA 49003991580）の診断：自己点検は「900 秒の前に立たず」で提出なし（枠は減らず）、commit 2,402 秒。内訳 (1) uv pip install 645 秒（wheel 6.7 GB）。(2) SGLang の重みの読み込みが 28 分で 35/38 shard（約 110 MB/s）。原因は SGLang の既定の読み方：8 本の thread が shard を丸ごと host のメモリに複製し（(8+2)×shard）、page cache を捨てず、PLE の BF16 102 GB も host に置くので、185 GB の機械でメモリが詰まり、mmap の 4 KB の page fault で読んでいた（wheel の loader.py・weight_utils.py を読んで確認。自前の v14gpu の log では、逐次の loader＋SGLang の 1 shard 先読み＋読み終えた shard の cache 破棄で load_weight 275 秒）。直したこと（自前の割合 100%：gga/own/serve.py・build.py。部品は重みと wheelhouse だけ）：(a) kernel の最初の 1 秒目に、自前の thread で重みを SGLang の読む順（path の sort 順）に page cache へ先読み（MemTotal から本数 4、予算＝MemAvailable−112 GB〔PLE 102 GB＋10 GB〕＝185 GB 機で約 70 GB、SGLang が追い越した shard は読まない）。(b) venv は前段の自前の archive（gga-ownvenv の出力・lock の sha256 一致を確認）を展開。無い・壊れていれば uv（cache を venv と同じ filesystem・hard link・bytecode なし）に戻る。(c) SGLang：--load-format safetensors --weight-loader-prefetch-checkpoints --weight-loader-prefetch-num-threads 4 --weight-loader-drop-cache-after-load（SGLANG_WEIGHT_LOADER_PREFETCH_LOOKAHEAD=true）。(d) 自己点検の待ちを 2,400→1,200 秒（判定は 900 秒のまま・GPU の無駄を減らす）。見込みの起動：venv 60〜130 秒＋SGLang の初期化 25 秒＋load 170〜550 秒（先読み済みの約 70 GB を除く残りを 300〜670 MB/s）＋KV・graph 20〜40 秒＝速い回 約 300〜400 秒、遅い回 約 750 秒で、どちらも 900 秒の内。archive が無く uv に戻ると 880〜1,090 秒で、自己点検で止まる（提出なし）。仮説：(1) 自前の serve が 900 秒以内に立つ（own_selfcheck.json の ready_s・venv_s・prefetch で測る）、(2) 立った自前の 2 層が LB で速い層だけ（own1-1 0.063）を上回る。効果量の見込み：LB +0.00〜+0.04（遅い層は 2 秒ごとの計画で bandit に事前を足すだけ）。判定：own1-1 の 0.063 ＋ 対の判定線 0.046 ＝ 0.109 以上で「遅い層が LB でも効いた」、未満なら次の部品（計画をそのまま実行する actor 化）へ。前提：先に ownvenv-1（CPU）が完了していること（kernel_sources に yasunorim/gga-ownvenv）。GPU は commit で 15〜25 分。Enveda の GPU を先に残してから。kaggle-notes #4。
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 3 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/gga-own1
+
+output files:
+total 116
+drwxr-xr-x  3 runner runner  4096 Dec 18 23:21 .
+drwxrwxrwt 12 root   root    4096 Dec 18 23:21 ..
+drwxr-xr-x  2 runner runner  4096 Dec 18 23:21 __pycache__
+-rw-r--r--  1 runner runner 35032 Dec 18 23:21 agent.py
+-rw-r--r--  1 runner runner  5293 Dec 18 23:21 gga-own1.log
+-rw-r--r--  1 runner runner   320 Dec 18 23:21 own_selfcheck.json
+-rw-r--r--  1 runner runner  2361 Dec 18 23:21 own_serve.log
+-rw-r--r--  1 runner runner 22379 Dec 18 23:21 own_serve.py
+-rw-r--r--  1 runner runner 21879 Dec 18 23:21 own_sglang.log
+-rw-r--r--  1 runner runner   853 Dec 18 23:21 submission.parquet
+==> /tmp/kout/gga-own1.log <==
+[{"stream_name":"stdout","time":2.8470297159999998,"data":"harness /kaggle/input/competitions/generalist-gaming-agent\n"}
+,{"stream_name":"stdout","time":3.310173578,"data":"[serve     1.9s] inputs lock=/kaggle/input/datasets/dfranzen/pennyroyal-v253/requirements.lock wheels=/kaggle/input/datasets/dfranzen/pennyroyal-v253/wheels model=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1\n"}
+,{"stream_name":"stdout","time":3.311997967,"data":"[serve     1.9s] machine: 48 CPUs, MemTotal 177 GB, available 174 GB\n"}
+,{"stream_name":"stdout","time":3.312081497,"data":"[serve     1.9s] disk /tmp: free 2499 of 8157 GB, device 64\n"}
+,{"stream_name":"stdout","time":3.312087427,"data":"[serve     1.9s] disk /root: free 2499 of 8157 GB, device 64\n"}
+,{"stream_name":"stdout","time":3.312094707,"data":"[serve     1.9s] disk /kaggle/working: free 20 of 20 GB, device 1794\n"}
+,{"stream_name":"stdout","time":3.312112987,"data":"[serve     1.9s] disk /dev/shm: free 86 of 86 GB, device 79\n"}
+,{"stream_name":"stdout","time":4.567223012,"data":"[serve     3.2s] prefetch plan: MemTotal 177 GB, available 174 GB, checkpoint 38 shards 168.8 GB -\u003e 4 threads, first 12 shards 57.7 GB\n"}
+,{"stream_name":"stdout","time":4.8839375,"data":"own agent 35032 bytes; LLM http://127.0.0.1:8011\n"}
+,{"stream_name":"stdout","time":9.706133531,"data":"[GGA InferenceServer] Loaded agent: Agent\n"}
+,{"stream_name":"stdout","time":9.956108688,"data":"[GGA InferenceSer
+==> /tmp/kout/own_serve.log <==
+[serve     1.9s] inputs lock=/kaggle/input/datasets/dfranzen/pennyroyal-v253/requirements.lock wheels=/kaggle/input/datasets/dfranzen/pennyroyal-v253/wheels model=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1
+[serve     1.9s] machine: 48 CPUs, MemTotal 177 GB, available 174 GB
+[serve     1.9s] disk /tmp: free 2499 of 8157 GB, device 64
+[serve     1.9s] disk /root: free 2499 of 8157 GB, device 64
+[serve     1.9s] disk /kaggle/working: free 20 of 20 GB, device 1794
+[serve     1.9s] disk /dev/shm: free 86 of 86 GB, device 79
+[serve     3.2s] prefetch plan: MemTotal 177 GB, available 174 GB, checkpoint 38 shards 168.8 GB -> 4 threads, first 12 shards 57.7 GB
+[serve    35.4s] python3.12 -I -c import sys, tarfile; sys.path.insert(0, sys.argv[1]); import zstandard
+with open(sys.argv[2], 'rb') as f, zstandard.ZstdDecompressor().stream_reader(f) as r, tarfile.open(fileobj=r, mode='r|') as t:
+    t.extractall(sys.argv[3], **({'filter': 'fully_trusted'} if hasattr(tarfile, 'fully_trusted_filter') else {}))
+ ... rc=0 32s
+[serve    35.4s] prebuilt venv /kaggle/input/gga-ownvenv/own-venv.tar.zst (5.2 GB, built 2026-12-12 22:29 UTC) unpacked with python zstandard in 33s
+[serve    49.9s] python -c import sglang, torch; print(sglang.__version__, torch.__version__) ... rc=0 14s
+[serve    49.9s] venv ready (prebuilt) in 48.0s
+[serve    49.9s] launch serve --model-path /kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transform
+==> /tmp/kout/own_sglang.log <==
+[transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section', 'mrope_interleaved'}
+[transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section', 'mrope_interleaved'}
+[2026-12-18 23:01:44] Breakable CUDA graph is incompatible with multimodal model; disabling prefill CUDA graph.
+[2026-12-18 23:01:44] Setting page size to 64 for compressed QSA (full//ratio compressed addressing).
+[2026-12-18 23:01:46] Attention backend not specified. Use flashinfer backend by default.
+[2026-12-18 23:01:48] server_args={'model_path': '/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1', 'tokenizer_path': '/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1', 'tokenizer_mode': 'auto', 'tokenizer_backend': 'huggingface', 'tokenizer_worker_num': 1, 'detokenizer_worker_num': 1, 'skip_tokenizer_init': False, 'load_format': 'safetensors', 'model_loader_extra_config': '{}', 'trust_remote_code': True, 'context_length': 8192, 'is_embedding': False, 'enable_multimodal': None, 'revision': None, 'model_impl': 'auto', 'model_config_parser': 'auto', 'json_model_override_args': '{}', 'dtype': 'bfloat16', 'quantization': 'auto-round', 'quantization_param_path': None, 'kv_cache_dtype': 'fp8_e4m3', 'enable_fp32_lm_head': False, 'modelopt_quant': None, 'modelopt_checkpoint_restore_path': None, 'modelopt_checkpoint_save_path': None, 'modelopt_export_path': Non
