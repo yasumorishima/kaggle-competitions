@@ -1,0 +1,9 @@
+request: ntl8-dbt-train-1
+run: 49014738994  status: success  action: kernel  dir: name-that-llm/kernels/ntl8/train  submit: no
+kernel: yasunorim/ntl-dbt-train  version: 1
+memo: ntl8 step 1 (no submission): train our own DeBERTa-v3-base reader on a TPU v5e-8 session (host CPUs, torch CPU + transformers; the TPU image has no keras and torch_xla segfaults; internet on only to fetch the pretrained weights). Data: Open Pool v19 prefix (fingerprinted pin of ntl6/ntl7), text + model label only, rows on/near train prompts removed; up to 6,000 rows per model, balanced class weights, 1 epoch at most, max_len 256, stops at 7 h to predict. train.csv is not used for fitting, so the reader's train scores are out-of-sample; tools/dbt_oof.py scores them on top of ntl6-p18famev (half-split chosen/confirmed, prompt bootstrap). Gate for ntl8-dbt: OOF gain >= +0.02 with both half confirms > 0. Own code 100 % (kernels/ntl8/dbt_train.py). kaggle-notes #26.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/ntl-dbt-train
+
+output files:

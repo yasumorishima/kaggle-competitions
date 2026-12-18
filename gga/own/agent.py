@@ -355,6 +355,71 @@ def make_backend(spec: str | None):
     return None
 
 
+def probe_frames():
+    """Synthetic screens for the start-up self-check (no game is running in the commit run): a title screen with a
+    PLAY button, a play screen with a player and a target, a result screen. JPEG bytes, 1600x900 like the harness."""
+    if Image is None:
+        return []
+    from PIL import ImageDraw
+    out = []
+    for kind in ("menu", "play", "over"):
+        im = Image.new("RGB", (1600, 900), (18, 22, 40))
+        d = ImageDraw.Draw(im)
+        if kind == "menu":
+            d.text((700, 250), "SPACE QUEST", fill=(255, 255, 255))
+            d.rectangle([680, 480, 920, 560], fill=(40, 160, 80))
+            d.text((770, 510), "PLAY", fill=(255, 255, 255))
+        elif kind == "play":
+            d.rectangle([300, 600, 360, 660], fill=(240, 200, 40))      # the player
+            d.ellipse([1200, 300, 1260, 360], fill=(220, 60, 60))       # a target
+            d.text((40, 30), "SCORE 120", fill=(255, 255, 255))
+        else:
+            d.text((700, 300), "GAME OVER", fill=(255, 80, 80))
+            d.rectangle([680, 480, 920, 560], fill=(60, 60, 160))
+            d.text((750, 510), "RETRY", fill=(255, 255, 255))
+        b = io.BytesIO()
+        im.save(b, "JPEG", quality=85)
+        out.append(b.getvalue())
+    return out
+
+
+def probe(backend, n: int = 12, frames=None, info=None) -> dict:
+    """Ask the backend n times exactly as the slow layer does (same prompt, state text, image size, parser) and
+    return the counts: asked, parsed, failed (exception or unusable answer), latency median / p90 / max, the first
+    errors and answers. Used by the kernel's start-up self-check in the commit run, where the log is visible."""
+    frames = frames if frames is not None else probe_frames()
+    info = info or {"description": "Collect stars and avoid the red enemies. The score is shown at the top.",
+                    "controls": "Press Space or click PLAY to start. Arrow keys move. Space jumps."}
+    st = {"asked": 0, "parsed": 0, "failed": 0, "errors": [], "samples": [], "lat": []}
+    prev = None
+    for i in range(n):
+        frame = frames[i % len(frames)] if frames else None
+        notes = {"elapsed": 5.0 * i, "total": 600, "still": i % 3 == 2, "stucks": i // 3, "restarts": 0}
+        t0 = time.monotonic()
+        try:
+            text = backend.ask(SYSTEM_PROMPT, build_user_text(info, prev, notes), jpeg_for_llm(frame) if frame else None)
+            plan = parse_plan(text, 0, notes["elapsed"])
+            if len(st["samples"]) < 3:
+                st["samples"].append(str(text)[:200])
+        except Exception as e:
+            plan = None
+            if len(st["errors"]) < 3:
+                st["errors"].append(f"{type(e).__name__}: {e}"[:200])
+        st["lat"].append(round(time.monotonic() - t0, 3))
+        st["asked"] += 1
+        if plan is None:
+            st["failed"] += 1
+        else:
+            st["parsed"] += 1
+            prev = plan
+    lat = sorted(st["lat"])
+    st["lat_med"] = lat[len(lat) // 2] if lat else None
+    st["lat_p90"] = lat[min(len(lat) - 1, int(0.9 * len(lat)))] if lat else None
+    st["lat_max"] = lat[-1] if lat else None
+    st["parse_rate"] = round(st["parsed"] / max(1, st["asked"]), 3)
+    return st
+
+
 class Planner:
     """The slow layer: one background thread, at most one request in flight. step() hands it the newest frame and
     notes (never waits); the thread asks the backend when PLAN_EVERY_S has passed or an urgent event came (a new
