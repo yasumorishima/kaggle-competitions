@@ -11,7 +11,7 @@
  "enable_internet": false,
  "dataset_sources": [
   "dhruvtibarewal/nlm-matched-clean",
-  "crtproduction/name-that-llm-open-pool"
+  "yasunorim/ntl-pool-v19"
  ],
  "competition_sources": [
   "name-that-llm"

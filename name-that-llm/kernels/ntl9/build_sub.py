@@ -19,6 +19,7 @@ for x, y in (('mode = sys.argv[1]; assert mode == "prel"\nLAM, GAP, W, NGW, PRW 
              ('name = "ntl7-prel"', 'name = "ntl9-qlr"'),
              ('d = here / mode; d.mkdir(exist_ok=True)', 'd = pathlib.Path(__file__).parent.parent / "ntl9" / mode; d.mkdir(exist_ok=True)'),
              ('"kernel_sources": [], "model_sources": []', '"kernel_sources": ["yasunorim/ntl-qlr-train"], "model_sources": ["qwen-lm/qwen-3/Transformers/1.7b-base/1"]'),
+             ('"crtproduction/name-that-llm-open-pool"', '"yasunorim/ntl-pool-v19"'),   # 12-18: the public pool moved to v25 and broke the v19 prefix
              ('"enable_gpu": False, "enable_tpu": False,', '"enable_gpu": True, "enable_tpu": False, "machine_shape": "NvidiaTeslaT4",'),
              ("`kernels/ntl7/ours_prel.py`, `kernels/ntl7/build.py`", "`kernels/ntl9/ours_qlr.py`, `kernels/ntl9/qlr_train.py` (LoRA: our GPU session yasunorim/ntl-qlr-train, Qwen3-1.7B-base fine-tuned on the pool v19 only), `kernels/ntl9/build_sub.py`"),
              ("prompt-centred style and n-grams)", f"own Qwen3-1.7B LoRA reader w {DW})"),
