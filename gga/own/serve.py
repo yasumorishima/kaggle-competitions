@@ -410,7 +410,12 @@ def _worker():
         if not (lock and wheels and model):
             raise RuntimeError("missing input: attach the wheelhouse dataset and the w4a16 model")
         diagnostics()
-        threading.Thread(target=_prefetch_safe, args=(model,), name="own-prefetch", daemon=True).start()
+        # own3-1 (12-18): our prefetch read the same shards as SGLang's own lookahead at the same time on a ~200 MB/s
+        # disk (12 shards read twice, pre-read shards still took 50 s each) -> off unless OWN_PREFETCH=1
+        if os.environ.get("OWN_PREFETCH", "0") == "1":
+            threading.Thread(target=_prefetch_safe, args=(model,), name="own-prefetch", daemon=True).start()
+        else:
+            log("own prefetch off (SGLang's one-shard lookahead only)")
         t = time.time()
         venv = restore_venv(lock, wheels)
         STATE["venv"] = "prebuilt" if venv else "uv"
@@ -447,7 +452,12 @@ def wait_ready(timeout_s: float) -> dict:
     return {k: v for k, v in STATE.items() if k not in ("proc", "prefetch_stop")}
 
 
-def gate(state: dict, probe: dict | None, max_ready_s: float = 900.0, min_parse: float = 0.9,
+GATE_READY_S = float(os.environ.get("OWN_GATE_READY_S", "2100"))   # own3-1: the harness only needs our gRPC server
+# within 15 min (it starts at once); the LLM may come up later, the fast layer plays until then. 2100 s keeps the
+# slow layer on for at least 12 of the 16 ten-minute games.
+
+
+def gate(state: dict, probe: dict | None, max_ready_s: float = GATE_READY_S, min_parse: float = 0.9,
          max_lat_med: float = 3.0) -> tuple:
     """The self-check verdict: (ok, reasons). ok only when the server came up within max_ready_s and the probe
     parsed at least min_parse of its answers with a median latency of at most max_lat_med seconds."""
