@@ -79,7 +79,7 @@ if __name__ == "__main__":
     if tok.pad_token_id is None: tok.pad_token = tok.eos_token
     if SMOKE and os.environ.get("QLR_TINY"):
         cfg = AutoConfig.from_pretrained(BASE); cfg.num_hidden_layers = 2; cfg.hidden_size = 64; cfg.intermediate_size = 128
-        cfg.num_attention_heads = 2; cfg.num_key_value_heads = 1; cfg.head_dim = 32; bb = AutoModel.from_config(cfg)
+        cfg.num_attention_heads = 2; cfg.num_key_value_heads = 1; cfg.head_dim = 32; cfg.layer_types = cfg.layer_types[:2]; bb = AutoModel.from_config(cfg)
     else:
         bb = AutoModel.from_pretrained(BASE, dtype=torch.float16 if DEV == "cuda" else torch.float32)
     bb = bb.half() if DEV == "cuda" else bb.float()
@@ -121,9 +121,16 @@ if __name__ == "__main__":
     # timing on 3 real steps (lr 0 -> no update)
     base_lr = [g_["lr"] for g_ in opt.param_groups]
     for g_ in opt.param_groups: g_["lr"] = 0.0
-    step(order[:BS]); torch.cuda.synchronize() if AMP else None; t = time.time()
-    for j in range(3): l0 = step(order[(j + 1) * BS:(j + 2) * BS])
-    torch.cuda.synchronize() if AMP else None; SPS = (time.time() - t) / 3
+    net.train()   # run 2 died OOM: from_pretrained leaves eval mode, where HF skips gradient checkpointing
+    log("gradient checkpointing", getattr(bb, "is_gradient_checkpointing", "?"), "training", bb.training)
+    while True:   # longest batch first, so an OOM shows here; halve the batch on OOM
+        try:
+            Lmax = np.argsort([-len(x) for x in Xf])[:BS]; step(Lmax); torch.cuda.synchronize() if AMP else None; t = time.time()
+            for j in range(3): l0 = step(order[(j + 1) * BS:(j + 2) * BS])
+            torch.cuda.synchronize() if AMP else None; SPS = (time.time() - t) / 3; break
+        except torch.OutOfMemoryError:
+            opt.zero_grad(set_to_none=True); torch.cuda.empty_cache(); assert BS > 2, "OOM at batch 2"
+            BS //= 2; log("OOM -> batch", BS)
     assert math.isfinite(l0), f"non-finite loss in timing ({l0})"
     for g_, b_ in zip(opt.param_groups, base_lr): g_["lr"] = b_
     planned = int(EPOCHS * len(Xf) / BS); pred_s = SPS / 3 * (len(Xh) + len(Xt)) / BS * 2 + 900
