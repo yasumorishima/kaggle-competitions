@@ -1,0 +1,231 @@
+"""Novartis breast cancer PFS: own feature builder, C-index, Cox models.
+
+All decision code here is self-written (no public notebook code).
+Used both locally (CV) and inside the Kaggle submission notebook (inlined).
+"""
+import numpy as np
+import pandas as pd
+from scipy.optimize import minimize
+
+TABLES = ['VS', 'ECOG', 'ECG', 'QS1', 'QS2', 'PriorMED', 'PriorRAD', 'PriorSUR']
+
+# ---------------------------------------------------------------- metric
+
+def cindex(time, event, risk):
+    """Harrell's C as lifelines.concordance_index(time, -risk, event)."""
+    t = np.asarray(time, float); e = np.asarray(event, int); r = np.asarray(risk, float)
+    num = 0.0; den = 0.0
+    for i in np.where(e == 1)[0]:
+        m = (t[i] < t) | ((t[i] == t) & (e == 0))
+        if not m.any():
+            continue
+        d = r[i] - r[m]
+        num += (d > 0).sum() + 0.5 * (d == 0).sum()
+        den += m.sum()
+    return num / den if den else 0.5
+
+
+def score(df, risk):
+    """Domain-stratified C (mean over STUDYTYPE present)."""
+    out = []
+    for s in sorted(df['STUDYTYPE'].unique()):
+        m = (df['STUDYTYPE'] == s).values
+        out.append(cindex(df['PROGRESSDAY'].values[m], df['PROGRESS'].values[m], np.asarray(risk)[m]))
+    return float(np.mean(out))
+
+# ---------------------------------------------------------------- features
+
+def _agg_long(d, day, cols, pref):
+    """first (closest to day 0 at/before baseline window), last, delta, slope, n."""
+    d = d.sort_values(['USUBJID', day])
+    g = d.groupby('USUBJID')
+    out = pd.DataFrame(index=g.size().index)
+    out[pref + 'n'] = g.size()
+    out[pref + 'lastday'] = g[day].max()
+    for c in cols:
+        x = d[['USUBJID', day, c]].dropna()
+        if len(x) == 0:
+            continue
+        gx = x.groupby('USUBJID')
+        first = gx[c].first(); last = gx[c].last()
+        out[pref + c + '_first'] = first
+        out[pref + c + '_last'] = last
+        out[pref + c + '_max'] = gx[c].max()
+        out[pref + c + '_delta'] = last - first
+        # slope per 30 days where span >= 14 days
+        span = gx[day].max() - gx[day].min()
+        sl = (last - first) / span.replace(0, np.nan) * 30
+        out[pref + c + '_slope'] = sl.where(span >= 14)
+    return out
+
+
+def build_features(base, tabs):
+    """base: train.csv/test.csv frame. tabs: dict name->frame."""
+    X = base.set_index('USUBJID').copy()
+    for c in ['PROGRESS', 'PROGRESSDAY']:
+        if c in X:
+            X = X.drop(columns=c)
+    f = pd.DataFrame(index=X.index)
+    keep = ['STUDYTYPE', 'ETHNIC', 'MENOSTAT', 'AGEGROUP', 'STAGEINIT', 'STAGEBSL', 'STAGEINITDAY', 'META', 'LOC',
+            'HISTGRAD', 'AEACNRIB', 'SAECOUNT', 'CTCCOUNT', 'MHCOUNT', 'CMCOUNT'] + \
+           [f'METALOC{i}' for i in range(1, 7)] + [f'RECSTATUS{i}' for i in range(1, 4)] + \
+           [f'THERAPY{i}' for i in range(1, 6)]
+    for c in keep:
+        f[c] = pd.to_numeric(X[c], errors='coerce') if c in X else np.nan
+    f['HISTGRAD'] = f['HISTGRAD'].where(f['HISTGRAD'] < 90)
+    f['ASIAN'] = (f['ETHNIC'] == 3).astype(float)
+    f['n_metsites'] = f[[f'METALOC{i}' for i in range(1, 7)]].sum(axis=1)
+    f['yrs_since_dx'] = -f['STAGEINITDAY'] / 365.25
+    f['denovo'] = ((f['STAGEINIT'] == 8) | (f['yrs_since_dx'] < 0.5)).astype(float)
+    f['dose_action'] = f['AEACNRIB'].notna().astype(float)
+    f['endocrine_only'] = ((f['THERAPY4'] == 0)).astype(float)
+    # all SOC/HLG/ATC columns (raw); tree models may use them
+    for pre in ['SAESOC_', 'CTCSOC_', 'MHSOC_', 'CMATC_']:
+        for c in [c for c in X.columns if c.startswith(pre)]:
+            f[c] = pd.to_numeric(X[c], errors='coerce').fillna(0)
+
+    ids = f.index
+    def join(df):
+        return df.reindex(ids)
+    t = tabs
+    if 'VS' in t and len(t['VS']):
+        v = t['VS'].copy()
+        v['BMI'] = v['WEIGHT'] / (v['HEIGHT'] / 100) ** 2
+        a = join(_agg_long(v, 'VSTESTDAY', ['HRTRATE', 'SYSBP', 'DIABP', 'WEIGHT', 'BMI'], 'vs_'))
+        a['vs_wt_pct'] = a['vs_WEIGHT_delta'] / a['vs_WEIGHT_first'] * 100
+        f = f.join(a)
+    if 'ECOG' in t and len(t['ECOG']):
+        f = f.join(join(_agg_long(t['ECOG'], 'ECOGDAY', ['ECOG'], 'ecog_')))
+    if 'ECG' in t and len(t['ECG']):
+        e = t['ECG'].copy()
+        e['QTCFTIME'] = e['QTCFTIME'].clip(300, 600)
+        f = f.join(join(_agg_long(e, 'ECGDAY', ['QTCFTIME', 'EGHEARTRAT'], 'ecg_')))
+    if 'QS1' in t and len(t['QS1']):
+        f = f.join(join(_agg_long(t['QS1'], 'QSDAY', ['SCORE1', 'SCORE2', 'SCORE3'], 'qs_')))
+    if 'QS2' in t and len(t['QS2']):
+        f = f.join(join(_agg_long(t['QS2'], 'QSDAY', ['SCORE4', 'SCORE5'], 'qs2_')))
+    if 'PriorMED' in t:
+        m = t['PriorMED'].copy()
+        g = m.groupby('USUBJID')
+        a = pd.DataFrame(index=g.size().index)
+        a['pm_n'] = g.size()
+        a['pm_nclass'] = g['PTMEDNAM'].nunique()
+        for k in range(1, 7):
+            a[f'pm_cls{k}'] = g['PTMEDNAM'].apply(lambda s, k=k: float((s == k).any()))
+        a['pm_prog'] = g['PTMEDREAS'].apply(lambda s: float((s == 1).any()))
+        a['pm_bestPD'] = g['PTMEDBRESP'].apply(lambda s: float((s == 4).any()))
+        a['pm_other_setting'] = g['PTMEDSET'].apply(lambda s: float((s == 3).any()))
+        a['pm_last_end'] = g['PTMEDENDDAY'].max()
+        a['pm_ongoing'] = g.apply(lambda d: float((d['PTMEDENDDAY'].isna() & d['PTMEDSTARTDAY'].notna()).any()), include_groups=False)
+        a = join(a)
+        a['pm_n'] = a['pm_n'].fillna(0)
+        f = f.join(a)
+        f['dfi_yrs'] = (-f['pm_last_end'] / 365.25)
+    if 'PriorRAD' in t:
+        r = t['PriorRAD']; g = r.groupby('USUBJID')
+        a = pd.DataFrame({'rad_n': g.size(), 'rad_brain': g['RADIOLOC'].apply(lambda s: float((s == 3).any())),
+                          'rad_other': g['RADIOSET'].apply(lambda s: float((s == 3).any()))})
+        a = join(a); a['rad_n'] = a['rad_n'].fillna(0); f = f.join(a)
+    if 'PriorSUR' in t:
+        s = t['PriorSUR']; g = s.groupby('USUBJID')
+        a = pd.DataFrame({'sur_n': g.size(), 'sur_resid': g['SURGERYRESIDIS'].apply(lambda x: float((x == 1).any()))})
+        a = join(a); a['sur_n'] = a['sur_n'].fillna(0); f = f.join(a)
+    return f.astype(float)
+
+
+def load_split(root, split):
+    base = pd.read_csv(f'{root}/{split}.csv')
+    tabs = {}
+    for t in TABLES:
+        try:
+            tabs[t] = pd.read_csv(f'{root}/{split}/{t}.csv')
+        except FileNotFoundError:
+            tabs[t] = pd.DataFrame(columns=['USUBJID'])
+    return base, tabs
+
+# ---------------------------------------------------------------- Cox (own)
+
+def _cox_nll(beta, X, t, e, l2):
+    """Breslow negative partial log-lik + l2, with gradient. X sorted by time desc."""
+    eta = X @ beta
+    eta = eta - eta.max()
+    w = np.exp(eta)
+    cw = np.cumsum(w)                     # risk set sums (time desc order)
+    cwx = np.cumsum(w[:, None] * X, axis=0)
+    # ties: use the last index within each tied time group (largest risk set)
+    ll = np.sum(e * (eta - np.log(cw[t_last_idx(t)])))
+    idx = t_last_idx(t)
+    grad = (e[:, None] * (X - cwx[idx] / cw[idx][:, None])).sum(0)
+    n = e.sum()
+    return -ll / n + l2 * beta @ beta, -grad / n + 2 * l2 * beta
+
+
+_cache = {}
+def t_last_idx(t):
+    key = id(t)
+    if key in _cache:
+        return _cache[key]
+    # t sorted descending; for each i the last position j with t[j] == t[i]
+    n = len(t); idx = np.empty(n, int)
+    j = n - 1
+    for i in range(n - 1, -1, -1):
+        if i < n - 1 and t[i] != t[i + 1]:
+            j = i
+        idx[i] = j
+    _cache.clear(); _cache[key] = idx
+    return idx
+
+
+class Prep:
+    """median impute + missing flags + standardize, fit on train."""
+    def fit(self, F):
+        self.cols = [c for c in F.columns if F[c].nunique(dropna=True) > 1]
+        self.med = F[self.cols].median()
+        self.flag = [c for c in self.cols if F[c].isna().mean() > 0.05]
+        Z = self._raw(F)
+        self.mu = Z.mean(0); self.sd = Z.std(0); self.sd[self.sd == 0] = 1
+        return self
+    def _raw(self, F):
+        A = F.reindex(columns=self.cols).fillna(self.med)
+        M = F.reindex(columns=self.flag).isna().astype(float).add_suffix('_na')
+        return pd.concat([A, M], axis=1).values
+    def transform(self, F):
+        return np.clip((self._raw(F) - self.mu) / self.sd, -5, 5)
+
+
+class CoxL2:
+    def __init__(self, l2=0.05):
+        self.l2 = l2
+    def fit(self, X, t, e):
+        o = np.argsort(-t, kind='stable')
+        Xs, ts, es = X[o], t[o].astype(float), e[o].astype(float)
+        _cache.clear()
+        r = minimize(_cox_nll, np.zeros(X.shape[1]), args=(Xs, ts, es, self.l2), jac=True, method='L-BFGS-B')
+        self.beta = r.x
+        return self
+    def predict(self, X):
+        return X @ self.beta
+
+# ---------------------------------------------------------------- LightGBM Cox objective (own)
+
+def lgb_cox_obj(t, e):
+    o = np.argsort(-t, kind='stable')
+    ts = t[o].astype(float); es = e[o].astype(float)
+    _cache.clear(); idx = t_last_idx(ts)
+    inv = np.empty_like(o); inv[o] = np.arange(len(o))
+    # event positions: for each event k, its risk set = sorted positions [0..idx[k]]
+    def obj(preds, data):
+        p = preds[o]; p = p - p.max(); w = np.exp(p)
+        cw = np.cumsum(w)[idx]
+        # a_i = sum over events k whose risk set includes i of 1/cw_k ; b_i likewise 1/cw_k^2
+        # risk set of event k includes positions <= idx[k]; i in set iff pos(i) <= idx[k]
+        ev = es / cw; ev2 = es / cw ** 2
+        # accumulate from the end: for position i, sum over k with idx[k] >= i
+        s1 = np.zeros(len(ts) + 1); s2 = np.zeros(len(ts) + 1)
+        np.add.at(s1, idx, ev); np.add.at(s2, idx, ev2)
+        a = np.cumsum(s1[::-1])[::-1][:len(ts)]; b = np.cumsum(s2[::-1])[::-1][:len(ts)]
+        g = w * a - es
+        h = w * a - w ** 2 * b
+        h = np.maximum(h, 1e-6)
+        return g[inv], h[inv]
+    return obj

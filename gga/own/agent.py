@@ -58,6 +58,9 @@ RESTARTS = ("reload", "relaunch")
 PLAN_EVERY_S = 2.0     # wall seconds between plan requests while the game runs (at most one in flight)
 PLAN_TTL_S = 12.0      # game seconds a plan stays in force without a newer one
 PLAN_BONUS = 25.0      # bandit prior for the plan's families (the bandit's arm values are mean diffs, 0-60)
+PLAN_FOLLOW = float(os.environ.get("OWN_PLAN_FOLLOW", "0.7"))  # actor: share of play turns that carry out a fresh
+                       # plan directly instead of asking the screen-change bandit (0 = bandit only, as own3)
+FOLLOW_TTL_S = 6.0     # game seconds a plan is fresh enough to be followed directly
 IMG_SIDE = 768         # long side of the frame sent to the LLM
 # ---- hold policy ---------------------------------------------------------------------------------------------
 HOLD_MIN_MS, HOLD_MAX_MS = 200, 2000
@@ -573,6 +576,23 @@ class Agent:
                 best, bv = f, v
         return best
 
+    def _follow(self, plan, elapsed):
+        """Actor: carry out a fresh in-play plan directly on most turns. The bandit's reward is how much the screen
+        changes, which is not game progress, so the plan's families lose to busy random inputs there; here the
+        LLM's reading of the goal decides instead. Plan clicks only when the brief says the game uses the mouse."""
+        if plan is None or plan.phase != "play" or elapsed - plan.made_at > FOLLOW_TTL_S:
+            return None
+        if self.rng.random() >= PLAN_FOLLOW:
+            return None
+        opts = []
+        if plan.move:
+            opts += ["plan_move", "plan_move"]
+        if plan.act:
+            opts.append("plan_act")
+        if plan.click is not None and (self.brief.clicks or self.brief.mouse_aim or not (self.brief.arrows or self.brief.wasd)):
+            opts.append("aim_fire" if self.brief.mouse_aim else "plan_click")
+        return self.rng.choice(opts) if opts else None
+
     def _xy(self):
         r = self.rng
         return int(self.w * r.uniform(0.12, 0.88)), int(self.h * r.uniform(0.12, 0.88))
@@ -743,7 +763,9 @@ class Agent:
         if (obs.program_left_s or 0) > self.hold.refresh_s():
             self.counts["skip"] += 1
             return Action("skip", {})
-        fam = self._choose(self._families(plan))
+        fam = self._follow(plan, obs.elapsed_s)
+        if fam is None:
+            fam = self._choose(self._families(plan))
         self.arm = fam
         self.counts["plan" if fam.startswith("plan_") else "fast"] += 1
         a = self._act(fam, plan)

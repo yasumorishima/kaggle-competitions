@@ -33,7 +33,7 @@ GGAInferenceServer().run()
 if os.getenv('KAGGLE_IS_COMPETITION_RERUN') is None and os.getenv('OWN_SELFCHECK', '1') != '0':
     import json, time
     import agent as _own_agent
-    _wait = float(os.getenv('OWN_SELFCHECK_WAIT_S', '1200'))   # gate at 900 s; 1200 shows how far over
+    _wait = float(os.getenv('OWN_SELFCHECK_WAIT_S', '2400'))   # gate at 2100 s; 2400 shows how far over
     _state = own_serve.wait_ready(_wait)
     _probe = None
     if _state.get('ready_s') is not None:
