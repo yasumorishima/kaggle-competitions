@@ -1,0 +1,115 @@
+{
+ "oof": {
+  "p18famev": 0.513,
+  "ntl7": 0.529,
+  "changed": 402,
+  "fixed": 144,
+  "broken": 101
+ },
+ "lbdraw_1600": {
+  "alphainf": {
+   "mean": 0.012,
+   "sd": 0.008,
+   "p05_p95": [
+    -0.0017,
+    0.024
+   ],
+   "share_le_minus0002": 0.047
+  },
+  "alpha5.0": {
+   "mean": 0.0114,
+   "sd": 0.0086,
+   "p05_p95": [
+    -0.0033,
+    0.0251
+   ],
+   "share_le_minus0002": 0.057
+  },
+  "alpha2.0": {
+   "mean": 0.0106,
+   "sd": 0.0111,
+   "p05_p95": [
+    -0.0061,
+    0.0292
+   ],
+   "share_le_minus0002": 0.13
+  }
+ },
+ "small_groups": {
+  "keep20": {
+   "rows": 551,
+   "mean_group": 3.72,
+   "singletons": 7,
+   "gain": 0.0128
+  },
+  "keep10": {
+   "rows": 275,
+   "mean_group": 2.15,
+   "singletons": 48,
+   "gain": -0.0069
+  }
+ },
+ "gem": {
+  "recall_delta": {
+   "claude-fable-5": -0.027,
+   "claude-opus-4-6": 0.033,
+   "claude-opus-4-8": 0.04,
+   "claude-opus-5": 0.04,
+   "claude-sonnet-5": -0.007,
+   "gemini-3.1-pro-preview": 0.02,
+   "gemini-3.6-flash": 0.007,
+   "gemini-3.7-flash": -0.18,
+   "gemini-3.8-flash": 0.14,
+   "glm-5.3": 0.013,
+   "glm-5.3-flash": 0.033,
+   "gpt-5.5": 0.067,
+   "gpt-5.6-luna": 0.027,
+   "gpt-5.6-sol": 0.013,
+   "gpt-5.6-terra": 0.113,
+   "gpt-6-astra": 0.013,
+   "kimi-k3": -0.073,
+   "qwen3.8-max": 0.013
+  },
+  "gemini_pair_share_of_gain": -0.0022,
+  "gain_without_gemini_pair": 0.0181,
+  "pool": {
+   "gemini-3.7-flash": {
+    "pool": 3541,
+    "filtered": 3541,
+    "in_prel_groups": 160,
+    "routing_risk_share": 0.0
+   },
+   "gemini-3.8-flash": {
+    "pool": 23601,
+    "filtered": 23601,
+    "in_prel_groups": 9248,
+    "routing_risk_share": 0.0
+   },
+   "gemini-3.6-flash": {
+    "pool": 18744,
+    "filtered": 18744,
+    "in_prel_groups": 8020,
+    "routing_risk_share": 0.0
+   }
+  }
+ },
+ "transfer": {
+  "rel (ntl0 -> ntl0-rel)": [
+   0.041,
+   0.027
+  ],
+  "famev (rel -> famev)": [
+   0.013,
+   0.007
+  ],
+  "p18 (rel -> p18famev)": [
+   0.017,
+   0.022
+  ],
+  "prel (p18famev -> ntl7)": [
+   0.016,
+   -0.002
+  ],
+  "note": "[OOF gain, LB gain]; OOF->LB level: 0.455->0.424, 0.496->0.451, 0.509->0.458, 0.513->0.473, 0.529->0.471"
+ }
+}

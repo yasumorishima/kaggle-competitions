@@ -1,0 +1,8 @@
+{
+ "enabled": "yes",
+ "submit": "yes",
+ "minutes": 280,
+ "workers": 4,
+ "sec_per_n": 900,
+ "note": "production cycle; relay from any ref (12-13 06:50)"
+}

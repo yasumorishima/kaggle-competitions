@@ -1,0 +1,138 @@
+# 2026-12-10 CPU, practice ground 13 games x 1 min, salt own1210 (cloud 4 cores, shared load)
+
+### report.py runs/own_dummy runs/v4_1210
+== runs/own_dummy
+game                     status   steps  score lat_med lat_p90 notice refus  plan
+all_room_13              ok         299  0.000   0.039   0.054      0     0   130
+bee_b_13                 ok         299  0.030   0.024   0.033      0     0    77
+butter_chicken_skies     ok         299  0.000   0.031   0.043      0     0    93
+counting_mind            ok         299  0.050   0.020   0.029      0     0    95
+dekatria_mansion         ok         299  0.000   0.034   0.044      0     0   100
+demons_13_floors         ok         299  0.100   0.024   0.029      0     0   136
+gauntlet13c              ok         299  0.050   0.058   0.076      0     0   206
+king_thirteen            ok         299  0.000   0.022   0.031      0     0    89
+m13e                     ok         299  0.000   0.018   0.028      0     0    99
+national_accident_day    ok         299  0.740   0.022   0.032      0     0   101
+way_of_the_dodo          ok         299  0.002   0.041   0.051      0     0   182
+xiii_days                ok         299  0.077   0.034   0.046      0     0    99
+z0mb13                   ok         299  0.100   0.040   0.053      0     0    88
+mean score 0.0884 over 13 games
+== runs/v4_1210
+game                     status   steps  score lat_med lat_p90 notice refus  plan
+all_room_13              ok         299  0.000   0.028   0.045      0     0     0
+bee_b_13                 ok         299  0.000   0.027   0.044      0     0     0
+butter_chicken_skies     ok         299  0.000   0.029   0.045      0     0     0
+counting_mind            ok         299  0.050   0.035   0.041      0     0     0
+dekatria_mansion         ok         299  0.000   0.052   0.059      0     0     0
+demons_13_floors         ok         299  0.100   0.025   0.035      0     0     0
+gauntlet13c              ok         285  0.050   0.077   0.099      0     1     0
+king_thirteen            ok         299  0.000   0.027   0.044      0     0     0
+m13e                     ok         299  0.000   0.016   0.024      0     0     0
+national_accident_day    ok         299  0.740   0.021   0.028      0     0     0
+way_of_the_dodo          ok         299  0.002   0.038   0.045      0     0     0
+xiii_days                ok         299  0.077   0.037   0.047      0     0     0
+z0mb13                   ok         299  0.300   0.039   0.056      0     0     0
+mean score 0.1015 over 13 games
+paired diff (run - base) over 13 games: mean -0.0131, sd 0.0568
+
+milestone 12-10..13 (CPU, dummy LLM):
+  [PASS] status ok 13/13 (need all, >= 12 games)
+  [PASS] harness notices (timeouts / exceptions / unusable) 0 (need 0)
+  [PASS] worst per-game p90 reply latency 0.076 s (need <= 0.25 s)
+  [PASS] mean 0.0884 vs base 0.1015 (need >= base - 0.02; one 1-minute run per side, so this only rules out a large loss)
+
+### report.py runs/own_off runs/v4_1210
+== runs/own_off
+game                     status   steps  score lat_med lat_p90 notice refus  plan
+all_room_13              ok         299  0.000   0.032   0.043      0     0     0
+bee_b_13                 ok         299  0.050   0.026   0.036      0     0     0
+butter_chicken_skies     ok         299  0.000   0.030   0.039      0     0     0
+counting_mind            ok         299  0.060   0.020   0.027      0     0     0
+dekatria_mansion         ok         299  0.000   0.033   0.044      0     0     0
+demons_13_floors         ok         299  0.088   0.025   0.031      0     0     0
+gauntlet13c              ok         299  0.050   0.056   0.072      0     0     0
+king_thirteen            ok         299  0.000   0.022   0.031      0     0     0
+m13e                     ok         299  0.000   0.017   0.022      0     0     0
+national_accident_day    ok         299  0.480   0.023   0.033      0     0     0
+way_of_the_dodo          ok         299  0.002   0.038   0.047      0     0     0
+xiii_days                ok         299  0.077   0.024   0.033      0     0     0
+z0mb13                   ok         299  0.100   0.039   0.052      0     0     0
+mean score 0.0698 over 13 games
+== runs/v4_1210
+game                     status   steps  score lat_med lat_p90 notice refus  plan
+all_room_13              ok         299  0.000   0.028   0.045      0     0     0
+bee_b_13                 ok         299  0.000   0.027   0.044      0     0     0
+butter_chicken_skies     ok         299  0.000   0.029   0.045      0     0     0
+counting_mind            ok         299  0.050   0.035   0.041      0     0     0
+dekatria_mansion         ok         299  0.000   0.052   0.059      0     0     0
+demons_13_floors         ok         299  0.100   0.025   0.035      0     0     0
+gauntlet13c              ok         285  0.050   0.077   0.099      0     1     0
+king_thirteen            ok         299  0.000   0.027   0.044      0     0     0
+m13e                     ok         299  0.000   0.016   0.024      0     0     0
+national_accident_day    ok         299  0.740   0.021   0.028      0     0     0
+way_of_the_dodo          ok         299  0.002   0.038   0.045      0     0     0
+xiii_days                ok         299  0.077   0.037   0.047      0     0     0
+z0mb13                   ok         299  0.300   0.039   0.056      0     0     0
+mean score 0.1015 over 13 games
+paired diff (run - base) over 13 games: mean -0.0317, sd 0.0901
+
+milestone 12-10..13 (CPU, dummy LLM):
+  [PASS] status ok 13/13 (need all, >= 12 games)
+  [PASS] harness notices (timeouts / exceptions / unusable) 0 (need 0)
+  [PASS] worst per-game p90 reply latency 0.072 s (need <= 0.25 s)
+  [FAIL] mean 0.0698 vs base 0.1015 (need >= base - 0.02; one 1-minute run per side, so this only rules out a large loss)
+
+### report.py runs/own_dummy runs/own_off
+== runs/own_dummy
+game                     status   steps  score lat_med lat_p90 notice refus  plan
+all_room_13              ok         299  0.000   0.039   0.054      0     0   130
+bee_b_13                 ok         299  0.030   0.024   0.033      0     0    77
+butter_chicken_skies     ok         299  0.000   0.031   0.043      0     0    93
+counting_mind            ok         299  0.050   0.020   0.029      0     0    95
+dekatria_mansion         ok         299  0.000   0.034   0.044      0     0   100
+demons_13_floors         ok         299  0.100   0.024   0.029      0     0   136
+gauntlet13c              ok         299  0.050   0.058   0.076      0     0   206
+king_thirteen            ok         299  0.000   0.022   0.031      0     0    89
+m13e                     ok         299  0.000   0.018   0.028      0     0    99
+national_accident_day    ok         299  0.740   0.022   0.032      0     0   101
+way_of_the_dodo          ok         299  0.002   0.041   0.051      0     0   182
+xiii_days                ok         299  0.077   0.034   0.046      0     0    99
+z0mb13                   ok         299  0.100   0.040   0.053      0     0    88
+mean score 0.0884 over 13 games
+== runs/own_off
+game                     status   steps  score lat_med lat_p90 notice refus  plan
+all_room_13              ok         299  0.000   0.032   0.043      0     0     0
+bee_b_13                 ok         299  0.050   0.026   0.036      0     0     0
+butter_chicken_skies     ok         299  0.000   0.030   0.039      0     0     0
+counting_mind            ok         299  0.060   0.020   0.027      0     0     0
+dekatria_mansion         ok         299  0.000   0.033   0.044      0     0     0
+demons_13_floors         ok         299  0.088   0.025   0.031      0     0     0
+gauntlet13c              ok         299  0.050   0.056   0.072      0     0     0
+king_thirteen            ok         299  0.000   0.022   0.031      0     0     0
+m13e                     ok         299  0.000   0.017   0.022      0     0     0
+national_accident_day    ok         299  0.480   0.023   0.033      0     0     0
+way_of_the_dodo          ok         299  0.002   0.038   0.047      0     0     0
+xiii_days                ok         299  0.077   0.024   0.033      0     0     0
+z0mb13                   ok         299  0.100   0.039   0.052      0     0     0
+mean score 0.0698 over 13 games
+paired diff (run - base) over 13 games: mean +0.0186, sd 0.0729
+
+milestone 12-10..13 (CPU, dummy LLM):
+  [PASS] status ok 13/13 (need all, >= 12 games)
+  [PASS] harness notices (timeouts / exceptions / unusable) 0 (need 0)
+  [PASS] worst per-game p90 reply latency 0.076 s (need <= 0.25 s)
+  [PASS] mean 0.0884 vs base 0.0698 (need >= base - 0.02; one 1-minute run per side, so this only rules out a large loss)
+
+### slow layer (dummy 1.0 s, 1 in 10 malformed): agent.log
+own: game 1 turns=299 stucks=14 restarts=0 counts={'fast': 71, 'plan': 60, 'skip': 58, 'open': 110} plans asked=79 parsed=70 failed=9 plan_lat_med=1.041 hold_gap=0.2s
+own: game 2 turns=299 stucks=22 restarts=0 counts={'fast': 25, 'plan': 53, 'skip': 33, 'open': 188} plans asked=62 parsed=57 failed=5 plan_lat_med=1.011 hold_gap=0.2s
+own: game 3 turns=299 stucks=20 restarts=0 counts={'fast': 48, 'plan': 51, 'skip': 74, 'open': 126} plans asked=53 parsed=50 failed=3 plan_lat_med=0.984 hold_gap=0.2s
+own: game 4 turns=299 stucks=22 restarts=0 counts={'fast': 23, 'plan': 74, 'skip': 55, 'open': 147} plans asked=47 parsed=45 failed=2 plan_lat_med=1.089 hold_gap=0.2s
+own: game 5 turns=299 stucks=22 restarts=0 counts={'fast': 25, 'plan': 81, 'skip': 67, 'open': 126} plans asked=52 parsed=48 failed=4 plan_lat_med=1.019 hold_gap=0.2s
+own: game 6 turns=299 stucks=0 restarts=0 counts={'fast': 64, 'plan': 73, 'skip': 154, 'open': 8} plans asked=40 parsed=40 failed=0 plan_lat_med=1.005 hold_gap=0.2s
+own: game 7 turns=299 stucks=3 restarts=0 counts={'fast': 178, 'plan': 29, 'skip': 64, 'open': 28} plans asked=73 parsed=68 failed=5 plan_lat_med=1.03 hold_gap=0.2s
+own: game 8 turns=299 stucks=22 restarts=0 counts={'fast': 42, 'plan': 48, 'skip': 77, 'open': 132} plans asked=51 parsed=46 failed=5 plan_lat_med=1.02 hold_gap=0.2s
+own: game 9 turns=299 stucks=22 restarts=0 counts={'fast': 35, 'plan': 65, 'skip': 59, 'open': 140} plans asked=46 parsed=44 failed=2 plan_lat_med=1.042 hold_gap=0.2s
+own: game 10 turns=299 stucks=20 restarts=0 counts={'fast': 36, 'plan': 66, 'skip': 52, 'open': 145} plans asked=58 parsed=53 failed=5 plan_lat_med=1.051 hold_gap=0.2s
+own: game 11 turns=299 stucks=3 restarts=0 counts={'fast': 114, 'plan': 69, 'skip': 79, 'open': 37} plans asked=62 parsed=60 failed=2 plan_lat_med=1.099 hold_gap=0.2s
+own: game 12 turns=299 stucks=20 restarts=0 counts={'fast': 23, 'plan': 77, 'skip': 67, 'open': 132} plans asked=66 parsed=61 failed=5 plan_lat_med=1.072 hold_gap=0.2s
