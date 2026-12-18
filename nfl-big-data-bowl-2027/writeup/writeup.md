@@ -8,7 +8,7 @@ Every spring, defensive linemen run the "hoop" at the Combine: a figure-eight ar
 
 Tracking data now lets us ask. The Combine drills are now recorded at 10 Hz, and so is every snap of the rookies' first seasons. Our claim: a rookie defensive lineman's tracked hoop time predicts how quickly he gets off the ball in games, the link survives the situations he is used in and holds on a draft class the model never saw, and the same rookies pressure the quarterback more often. **Figure 1** puts the main result in one picture.
 
-For a team this means two things. Before the draft, the hoop gives a get-off expectation for players with no college tracking. During the season, a rookie's observed get-off can be compared with what his drill predicted, which separates athleticism from assignment.
+For a team, the hoop sets a get-off expectation before a rookie's first snap; we also test how long it stays useful.
 
 ## Data and definitions
 
@@ -77,7 +77,7 @@ Opponents are not tracked, so get-off measures the player's own first movement; 
 ## How a team would use it
 
 - **Draft board.** Use tracked hoop time as a get-off and pressure prior for defensive linemen. It adds what the stopwatch drills and draft slot miss, including on an unseen class.
-- **In season.** Compare a rookie's observed get-off with the expectation from his drill (**Figure 9**: the 2025 class). The gap is stable: with situations held fixed, season-one gaps predict season-two gaps (ρ +0.55, 55 rookies).
+- **In season.** Lean on the drill until the snaps arrive. After a rookie's first 50 snaps, the gap to his expectation (**Figure 9**) predicts the rest of his season (ρ +0.48, 63 rookies; season to season +0.55), but the drill then adds about one snap of information, and an early gap did not predict later pressure (+0.01).
 - **Which drill to trust.** Trust the tracked 40 as a game-speed prior for receivers, corners, edge rushers and tackles, not composite, safety or offensive-line drill scores (Figure 7).
 - **Interior rushers.** For defensive tackles, the tracked first second of the 40 is a tentative pressure prior (top third 1.35 times the bottom third) that the 2025 class did not repeat.
 
@@ -91,7 +91,7 @@ Opponents are not tracked, so get-off measures the player's own first movement; 
 6. Same 10-yard split, different first second, and the first second shows up in games. (`figs/fig6_forty_curve.png`)
 7. What carries into games is 40-yard speed. (`figs/fig7_translation_map.png`)
 8. The drill predicts the next class, but not yet beyond the stopwatch. (`figs/fig8_forward_check.png`)
-9. Each rookie's hoop sets a get-off expectation; the gap is the coaching question. (`figs/fig9_player_card.png`)
+9. Each rookie's hoop sets a get-off expectation before his first snap. (`figs/fig9_player_card.png`)
 
 ## Code
 

@@ -10,7 +10,7 @@
  "machine_shape": "TpuV5E8",
  "enable_internet": true,
  "dataset_sources": [
-  "crtproduction/name-that-llm-open-pool"
+  "yasunorim/ntl-pool-v19"
  ],
  "competition_sources": [
   "name-that-llm"

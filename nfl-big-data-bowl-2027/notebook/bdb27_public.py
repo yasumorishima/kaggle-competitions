@@ -19,6 +19,7 @@
 # 8. Result 4: the in-sample map (Figure 7) and the forward check on the 2025 class (Figure 8)
 # 8b. How a team would use it: the player card for the 2025 class (Figure 9)
 # 8c. Does the gap persist from season 1 to season 2?
+# 8d. When can a coach read the gap, and does it move pressure?
 # 9. Every number in one table
 #
 # Every number goes into a results table with the value printed in the write-up (its text or a figure subtitle) next
@@ -1658,14 +1659,14 @@ ax.legend(frameon=False, fontsize=9.5, loc="lower left", bbox_to_anchor=(0.0, 1.
           handletextpad=0.3, columnspacing=1.5)
 ax.text(-0.01, 1.0, "2025 rookie (position), hoop time", transform=ax.transAxes, fontsize=9.3, color="#555555",
         ha="right", va="bottom")
-headline(fig, 9, "Each rookie's hoop sets a get-off expectation; the gap is the coaching question",
+headline(fig, 9, "Each rookie's hoop sets a get-off expectation before his first snap",
          f"The {n_c} DL / edge rookies of the 2025 draft, a class the model never saw. Open blue: get-off expected "
          f"from hoop time alone, fitted on the {len(tr_fw)} rookies of 2023–24; black: his game get-off (shrunken, "
-         f"vs position peers). Rows sorted by expectation. The expectation ranks the class at ρ {r_card:+.2f} "
+         f"vs position peers). The expectation ranks the class at ρ {r_card:+.2f} "
          f"(stopwatch drills + draft slot fitted the same way: {r_card_b:+.2f}). Expectations span {span_e:.2f} s, "
          f"players {span_a:.2f} s: the drill is a prior, not a verdict. The class as a whole sits {shift:+.2f} s "
-         "slower than expected (a class-level shift; ranks are unaffected). A long bar that persists inside the same "
-         "situations points to technique or assignment.".replace("-0", "−0"))
+         "slower than expected (ranks unaffected). After about 50 snaps, his own get-off "
+         "says more than the drill (section 8d).".replace("-0", "−0"))
 save(fig, "fig9_player_card.png")
 lap("Figure 9")
 
@@ -1722,6 +1723,96 @@ rep("Gap", "pass rule met (rho >= 0.30, interval > 0)", "yes", "yes" if rA >= 0.
 rep("Gap", "pass plays only: rho (players)", "+0.58 (52)", f"{rP:+.2f} ({nP})")
 rep("Gap", "rookie season, weeks 1-9 vs 10+: rho (players)", "+0.43 (63)", f"{rB:+.2f} ({nB})")
 lap("gap persistence")
+
+# %% [markdown]
+# ## 8d. When can a coach read the gap, and does it move pressure?
+#
+# Added 2026-12-18 (questions and pass rules fixed before the run in `analysis/gap_use.py`). A coach meets the gap week
+# by week, so it is tested the way he meets it: a rookie's first 50 get-off plays of his rookie season (game order)
+# against the rest of that season. Players qualify with 50+ further get-off plays and 30+ further pass-rush snaps.
+# Get-off is the residual of a play-level OLS on position + situation; the expectation is a hoop line fitted leaving the
+# player out. Gap = early adjusted mean − expectation.
+#
+# * T1 (when to read it): Spearman of the early gap with the rest-of-season gap. Pass: >= 0.30, 90% interval above 0.
+# * T2 (does it move an outcome): Spearman of the early gap with the rest-of-season pressure surprise (mean residual of
+#   a linear probability model of pressure on position + situation + hoop). Pass: <= −0.20, 90% interval below 0.
+# * T3 (what the hoop is worth once snaps exist): the empirical-Bayes prior in snaps, σ²_e / τ², toward the position
+#   mean against toward the hoop expectation.
+
+# %%
+gu = pp_all.dropna(subset=["player_get_off"]).copy()
+gu["pos"] = pl.nfl_position.reindex(gu.nfl_id).values
+gu = gu[gu.pos.isin(DL_POS) & gu.nfl_id.isin(hoop.index)].merge(_gm, on="game_id")
+gu = gu[gu.season == pl.draft_year.reindex(gu.nfl_id).values].copy()          # rookie season
+gu["pass_play"] = gu.pass_result.notna().astype(float)
+gu["shotgun"] = (gu.offense_formation == "SHOTGUN").astype(float)
+gu["ytg"] = gu.yards_to_go.clip(upper=20).astype(float)
+gu["edge"] = (gu.lined_up_position == "EDGE").astype(float)
+gu["down"] = gu.down.fillna(1).astype(int)
+gu["rush"] = gu.blitzing.astype(str).str.upper().isin(["TRUE", "1", "1.0"])
+gu["pr"] = (gu.time_to_pressure.notna() | gu.time_to_qb_hurry.notna() | (gu.sack.fillna(0) > 0)).astype(float)
+gu = gu.sort_values(["nfl_id", "week", "game_id", "play_id"]).reset_index(drop=True)
+gu["k"] = gu.groupby("nfl_id").cumcount()
+
+
+def gu_design(d, extra):
+    X = pd.get_dummies(d[["pos"]].assign(down=d.down.astype(str)), drop_first=True).astype(float)
+    X = X.assign(shotgun=d.shotgun, ytg=d.ytg, edge=d.edge, const=1.0)
+    for c in extra:
+        X[c] = d[c].values
+    return X.values
+
+
+_X = gu_design(gu, ["pass_play"])
+gu["res"] = gu.player_get_off.values - _X @ np.linalg.lstsq(_X, gu.player_get_off.values, rcond=None)[0]
+gu_full = gu.groupby("nfl_id").res.mean()
+_hf = hoop.reindex(gu_full.index)
+
+
+def gu_expect(ids):
+    return pd.Series({i: np.polyval(np.polyfit(_hf.values[gu_full.index != i], gu_full.values[gu_full.index != i], 1),
+                                    hoop[i]) for i in ids})
+
+
+_e = gu[gu.k < 50].groupby("nfl_id").res.agg(["mean", "size"])
+_r = gu[gu.k >= 50]
+_rm = _r.groupby("nfl_id").res.agg(["mean", "size"])
+_rn = _r[_r.rush].groupby("nfl_id").size()
+gu_ids = _e.index[_e["size"] == 50].intersection(_rm.index[_rm["size"] >= 50]).intersection(_rn.index[_rn >= 30])
+gu_ex = gu_expect(gu_ids)
+gu_g1 = (_e.loc[gu_ids, "mean"] - gu_ex).values
+gu_g2 = (_rm.loc[gu_ids, "mean"] - gu_ex).values
+_rng = np.random.default_rng(1268)
+_bs = [rho(gu_g1[j], gu_g2[j]) for j in (_rng.integers(0, len(gu_ids), len(gu_ids)) for _ in range(4000))]
+gu_r1, gu_c1 = rho(gu_g1, gu_g2), np.nanpercentile(_bs, [5, 95])
+
+_rr = _r[_r.rush & _r.nfl_id.isin(gu_ids)].copy()
+_rr["zh"] = ((hoop - hoop[gu_ids].mean()) / hoop[gu_ids].std()).reindex(_rr.nfl_id).values
+_Xp = gu_design(_rr, ["zh"])
+_rr["pres"] = _rr.pr.values - _Xp @ np.linalg.lstsq(_Xp, _rr.pr.values, rcond=None)[0]
+gu_s = _rr.groupby("nfl_id").pres.mean().reindex(gu_ids).values
+_rng = np.random.default_rng(1219)
+_bs = [rho(gu_g1[j], gu_s[j]) for j in (_rng.integers(0, len(gu_ids), len(gu_ids)) for _ in range(4000))]
+gu_r2, gu_c2 = rho(gu_g1, gu_s), np.nanpercentile(_bs, [5, 95])
+
+_n = gu.groupby("nfl_id").size()
+gu_sig2 = gu.groupby("nfl_id").res.var().mean()
+gu_tau2 = gu_full.var() - (gu_sig2 / _n).mean()
+_ef = gu_expect(gu_full.index)
+gu_tau2r = ((gu_full - _ef) ** 2).mean() - (gu_sig2 / _n).mean()
+gu_snaps = gu_sig2 / gu_tau2r - gu_sig2 / gu_tau2
+
+print("Gap use")
+rep("GapUse", "first 50 snaps vs rest of season: players", "63", f"{len(gu_ids)}")
+rep("GapUse", "early gap vs rest-of-season gap: rho", "+0.48", f"{gu_r1:+.2f}")
+rep("GapUse", "its 90% interval", "[+0.28, +0.64]", f"[{gu_c1[0]:+.2f}, {gu_c1[1]:+.2f}]")
+rep("GapUse", "T1 pass rule met", "yes", "yes" if gu_r1 >= 0.30 and gu_c1[0] > 0 else "no")
+rep("GapUse", "early gap vs later pressure surprise: rho", "+0.01", f"{gu_r2:+.2f}")
+rep("GapUse", "its 90% interval", "[−0.22, +0.24]", f"[{gu_c2[0]:+.2f}, {gu_c2[1]:+.2f}]".replace("-", "−"))
+rep("GapUse", "T2 pass rule met", "no", "yes" if gu_r2 <= -0.20 and gu_c2[1] < 0 else "no")
+rep("GapUse", "prior worth in snaps: position mean / hoop", "19 / 20", f"{gu_sig2 / gu_tau2:.0f} / {gu_sig2 / gu_tau2r:.0f}")
+rep("GapUse", "snaps the hoop adds once the season starts", "about one", "about one" if 0.5 <= gu_snaps < 1.5 else f"{gu_snaps:.1f}")
+lap("gap use")
 
 # %% [markdown]
 # ## 9. Every number in one table

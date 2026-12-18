@@ -42,7 +42,7 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
-      max-parallel: 12   # account-wide cap of 16 jobs (user 12-15): 12 here, the rest for Squares, quick merge and other repos
+      max-parallel: 10   # account-wide cap of 16 jobs (user 12-15, lowered to 10 on 12-18 when four more comps resumed): the rest for Squares, quick merge, other comps and repos
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:

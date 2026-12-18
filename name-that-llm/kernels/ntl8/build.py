@@ -16,6 +16,6 @@ if mode == "sub":
 d = here / mode; d.mkdir(exist_ok=True); (d / "main.py").write_text(main)
 meta = {"id": "yasunorim/ntl-dbt-train", "title": "ntl-dbt-train", "code_file": "main.py", "language": "python",
         "kernel_type": "script", "is_private": True, "enable_gpu": False, "enable_tpu": True, "machine_shape": "TpuV5E8",
-        "enable_internet": True, "dataset_sources": ["crtproduction/name-that-llm-open-pool"],
+        "enable_internet": True, "dataset_sources": ["yasunorim/ntl-pool-v19"],
         "competition_sources": ["name-that-llm"], "kernel_sources": [], "model_sources": []}
 (d / "kernel-metadata.json").write_text(json.dumps(meta, indent=1)); print("wrote", d)

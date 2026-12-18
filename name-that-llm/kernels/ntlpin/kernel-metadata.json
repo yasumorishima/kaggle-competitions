@@ -1,0 +1,17 @@
+{
+ "id": "yasunorim/ntl-pin-check",
+ "title": "ntl-pin-check",
+ "code_file": "main.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_tpu": false,
+ "enable_internet": false,
+ "dataset_sources": [
+  "crtproduction/name-that-llm-open-pool/versions/21"
+ ],
+ "competition_sources": [],
+ "kernel_sources": [],
+ "model_sources": []
+}
