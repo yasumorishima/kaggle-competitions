@@ -1,0 +1,31 @@
+request: b5pc-1
+run: 48946536784  status: success  action: kernel  dir: enveda-casmi26/kernels/b5  submit: yes
+kernel: yasunorim/casmi26-b5-analog-fp2-rerank  version: 46
+memo: own-pc (own part on the own CPU line b5; no public notebook code): b5 default (exp50_0.2+tp0.7_0.5, own COCONUT, own fp2; LB best 0.303 cocoown-1) + the own PubChem tier (yasunorim/casmi26-own-pubchem-tier: PubMed-linked PubChem compounds built by our GHA from PubChem FTP, 2.29M) ranked by our fp2 log-likelihood; the top 5 tier structures that are not in the pool go to ranks 2,4,6,8,10, only for molecules whose best library match is below 0.5 (build mode exp50_0.2+tp0.7_0.5+pc2.4.6.8.10+el0.5+ef). Hypothesis: part of the hidden answers outside the COCONUT/train pool are literature-known PubChem compounds (the Enamine tier lost on 10-05, so not purchasable screening compounds). Pair = cocoown-1 (0.303). Effect estimate: -2..+1 molecules on the public LB (central -0.5): only 2.5% of enveda-180 structures are in this tier, candidate-adding parts averaged -1.5 molecules; local paired numbers come from b5v-ownpc (e180 400 + np-examples 250).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 46 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-b5-analog-fp2-rerank
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.csv,2026-12-12 07:32:24.330000,"b5pc-1: b5 + own PubChem tier at ranks 2-10 (fp2 order, lib < 0.5) [run 48946536784]",SubmissionStatus.PENDING,,
+submission.csv,2026-12-09 00:03:08.857000,"e3s531c-1: s531 + bundle + arm c real (banany338 v27, credited) [run 48192175510]",SubmissionStatus.COMPLETE,0.531,
+submission.csv,2026-12-08 07:13:02.980000,"e3s531e1-1: s531 (public 0.531 base, credited) + bundle + gated E1 multi-spectrum adjudication (swx7ppj v1, credited) [run 48008475056]",SubmissionStatus.COMPLETE,0.527,
+
+output files:
+total 408
+drwxr-xr-x  2 runner runner   4096 Dec 12 07:32 .
+drwxrwxrwt 13 root   root     4096 Dec 12 07:32 ..
+-rw-r--r--  1 runner runner   2320 Dec 12 07:32 casmi26-b5-analog-fp2-rerank.log
+-rw-r--r--  1 runner runner 403425 Dec 12 07:32 submission.csv
+[{"stream_name":"stdout","time":9.969431726,"data":"[     9s] comp /kaggle/input/competitions/enveda-CASMI26-molecule-id-mass-spectra coco /kaggle/input/casmi26-own-coconut-candidates wheels /kaggle/input/datasets/yasunorim/casmi26-offline-wheels\n"}
+,{"stream_name":"stdout","time":26.651779233,"data":"[    26s] train 2539608 test 1213 400 molecules\n"}
+,{"stream_name":"stdout","time":30.030508672,"data":"[    29s] pool 723933\n"}
+,{"stream_name":"stdout","time":35.317504119,"data":"[    34s] tier /kaggle/input/casmi26-own-pubchem-tier/pubchem_tier.parquet (not in pool) 2158919 slots [2, 4, 6, 8, 10] libmax 0.5 fp2 rank True\n"}
+,{"stream_name":"stdout","time":35.384084221,"data":"[    34s] candidates/molecule median 107.5\n"}
+,{"stream_name":"stdout","time":160.201732588,"data":"[   159s] library spectra 586912\n"}
+,{"stream_name":"stdout","time":209.984993542,"data":"[   209s] indexes {'negative': 112999, 'positive': 258539}\n"}
+,{"stream_name":"stderr","time":210.619164909,"data":"/kaggle/src/script.py:171: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True\n"}
+,{"stream_name":"stderr","time":210.619225646,"data":"  self.enc = nn.TransformerEncoder(layer, 4)\n"}
+,{"stream_name":"stdout","time":210.668121447,"data":"[   210s] fp2 ['/kaggle/input/notebooks/yasunorim/casmi26-fp2-peak-transformer/fp2.pt'] gate 0.8 re-ranker trees 200\n"}
+,{"stream_name":"stdout","time":567.027636934,"data":"[   566s] wrote 4

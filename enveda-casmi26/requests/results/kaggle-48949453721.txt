@@ -1,0 +1,33 @@
+request: b5x-1
+run: 48949453721  status: success  action: kernel  dir: enveda-casmi26/kernels/b5x  submit: yes
+kernel: yasunorim/casmi26-b5x-own-bundle  version: 1
+memo: Own line only (own share 100% of the decision code: b5 = own COCONUT candidates + own fp2 peak transformer + own LGB/exp fusion; bundle = our ours_frag.py, ours_ae.py, ours_aesite.py, eval/ae/build_lib.py; the analog-edit IDEA is credited to heliosli's r3p overlay, our code was written from scratch; no public notebook code, no public dataset in the kernel). Base = b5 default exp50_0.2+tp0.7_0.5 (= cocoown-1, LB 0.303), no PubChem tier. Parts (kernels/b5x/build.py, parts=F,AE): F = decoy-corrected 1-2 bond-cut fragment explanation (ours_frag, chance rate on +-3/5/9 Da shifted spectra) re-ranks the top 25 of every molecule with no library match at the gate by z(-log rank) + 0.5 z(frag) (b5 has no fragment channel at all; on E006 the same part gave +0.019 where no forward model scored, decoy +0.003); AE = analog-edit structure (library analog one natural-product modification away, modified cosine >= 0.95, product picked by our LightGBM site model, not in the window pool) at rank 2 when p >= 0.10, rank 1 when p >= 0.5 and own library match < 0.7. N (neutral loss) left out: negative in the local pair. Hypothesis: b5 lacks the fragment channel and any route to structures outside the candidate pool; F orders same-formula isomers where only analog/fp2 decide, AE adds class-3 answers one edit from a library analog. Local pair (b5x_val, 400 e180-not-in-train + 250 np-examples with their spectra removed): F+AE MRR 0.2233 -> 0.2294, +0.0061 [+0.0014, +0.0115], 30 up / 10 down; F +0.006 on np-examples (26 up / 10 down, interval crosses 0), AE 11 insertions on e180 with 4 hits (1 at rank 1). Effect estimate on the public LB (~130 molecules, 1 molecule = 0.008): +0.8 molecule-equivalents central (range -1..+2.5) = +0.006 (-0.008..+0.02); under 2 molecules, so it is read as one bundle, not part by part. Pair = cocoown-1 (0.303) / b5pc-1 (same base + own PubChem tier). Runtime: local 650 molecules 15 min (b5 13 min + F 46 s on 4 procs (sequential in the kernel, ~3 min) + AE library 90 s + AE 20 s); the commit run already processes the 400 visible molecules, so the hidden rerun is expected well under 1 h on CPU (guard: bundle steps skipped after 8 h, any failure on the rerun leaves b5's submission as is).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-b5x-own-bundle
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.csv,2026-12-12 08:05:29.123000,b5x-1: own b5 + own fragment re-rank (decoy) + own analog-edit insert (F+AE) [run 48949453721],SubmissionStatus.PENDING,,
+submission.csv,2026-12-12 07:32:24.330000,"b5pc-1: b5 + own PubChem tier at ranks 2-10 (fp2 order, lib < 0.5) [run 48946536784]",SubmissionStatus.COMPLETE,0.301,
+submission.csv,2026-12-09 00:03:08.857000,"e3s531c-1: s531 + bundle + arm c real (banany338 v27, credited) [run 48192175510]",SubmissionStatus.COMPLETE,0.531,
+
+output files:
+total 416
+drwxr-xr-x  3 runner runner   4096 Dec 12 08:05 .
+drwxrwxrwt 13 root   root     4096 Dec 12 08:05 ..
+drwxr-xr-x  4 runner runner   4096 Dec 12 08:05 b5x_mods
+-rw-r--r--  1 runner runner   5269 Dec 12 08:05 casmi26-b5x-own-bundle.log
+-rw-r--r--  1 runner runner 403473 Dec 12 08:05 submission.csv
+[{"stream_name":"stdout","time":6.814673218,"data":"[     5s] comp /kaggle/input/competitions/enveda-CASMI26-molecule-id-mass-spectra coco /kaggle/input/datasets/yasunorim/casmi26-own-coconut-candidates wheels /kaggle/input/datasets/yasunorim/casmi26-offline-wheels\n"}
+,{"stream_name":"stdout","time":25.506183092,"data":"[    24s] train 2539608 test 1213 400 molecules\n"}
+,{"stream_name":"stdout","time":29.18688462,"data":"[    28s] pool 723933\n"}
+,{"stream_name":"stdout","time":29.255741586,"data":"[    28s] candidates/molecule median 107.5\n"}
+,{"stream_name":"stdout","time":147.358127067,"data":"[   146s] library spectra 586912\n"}
+,{"stream_name":"stdout","time":199.651548637,"data":"[   198s] indexes {'negative': 112999, 'positive': 258539}\n"}
+,{"stream_name":"stderr","time":200.668369112,"data":"/kaggle/src/script.py:172: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True\n"}
+,{"stream_name":"stderr","time":200.668412123,"data":"  self.enc = nn.TransformerEncoder(layer, 4)\n"}
+,{"stream_name":"stdout","time":200.722436129,"data":"[   199s] fp2 ['/kaggle/input/notebooks/yasunorim/casmi26-fp2-peak-transformer/fp2.pt'] gate 0.8 re-ranker trees 200\n"}
+,{"stream_name":"stdout","time":409.156196341,"data":"[   408s] wrote 400 rows\n"}
+,{"stream_name":"stdout","time":410.384358659,"data":"[   409s] B5X parts ['F', 'AE'] molecules 400 no library match at the gate 0\n"}
+,{"stream_name":"stdout","time":410.3

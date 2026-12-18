@@ -1,0 +1,9 @@
+request: own-v5
+memo: 自前の割合 100%（作図・最適化・検査はすべて自前。公開の座標表・ノートブックは不使用）。仮説：小さい n（19・28・53）の自前の再最適化で、LB も手元どおり 23.6795→23.6684（−0.011）動く。境目の単位胞の試算（own/cellopt.py、36 組）では長さあたり 0.354 を下回る胞は無く、大きい n は変わらない。効果量は手元の主催の採点の写しで確定（v1〜v4 は LB と完全一致）。全 1000 本合格。kaggle-notes #46。
+submit: yes  built: yes
+---
+total=23.668363 grid=28.937670 improved_n=395 all_ok=True
+total=23.668363 infeasible=0
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+  0%|          | 0.00/24.3M [00:00<?, ?B/s]  7%|▋         | 1.62M/24.3M [00:00<00:02, 11.4MB/s] 49%|████▉     | 11.9M/24.3M [00:00<00:00, 56.9MB/s]100%|██████████| 24.3M/24.3M [00:00<00:00, 27.8MB/s]
+Successfully submitted to Squares in Squares

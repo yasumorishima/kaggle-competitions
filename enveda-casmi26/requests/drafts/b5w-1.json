@@ -1,0 +1,8 @@
+{
+ "id": "b5w-1",
+ "memo": "NOT READY: do not submit before a visible-test dry run of this exact main.py with the W step running (pending; the W step alone took 16 min on 2 local cores, so ~10 min expected on Kaggle CPU). Own line only (own share 100% of the decision code: b5 + b5x bundle F+AE + R (b5r-1) + NEW part W = kernels/b5w/ours_fp2ws.py, written from scratch; no public notebook code, no new dataset). Idea of training the fingerprint model against same-window candidates credited to ahmedberatozer's v1 engine (read only). Change vs b5r-1: before b5's fp2 inference the kernel fine-tunes fp2 v2 on CPU (GPU/TPU not needed: 600 steps of 64; the batch TPU slot was taken) with BCE + softmax over truth + up to 15 decoys from the same +-10 ppm window of the own pool (train + own COCONUT), on 11,887 held-out-free structures (Enveda-180 + own COCONUT, np-examples excluded); then b5x + R run unchanged. Any error in W keeps fp2 v2. Local pair by molecule at base level (b5 fusion + tp + gate, before F/AE; same molecules as b5x-1): c4 W alone +0.0191 [+0.0079, +0.0328], top-1 105 -> 110 (+5/-0); W+R +0.0243 [+0.0097, +0.0415], top-1 +8/-1; c1o W -0.0003 [-0.0101, +0.0093] (+2/-3); c1np 0 (+0/-0). Full-pipeline (F+AE) pair on c4/e180 was stopped before it finished. Effect estimate (public ~130 molecules, 1 molecule = 0.008; 35-50% class-2 type in pool): W+R net top-1 +1.3..+1.8, MRR-equivalent +0.9..+1.6 molecules = +0.010 (range +0.003..+0.019). R alone was LB 0.310 vs 0.315 (noise), so the W-alone build (build.py r=0) is the pair to read W.",
+ "action": "kernel",
+ "dir": "kernels/b5w",
+ "submit": "submit",
+ "message": "b5w-1: own b5x+R + own fp2 window-softmax fine-tune W (CPU, in kernel)"
+}

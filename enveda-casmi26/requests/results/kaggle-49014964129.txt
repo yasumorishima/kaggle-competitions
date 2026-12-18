@@ -1,0 +1,34 @@
+request: b5l-1
+run: 49014964129  status: success  action: kernel  dir: enveda-casmi26/kernels/b5l  submit: yes
+kernel: yasunorim/casmi26-b5l-own-extlib  version: 1
+memo: Own line only (own share 100% of the decision code: b5 = own COCONUT candidates + own fp2 peak transformer + own fusion; b5x bundle = our ours_frag / ours_ae / ours_aesite (b5x-1, LB 0.315); NEW part L = our kernels/b5l/ours_extlib.py, written from scratch: entropy match of the molecule's spectra against public spectral libraries outside train.parquet; no public notebook code. The idea of an external-library top-1 replacement is credited to ozertuu / alexchilton (a488 line). Library data = public datasets attached as inputs: taeyangg4/casmi26-extlib-gnps-full (GNPS2, mostly MULTIPLEX synthesis library) and samartalwar/casmi-2026-spectral-library-massbankharmonized; rows naming NIST dropped (host rule). Base = b5x-1 unchanged; one new part L (kernels/b5l/build.py gate=0.8 ppm=10 train=0): external structures WITHOUT train spectra (135,593 structures / 184,459 spectra after the filter) within +-10 ppm of the molecule's neutral mass, best entropy similarity (same polarity) s; s >= 0.8 and s >= the molecule's best train-library match -> rank 1, s >= 0.8 otherwise -> rank 2. Hypothesis: b5 gates on train spectra only, so a hidden molecule whose structure has a public spectrum outside train (class 1 for the organisers, 0 for b5 since the structure is often not even in the pool) is lost; L puts it first. The failure analysis of b5x-1 shows the class-3 type (truth never in the pool) is the largest loss (400/400 at ~0); L is the only own route that can place such an answer at rank 1 with direct spectral evidence. Local pair (kernels/b5l/eval_extlib.py, same molecules): np-examples 250 (hidden-like NP, all in train): 2 molecules get an external hit >= 0.8 (both wrong, by construction); c4 (their train spectra removed, b5x-1 lists) dMRR -0.0027 [-0.0073, 0] (0 up / 2 down); c1np 0 [0, 0]; 400 e180-not-in-train: 0 hits; visible test 400: 0 hits (visible molecules come from train). So the local check measures only the harm side (false-positive rate 0.8% on NP molecules, 0% on Enveda-180); the gain side cannot be measured locally (no held-out molecule has its structure in the external libraries). Effect estimate on the public LB (~130 molecules, 1 molecule = 0.008): harm about -0.15 molecule-equivalents (worst -0.35); gain from public evidence only (a488: external library + network +0.9 molecules on a public base; v518's extra ExtLib2 source -0.012, a different source and bundle): central +0.3 molecules, range -0.4..+1.5 = +0.002 (-0.003..+0.012). Under 2 molecules, so it is read as the bundle F+AE+L (b5x-1 + L); pair = b5x-1 / b5g-1 (both 0.315). A bet allowed by the risk rule; a new information source, not a tweak. Runtime: local dry run on the visible 400: b5x 239 s + L 29 s (load 23 s), 0 lists changed; any failure on the rerun leaves b5x's submission as is.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-b5l-own-extlib
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.csv,2026-12-12 19:26:45.617000,"b5l-1: own b5x (F+AE) + own external-library match L (gate 0.8, structures without train spectra) [run 49014964129]",SubmissionStatus.PENDING,,
+submission.csv,2026-12-12 16:19:54.200000,b5g-1: own b5x (F+AE) + own gate verifier G (theta 0.3) [run 48995669307],SubmissionStatus.COMPLETE,0.315,
+submission.csv,2026-12-12 08:05:29.123000,b5x-1: own b5 + own fragment re-rank (decoy) + own analog-edit insert (F+AE) [run 48949453721],SubmissionStatus.COMPLETE,0.315,
+
+output files:
+total 420
+drwxr-xr-x  4 runner runner   4096 Dec 12 19:26 .
+drwxrwxrwt 12 root   root     4096 Dec 12 19:26 ..
+drwxr-xr-x  3 runner runner   4096 Dec 12 19:26 b5l_mods
+drwxr-xr-x  4 runner runner   4096 Dec 12 19:26 b5x_mods
+-rw-r--r--  1 runner runner   5905 Dec 12 19:26 casmi26-b5l-own-extlib.log
+-rw-r--r--  1 runner runner 403473 Dec 12 19:26 submission.csv
+[{"stream_name":"stdout","time":6.264671849,"data":"[     5s] comp /kaggle/input/competitions/enveda-CASMI26-molecule-id-mass-spectra coco /kaggle/input/datasets/yasunorim/casmi26-own-coconut-candidates wheels /kaggle/input/datasets/yasunorim/casmi26-offline-wheels\n"}
+,{"stream_name":"stdout","time":21.862245895,"data":"[    21s] train 2539608 test 1213 400 molecules\n"}
+,{"stream_name":"stdout","time":24.865858500999998,"data":"[    24s] pool 723933\n"}
+,{"stream_name":"stdout","time":24.923850862,"data":"[    24s] candidates/molecule median 107.5\n"}
+,{"stream_name":"stdout","time":133.733372992,"data":"[   133s] library spectra 586912\n"}
+,{"stream_name":"stdout","time":184.533620312,"data":"[   183s] indexes {'negative': 112999, 'positive': 258539}\n"}
+,{"stream_name":"stderr","time":185.536742139,"data":"/kaggle/src/script.py:172: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True\n"}
+,{"stream_name":"stderr","time":185.536784999,"data":"  self.enc = nn.TransformerEncoder(layer, 4)\n"}
+,{"stream_name":"stdout","time":185.589111325,"data":"[   184s] fp2 ['/kaggle/input/notebooks/yasunorim/casmi26-fp2-peak-transformer/fp2.pt'] gate 0.8 re-ranker trees 200\n"}
+,{"stream_name":"stdout","time":384.945639285,"data":"[   384s] wrote 400 rows\n"}
+,{"stream_name":"stdout","time":386.126636412,"data":"[   385s] B5X parts ['F', 'AE'] molecules 400 no library match at the gate 0\n"}
+,{"stream_name":"stdout","time
