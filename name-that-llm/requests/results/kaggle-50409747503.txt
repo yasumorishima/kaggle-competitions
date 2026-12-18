@@ -1,0 +1,9 @@
+request: ntl9-qlr-train-3
+run: 50409747503  status: success  action: kernel  dir: name-that-llm/kernels/ntl9/train  submit: no
+kernel: yasunorim/ntl-qlr-train  version: 3
+memo: ntl9 step 1, run 3 (no submission): run 2 ran out of GPU memory in the timing steps (from_pretrained leaves eval mode, so HF skipped gradient checkpointing); now net.train() before training, the longest batch is timed first and the batch halves on OOM. Private v19 pin yasunorim/ntl-pool-v19. Own Qwen3-1.7B-base LoRA reader on the pool only; gate reader alone >= 0.55 or OOF gain >= +0.03. Own decision code 100 %. kaggle-notes #26.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 3 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/ntl-qlr-train
+
+output files:

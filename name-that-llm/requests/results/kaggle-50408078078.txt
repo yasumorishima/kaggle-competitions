@@ -1,0 +1,9 @@
+request: ntlpin-1
+run: 50408078078  status: failure  action: kernel  dir: name-that-llm/kernels/ntlpin  submit: no
+kernel: yasunorim/ntl-pin-check  version: 
+memo: check (no submission): can a kernel attach Open Pool dataset version 21 (= v19) by 'owner/slug/versions/N'? The pool moved to v25 on 12-18 and its v19 prefix no longer matches, so ntl6-9 need a pin.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Invalid dataset specification crtproduction/name-that-llm-open-pool/versions/21
+
+output files:

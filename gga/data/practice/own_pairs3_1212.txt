@@ -1,0 +1,69 @@
+=== own_dummy vs v4 (seeds own1210 own1211a own1211b, 13 games x 1 min)
+seed own1210  : own_dummy 0.0884  v4 0.1015  diff -0.0131  (13 games)
+seed own1211a : own_dummy_own1211a 0.0553  v4_own1211a 0.0778  diff -0.0225  (13 games)
+seed own1211b : own_dummy_own1211b 0.0538  v4_own1211b 0.0438  diff +0.0100  (13 games)
+
+per game, mean over 3 seeds (own_dummy - v4):
+  all_room_13              +0.000   [+0.000, +0.000, +0.000]
+  bee_b_13                 +0.007   [+0.030, -0.053, +0.044]
+  butter_chicken_skies     +0.000   [+0.000, +0.000, +0.000]
+  counting_mind            +0.010   [+0.000, +0.020, +0.010]
+  dekatria_mansion         +0.000   [+0.000, +0.000, +0.000]
+  demons_13_floors         +0.019   [+0.000, +0.020, +0.038]
+  gauntlet13c              +0.000   [+0.000, +0.000, +0.000]
+  king_thirteen            +0.000   [+0.000, +0.000, +0.000]
+  m13e                     +0.000   [+0.000, +0.000, +0.000]
+  national_accident_day    -0.093   [+0.000, -0.380, +0.100]
+  way_of_the_dodo          +0.013   [+0.000, +0.000, +0.038]
+  xiii_days                +0.000   [+0.000, +0.000, +0.000]
+  z0mb13                   -0.067   [-0.200, +0.100, -0.100]
+
+games as units: mean -0.0085, 95% CI [-0.0283, +0.0113] (n=13 games)
+seeds as units: mean -0.0085, 95% CI [-0.0501, +0.0331] (n=3 seeds)
+episodes not ok: 0
+=== own_off vs v4 (seeds own1210 own1211a own1211b, 13 games x 1 min)
+seed own1210  : own_off 0.0698  v4 0.1015  diff -0.0317  (13 games)
+seed own1211a : own_off_own1211a 0.0530  v4_own1211a 0.0778  diff -0.0248  (13 games)
+seed own1211b : own_off_own1211b 0.0813  v4_own1211b 0.0438  diff +0.0375  (13 games)
+
+per game, mean over 3 seeds (own_off - v4):
+  all_room_13              +0.000   [+0.000, +0.000, +0.000]
+  bee_b_13                 +0.033   [+0.050, -0.003, +0.050]
+  butter_chicken_skies     +0.000   [+0.000, +0.000, +0.000]
+  counting_mind            +0.003   [+0.010, +0.000, +0.000]
+  dekatria_mansion         +0.000   [+0.000, +0.000, +0.000]
+  demons_13_floors         +0.015   [-0.012, +0.020, +0.038]
+  gauntlet13c              +0.000   [+0.000, +0.000, +0.000]
+  king_thirteen            +0.000   [+0.000, +0.000, +0.000]
+  m13e                     +0.000   [+0.000, +0.000, +0.000]
+  national_accident_day    +0.000   [-0.260, -0.240, +0.500]
+  way_of_the_dodo          +0.000   [+0.000, +0.000, +0.000]
+  xiii_days                +0.000   [+0.000, +0.000, +0.000]
+  z0mb13                   -0.133   [-0.200, -0.100, -0.100]
+
+games as units: mean -0.0063, 95% CI [-0.0301, +0.0175] (n=13 games)
+seeds as units: mean -0.0063, 95% CI [-0.1011, +0.0884] (n=3 seeds)
+episodes not ok: 0
+=== own_dummy vs own_off (seeds own1210 own1211a own1211b, 13 games x 1 min)
+seed own1210  : own_dummy 0.0884  own_off 0.0698  diff +0.0186  (13 games)
+seed own1211a : own_dummy_own1211a 0.0553  own_off_own1211a 0.0530  diff +0.0023  (13 games)
+seed own1211b : own_dummy_own1211b 0.0538  own_off_own1211b 0.0813  diff -0.0275  (13 games)
+
+per game, mean over 3 seeds (own_dummy - own_off):
+  all_room_13              +0.000   [+0.000, +0.000, +0.000]
+  bee_b_13                 -0.025   [-0.020, -0.050, -0.006]
+  butter_chicken_skies     +0.000   [+0.000, +0.000, +0.000]
+  counting_mind            +0.007   [-0.010, +0.020, +0.010]
+  dekatria_mansion         +0.000   [+0.000, +0.000, +0.000]
+  demons_13_floors         +0.004   [+0.012, +0.000, +0.000]
+  gauntlet13c              +0.000   [+0.000, +0.000, +0.000]
+  king_thirteen            +0.000   [+0.000, +0.000, +0.000]
+  m13e                     +0.000   [+0.000, +0.000, +0.000]
+  national_accident_day    -0.093   [+0.260, -0.140, -0.400]
+  way_of_the_dodo          +0.013   [+0.000, +0.000, +0.038]
+  xiii_days                +0.000   [+0.000, +0.000, +0.000]
+  z0mb13                   +0.067   [+0.000, +0.200, +0.000]
+
+games as units: mean -0.0022, 95% CI [-0.0228, +0.0184] (n=13 games)
+seeds as units: mean -0.0022, 95% CI [-0.0603, +0.0559] (n=3 seeds)
+episodes not ok: 0

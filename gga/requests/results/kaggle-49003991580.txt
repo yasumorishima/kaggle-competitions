@@ -1,0 +1,44 @@
+request: own2-1
+run: 49003991580  status: failure  action: kernel  dir: gga/kernels/own1  submit: yes
+kernel: yasunorim/gga-own1  version: 2
+memo: 12-12 の診断（own1-1 ＝ 0.063）：own1 の commit の実行は 7 秒で終わり（GGAInferenceServer は rerun でなければ placeholder を書いてすぐ戻る）、serve は uv venv の 0 秒の行までしか動いていない。自前の serve は GPU で一度も立ったことがないまま出した。採点の rerun の log は見えないので、LLM が立ったかは分からない。0.063 は規則だけ（v2cpu 0.046・v4cpu 0.041）と対の判定線 0.046 の内で区別できない＝速い層だけの点と読める。仮説：(1) 自前の serve が 900 秒以内に立つ（commit の own_selfcheck.json で測る・不合格なら提出されず枠は減らない）、(2) 立った状態の自前の 2 層が LB で速い層だけを上回る。効果量の見込み：LB +0.00〜+0.04（遅い層は 2 秒ごとの計画で bandit に +25 の事前を足すだけ。練習場のダミーの計画は own_off と −0.002 [−0.023, +0.018]）。判定：0.109（own1-1 ＋ 対の判定線 0.046）以上で「遅い層が LB でも効いた」、未満なら次の部品（計画をそのまま実行する actor 化）へ。GPU は commit で 15〜40 分（install＋重み＋JIT＋12 問）。Enveda の GPU を先に残してから。自前の割合 100%（gga/own/agent.py・serve.py・build.py。部品は重みと SGLang の wheelhouse だけ）。kaggle-notes #4。
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/gga-own1
+
+output files:
+total 100
+drwxr-xr-x  3 runner runner  4096 Dec 12 19:36 .
+drwxrwxrwt 12 root   root    4096 Dec 12 19:36 ..
+drwxr-xr-x  2 runner runner  4096 Dec 12 19:36 __pycache__
+-rw-r--r--  1 runner runner 35032 Dec 12 19:36 agent.py
+-rw-r--r--  1 runner runner  3040 Dec 12 19:36 gga-own1.log
+-rw-r--r--  1 runner runner   168 Dec 12 19:36 own_selfcheck.json
+-rw-r--r--  1 runner runner   988 Dec 12 19:36 own_serve.log
+-rw-r--r--  1 runner runner 11653 Dec 12 19:36 own_serve.py
+-rw-r--r--  1 runner runner 22871 Dec 12 19:36 own_sglang.log
+-rw-r--r--  1 runner runner   853 Dec 12 19:36 submission.parquet
+==> /tmp/kout/gga-own1.log <==
+[{"stream_name":"stdout","time":1.279003299,"data":"harness /kaggle/input/competitions/generalist-gaming-agent\n"}
+,{"stream_name":"stdout","time":2.270989467,"data":"own agent 35032 bytes; LLM http://127.0.0.1:8011\n"}
+,{"stream_name":"stdout","time":2.6833738240000002,"data":"[serve     0.4s] inputs lock=/kaggle/input/datasets/dfranzen/pennyroyal-v253/requirements.lock wheels=/kaggle/input/datasets/dfranzen/pennyroyal-v253/wheels model=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1\n"}
+,{"stream_name":"stdout","time":3.176407339,"data":"[serve     0.9s] uv venv --python /usr/bin/python3.12 ... rc=0 0s\n"}
+,{"stream_name":"stdout","time":3.927331053,"data":"[GGA InferenceServer] Loaded agent: Agent\n"}
+,{"stream_name":"stdout","time":4.034733963,"data":"[GGA InferenceServer] Not a rerun; wrote placeholder /kaggle/working/submission.parquet so this notebook version can be submitted. The scored submission is written by the gateway during the competition rerun.\n"}
+,{"stream_name":"stdout","time":648.6114252,"data":"[serve   646.3s] uv pip install --python ... rc=0 645s\n"}
+,{"stream_name":"stdout","time":648.789525532,"data":"[serve   646.5s] uv pip install --python ... rc=0 0s\n"}
+,{"stream_name":"stdout","time":648.798178921,"data":"[serve   646.5s] launch serve --model-path /kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1 --served-model-name own --host 127.0.0.1 --port 8011 --trust-r
+==> /tmp/kout/own_serve.log <==
+[serve     0.4s] inputs lock=/kaggle/input/datasets/dfranzen/pennyroyal-v253/requirements.lock wheels=/kaggle/input/datasets/dfranzen/pennyroyal-v253/wheels model=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1
+[serve     0.9s] uv venv --python /usr/bin/python3.12 ... rc=0 0s
+[serve   646.3s] uv pip install --python ... rc=0 645s
+[serve   646.5s] uv pip install --python ... rc=0 0s
+[serve   646.5s] launch serve --model-path /kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1 --served-model-name own --host 127.0.0.1 --port 8011 --trust-remote-code --dtype bfloat16 --quantization auto-round --context-length 8192 --max-running-requests 2 --mem-fraction-static 0.9 --kv-cache-dtype fp8_e4m3 --max-mamba-cache-size 16 --ple-offload-embedding --reasoning-parser qwen3 --chat-template /kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1/chat_template.jinja
+
+==> /tmp/kout/own_sglang.log <==
+[transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_interleaved', 'mrope_section'}
+[transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_interleaved', 'mrope_section'}
+[2026-12-12 19:06:10] Breakable CUDA graph is incompatible with multimodal model; disabling prefill CUDA graph.
+[2026-12-12 19:06:10] Setting page size to 64 for compressed QSA (full//ratio compressed addressing).
+[2026-12-12 19:06:11] Attention backend not specified. Use flashinfer backend by default.
+[2026-12-12 19:06:13] server_args={'model_path': '/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1', 'tokenizer_path': '/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1', 'tokenizer_mode': 'auto', 'tokenizer_backend': 'huggingface', 'tokenizer_worker_num': 1, 'detokenizer_worker_num': 1, 'skip_tokenizer_init': False, 'load_format': 'auto', 'model_loader_extra_config': '{}', 'trust_remote_code': True, 'context_length': 8192, 'is_embedding': False, 'enable_multimodal': None, 'revision': None, 'model_impl': 'auto', 'model_config_parser': 'auto', 'json_model_override_args': '{}', 'dtype': 'bfloat16', 'quantization': 'auto-round', 'quantization_param_path': None, 'kv_cache_dtype': 'fp8_e4m3', 'enable_fp32_lm_head': False, 'modelopt_quant': None, 'modelopt_checkpoint_restore_path': None, 'modelopt_checkpoint_save_path': None, 'modelopt_export_path': None, 'qua
