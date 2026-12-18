@@ -1,0 +1,9 @@
+request: own-v2
+memo: 自前の割合 100%（作図・最適化 fastopt・検査はすべて自前。公開の座標表・ノートブックは不使用）。仮説：自前の速い最適化（分離直線＋罰＋L-BFGS）で小さい n を詰めると LB も手元どおり 23.9241→23.8096（−0.115）動く。効果量は手元の主催の採点で確定済み（採点の写しは v1 で LB と完全一致）。全 1000 本合格。kaggle-notes #46。
+submit: yes  built: yes
+---
+total=23.809577 grid=28.937670 improved_n=388 all_ok=True
+total=23.809577 infeasible=0
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+  0%|          | 0.00/24.2M [00:00<?, ?B/s]  7%|▋         | 1.62M/24.2M [00:00<00:02, 11.6MB/s] 71%|███████   | 17.2M/24.2M [00:00<00:00, 83.4MB/s]100%|██████████| 24.2M/24.2M [00:00<00:00, 26.5MB/s]
+Successfully submitted to Squares in Squares
