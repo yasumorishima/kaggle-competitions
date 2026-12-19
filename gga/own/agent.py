@@ -13,6 +13,9 @@ Layers
 - Slow layer (a background thread): sends the latest frame and a short state (brief, previous plan, what the fast
   layer saw since) to the LLM with our own prompt, parses a fixed 5-line answer into a Plan. A late or broken answer
   costs nothing: the fast layer keeps playing with the last good plan (or none).
+- Progress loop (own5): each answer also reads the on-screen score; what followed each recent plan (score change,
+  game lost, menu) is fed back in the next request, and a score that has not risen for NO_GAIN_S asks for different
+  controls at a higher temperature (class Progress).
 - Hold policy: measures the reply latency the harness reports (last_action.wall_latency_s) and sets how long a
   movement hold lasts and when the next reply should replace it, so a hold never runs out before the next reply can
   take effect (the measured cost of reply latency in this game is large: the authors of the public agents report
@@ -62,6 +65,10 @@ PLAN_FOLLOW = float(os.environ.get("OWN_PLAN_FOLLOW", "0.7"))  # actor: share of
                        # plan directly instead of asking the screen-change bandit (0 = bandit only, as own3)
 FOLLOW_TTL_S = 6.0     # game seconds a plan is fresh enough to be followed directly
 IMG_SIDE = 768         # long side of the frame sent to the LLM
+# ---- progress loop (own5) -------------------------------------------------------------------------------------
+HIST_N = 4             # finished plan spans shown to the planner with what followed each (score change, game over)
+NO_GAIN_S = 12.0       # game seconds without a score rise (with a score on screen) that count as "not working"
+TEMP_BASE, TEMP_STALL = 0.2, 0.7   # sampling temperature; higher while stalled so the next plan differs
 # ---- hold policy ---------------------------------------------------------------------------------------------
 HOLD_MIN_MS, HOLD_MAX_MS = 200, 2000
 LAT_WINDOW = 40
@@ -215,11 +222,16 @@ class HoldPolicy:
 
 # ---- slow layer (ours) ----------------------------------------------------------------------------------------
 class Plan:
-    __slots__ = ("phase", "move", "act", "click", "goal", "game", "made_at", "raw")
+    __slots__ = ("phase", "move", "act", "click", "goal", "game", "made_at", "raw", "score")
 
-    def __init__(self, phase="play", move=(), act=None, click=None, goal="", game=0, made_at=0.0, raw=""):
+    def __init__(self, phase="play", move=(), act=None, click=None, goal="", game=0, made_at=0.0, raw="", score=None):
         self.phase, self.move, self.act, self.click, self.goal = phase, tuple(move), act, click, goal
-        self.game, self.made_at, self.raw = game, made_at, raw
+        self.game, self.made_at, self.raw, self.score = game, made_at, raw, score
+
+    def key(self) -> tuple:
+        """What the controller does under this plan (clicks to a 10% grid), to merge repeats into one span."""
+        c = None if self.click is None else (round(self.click[0] / 10), round(self.click[1] / 10))
+        return (self.phase, self.move, self.act, c)
 
     def short(self) -> str:
         c = "none" if self.click is None else f"{self.click[0]:.0f},{self.click[1]:.0f}"
@@ -229,16 +241,20 @@ class Plan:
 SYSTEM_PROMPT = (
     "You steer a fast reflex controller that plays an unknown browser game for you. The controller presses keys and "
     "clicks many times per second; you only set its direction every few seconds from one screenshot. "
-    "Answer with exactly five lines and nothing else:\n"
+    "Answer with exactly six lines and nothing else:\n"
     "PHASE: menu | play | over   (menu = title/settings/instructions screen, over = lost/won/result screen)\n"
     "MOVE: the keys that move the player toward the goal now, joined by +, or none\n"
     "ACT: one key that acts (jump, shoot, confirm, start), or none\n"
     "CLICK: x,y in percent of the screen (0-100) of the one thing to click now (a button, a target), or none\n"
-    "GOAL: what to do next, under 12 words")
+    "GOAL: what to do next, under 12 words\n"
+    "SCORE: the main score number shown on the screen, or none\n"
+    "In play, always give at least one of MOVE, ACT or CLICK. Read the results of your recent plans: keep what "
+    "raised the score, and change the keys or the click when a plan did not raise it or the game was lost.")
 
 
-def build_user_text(brief_info: dict, prev: Plan | None, notes: dict) -> str:
-    """Our state for the planner: the brief, the previous plan and what the controller saw since."""
+def build_user_text(brief_info: dict, prev: Plan | None, notes: dict, progress: list | None = None) -> str:
+    """Our state for the planner: the brief, the previous plan and what the controller saw since; own5: the
+    progress lines (Progress.lines: what followed each recent plan, and a stall warning)."""
     lines = [f"Game description: {(brief_info.get('description') or '').strip()[:600]}",
              f"Controls: {(brief_info.get('controls') or '').strip()[:400]}",
              f"Time played: {notes.get('elapsed', 0):.0f} s of {notes.get('total', 600):.0f} s."]
@@ -248,11 +264,12 @@ def build_user_text(brief_info: dict, prev: Plan | None, notes: dict) -> str:
                      f"stuck episodes: {notes.get('stucks', 0)}; restarts seen: {notes.get('restarts', 0)}.")
         if notes.get("best_family"):
             lines.append(f"Inputs that changed the screen most: {notes['best_family']}.")
-    lines.append("Give the five lines for the screenshot below.")
+    lines += list(progress or [])
+    lines.append("Give the six lines for the screenshot below.")
     return "\n".join(lines)
 
 
-_LINE = re.compile(r"^\s*\**\s*(PHASE|MOVE|ACT|CLICK|GOAL)\s*\**\s*[:=]\s*(.*)$", re.I)
+_LINE = re.compile(r"^\s*\**\s*(PHASE|MOVE|ACT|CLICK|GOAL|SCORE)\s*\**\s*[:=]\s*(.*)$", re.I)
 
 
 def parse_plan(text: str, game: int = 0, made_at: float = 0.0):
@@ -287,7 +304,92 @@ def parse_plan(text: str, game: int = 0, made_at: float = 0.0):
             x, y = x * 100, y * 100
         if 0 <= x <= 100 and 0 <= y <= 100:
             click = (x, y)
-    return Plan(phase, move[:3], act, click, f.get("GOAL", "")[:80], game, made_at, text[:300])
+    return Plan(phase, move[:3], act, click, f.get("GOAL", "")[:80], game, made_at, text[:300],
+                parse_score(f.get("SCORE", "")))
+
+
+def parse_score(s: str):
+    """The first number in the SCORE field ('1,250', '$390', 'Score: 12') as a float, or None."""
+    m = re.search(r"-?\d[\d,]*(?:\.\d+)?", s or "")
+    if not m or (s or "").strip().lower().startswith("none"):
+        return None
+    try:
+        v = float(m.group(0).replace(",", ""))
+    except ValueError:
+        return None
+    return v if math.isfinite(v) else None
+
+
+class Progress:
+    """own5, the progress loop (ours): what followed each of the planner's recent plans, fed back to it.
+
+    The planner sees one screenshot at a time and, up to own4, never learned whether its plans worked. Here every
+    answer also reads the score on the screen (SCORE line). Consecutive plans with the same controls form one span;
+    when a span ends we note what followed it: the score change from its first reading to the next span's first
+    reading, or that the game ended (play -> over) or a menu came up. The last HIST_N spans go into the next request.
+    While a score is on the screen and has not risen for NO_GAIN_S game seconds, the request says so and asks for
+    different controls, and the sampling temperature goes up (TEMP_STALL) so the answer can change."""
+
+    def __init__(self):
+        self.spans: list = []          # dicts: key, short, t0, score0, phase, outcome (None while running)
+        self.best = None               # highest score read this game
+        self.last_gain_t = None        # game time of the last rise (or of the first reading)
+        self.readings = 0
+        self.lost = 0
+
+    def add(self, plan: Plan, still: bool = False):
+        t, sc = plan.made_at, plan.score
+        if sc is not None:
+            self.readings += 1
+            if self.best is None or sc > self.best:
+                self.best = sc
+                self.last_gain_t = t
+        cur = self.spans[-1] if self.spans else None
+        if cur is not None and cur["key"] == plan.key():
+            if cur["score0"] is None:
+                cur["score0"] = sc
+            return
+        if cur is not None:
+            if cur["phase"] == "play" and plan.phase == "over":
+                cur["outcome"] = "the game was lost or ended (result screen)"
+                self.lost += 1
+            elif cur["phase"] == "play" and plan.phase == "menu":
+                cur["outcome"] = "a menu screen came up"
+            elif cur["score0"] is not None and sc is not None:
+                d = sc - cur["score0"]
+                cur["outcome"] = (f"score {cur['score0']:g} -> {sc:g} ({d:+g})" if d else
+                                  f"score unchanged at {sc:g}")
+            else:
+                cur["outcome"] = "screen still" if still else "no score read"
+            cur["dur"] = max(0.0, t - cur["t0"])
+        self.spans.append({"key": plan.key(), "short": plan.short(), "t0": t, "score0": sc, "phase": plan.phase,
+                           "outcome": None})
+        del self.spans[:-(HIST_N + 1)]
+
+    def stall_s(self, now: float):
+        """Seconds without a score rise, when a score has been read at least twice; else None."""
+        if self.readings < 2 or self.last_gain_t is None:
+            return None
+        return max(0.0, now - self.last_gain_t)
+
+    def stalled(self, now: float) -> bool:
+        s = self.stall_s(now)
+        return s is not None and s >= NO_GAIN_S
+
+    def lines(self, now: float) -> list:
+        done = [s for s in self.spans if s["outcome"] is not None][-HIST_N:]
+        out = []
+        if done:
+            out.append("Results of your recent plans (oldest first):")
+            for s in done:
+                out.append(f"- at {s['t0']:.0f} s for {s.get('dur', 0):.0f} s: {s['short']} -> {s['outcome']}")
+        if self.lost:
+            out.append(f"Games lost so far: {self.lost}.")
+        st = self.stall_s(now)
+        if st is not None and st >= NO_GAIN_S:
+            out.append(f"The score ({self.best:g}) has not risen for {st:.0f} s: your recent plans are not working. "
+                       "Give different MOVE, ACT or CLICK than above.")
+        return out
 
 
 def jpeg_for_llm(jpeg: bytes) -> str | None:
@@ -308,14 +410,14 @@ def jpeg_for_llm(jpeg: bytes) -> str | None:
 class HttpBackend:
     """An OpenAI-compatible chat endpoint (the served LLM is a component; the request is ours)."""
 
-    def __init__(self, url: str, model: str, timeout: float = 15.0, max_tokens: int = 90):
+    def __init__(self, url: str, model: str, timeout: float = 15.0, max_tokens: int = 110):
         self.url, self.model, self.timeout, self.max_tokens = url.rstrip("/"), model, timeout, max_tokens
 
-    def ask(self, system: str, user: str, image_b64: str | None) -> str:
+    def ask(self, system: str, user: str, image_b64: str | None, temperature: float = TEMP_BASE) -> str:
         content = [{"type": "text", "text": user}]
         if image_b64:
             content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + image_b64}})
-        body = {"model": self.model, "max_tokens": self.max_tokens, "temperature": 0.2,
+        body = {"model": self.model, "max_tokens": self.max_tokens, "temperature": float(temperature),
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}],
                 "chat_template_kwargs": {"enable_thinking": False}}
         req = urllib.request.Request(self.url + "/v1/chat/completions", data=json.dumps(body).encode(),
@@ -332,7 +434,7 @@ class DummyBackend:
     def __init__(self, latency: float = 0.8, seed: int = 7):
         self.latency, self.rng = latency, random.Random(seed)
 
-    def ask(self, system: str, user: str, image_b64: str | None) -> str:
+    def ask(self, system: str, user: str, image_b64: str | None, temperature: float = TEMP_BASE) -> str:
         r = self.rng
         time.sleep(max(0.0, self.latency * r.uniform(0.7, 1.3)))
         if r.random() < 0.1:
@@ -345,7 +447,10 @@ class DummyBackend:
         act = "Space" if "space" in t else ("Enter" if "enter" in t else "none")
         click = f"{r.randint(20, 80)},{r.randint(25, 85)}" if "click" in t and r.random() < 0.6 else "none"
         phase = r.choice(["play"] * 6 + ["menu", "over"])
-        return f"PHASE: {phase}\nMOVE: {move}\nACT: {act}\nCLICK: {click}\nGOAL: try the {move} direction"
+        self.score = getattr(self, "score", 0) + (r.choice([0, 0, 10]) if phase == "play" else 0)
+        score = "none" if r.random() < 0.2 else f"{self.score:,}"
+        return (f"PHASE: {phase}\nMOVE: {move}\nACT: {act}\nCLICK: {click}\nGOAL: try the {move} direction\n"
+                f"SCORE: {score}")
 
 
 def make_backend(spec: str | None):
@@ -393,15 +498,21 @@ def probe(backend, n: int = 12, frames=None, info=None) -> dict:
     frames = frames if frames is not None else probe_frames()
     info = info or {"description": "Collect stars and avoid the red enemies. The score is shown at the top.",
                     "controls": "Press Space or click PLAY to start. Arrow keys move. Space jumps."}
-    st = {"asked": 0, "parsed": 0, "failed": 0, "errors": [], "samples": [], "lat": []}
+    st = {"asked": 0, "parsed": 0, "failed": 0, "errors": [], "samples": [], "lat": [], "scores": []}
     prev = None
+    prog = Progress()
     for i in range(n):
         frame = frames[i % len(frames)] if frames else None
         notes = {"elapsed": 5.0 * i, "total": 600, "still": i % 3 == 2, "stucks": i // 3, "restarts": 0}
         t0 = time.monotonic()
         try:
-            text = backend.ask(SYSTEM_PROMPT, build_user_text(info, prev, notes), jpeg_for_llm(frame) if frame else None)
+            text = backend.ask(SYSTEM_PROMPT, build_user_text(info, prev, notes, prog.lines(notes["elapsed"])),
+                               jpeg_for_llm(frame) if frame else None,
+                               TEMP_STALL if prog.stalled(notes["elapsed"]) else TEMP_BASE)
             plan = parse_plan(text, 0, notes["elapsed"])
+            if plan is not None:
+                prog.add(plan, notes["still"])
+                st["scores"].append(plan.score)
             if len(st["samples"]) < 3:
                 st["samples"].append(str(text)[:200])
         except Exception as e:
@@ -439,7 +550,8 @@ class Planner:
         self.plan: Plan | None = None
         self.last_ask = 0.0
         self.urgent = False
-        self.stats = {"asked": 0, "parsed": 0, "failed": 0, "lat": []}
+        self.stats = {"asked": 0, "parsed": 0, "failed": 0, "lat": [], "scored": 0, "stalled": 0}
+        self.progress = Progress()
         self.thread = None
         if backend is not None:
             self.thread = threading.Thread(target=self._loop, name="planner", daemon=True)
@@ -448,7 +560,8 @@ class Planner:
     def new_game(self, game: int, info: dict):
         with self.lock:
             self.game, self.info, self.plan, self.frame, self.urgent = game, dict(info or {}), None, None, True
-            self.stats = {"asked": 0, "parsed": 0, "failed": 0, "lat": []}
+            self.stats = {"asked": 0, "parsed": 0, "failed": 0, "lat": [], "scored": 0, "stalled": 0}
+            self.progress = Progress()
         self.wake.set()
 
     def feed(self, jpeg: bytes, notes: dict, urgent: bool = False):
@@ -472,10 +585,14 @@ class Planner:
                 if frame is None or not due:
                     continue
                 self.urgent = False
+                prog = self.progress
+                now = notes.get("elapsed", 0.0)
+                stalled = prog.stalled(now)
+                user = build_user_text(info, prev, notes, prog.lines(now))
             self.last_ask = t0 = time.monotonic()
             text, plan = "", None
             try:
-                text = self.backend.ask(SYSTEM_PROMPT, build_user_text(info, prev, notes), jpeg_for_llm(frame))
+                text = self.backend.ask(SYSTEM_PROMPT, user, jpeg_for_llm(frame), TEMP_STALL if stalled else TEMP_BASE)
                 plan = parse_plan(text, game, notes.get("elapsed", 0.0))
             except Exception as e:  # a dead server or a timeout: the fast layer plays on
                 text = f"error {type(e).__name__}"
@@ -489,6 +606,10 @@ class Planner:
                     self.stats["failed"] += 1
                 else:
                     self.stats["parsed"] += 1
+                    self.stats["scored"] += plan.score is not None
+                    self.stats["stalled"] += bool(stalled)
+                    if prog is self.progress:
+                        prog.add(plan, bool(notes.get("still")))
                     self.plan = plan
 
 
@@ -531,6 +652,7 @@ class Agent:
         med = lat[len(lat) // 2] if lat else None
         print(f"own: game {self.games} turns={self.turn} stucks={self.stucks} restarts={self.restarts} "
               f"counts={self.counts} plans asked={st['asked']} parsed={st['parsed']} failed={st['failed']} "
+              f"scored={st.get('scored')} stalled={st.get('stalled')} lost={self.planner.progress.lost} "
               f"plan_lat_med={med} hold_gap={self.hold.gap():.1f}s", flush=True)
 
     def _plan(self, elapsed):
