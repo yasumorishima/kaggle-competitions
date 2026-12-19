@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd
 from sklearn.model_selection import StratifiedKFold
 from nvlib import load_split, build_features, Prep, CoxL2, cindex, signs_for, SIGN_PRIOR, lgb_cox_obj, prior_penalty, \
-    partB_features, B_VALUE, B_AE, B_LEVEL, LONG_PREF
+    partB_features, B_VALUE, B_AE, B_LEVEL, LONG_PREF, WeibullAFT
 import lightgbm as lgb
 from scipy.stats import rankdata
 
@@ -51,6 +51,33 @@ def fit_pred(kind, Ftr, ttr, etr, Fva):
         p = Prep().fit(Ftr[cols]); pen, sg = prior_penalty(p.names(), 0.5, 3.0)
         m = CoxL2(pen, sg).fit(p.transform(Ftr[cols]), ttr, etr)
         return m.predict(p.transform(Fva[cols]))
+    elif kind in ('C_weib', 'C1_blend', 'C2_gbdt', 'C3_blend3', 'C4_trialsafe', 'C5_blend3_safe'):
+        # component C: a second survival family on the coxB (B4) columns, rank-averaged with coxB
+        cols = [c for c in CORE if not c.startswith(LONG_PREF)] + B_VALUE + B_LEVEL
+        if kind in ('C4_trialsafe', 'C5_blend3_safe'):
+            # coxB minus columns whose meaning/availability differs in the trial: ECG heart rate levels/changes
+            # (ECG schedule differs), HR changes, and the in-registry-only AEACNRIB value coding kept as flag only
+            cols = [c for c in cols if not c.startswith(('B_qtc_', 'B_hr_')) and c not in ('AEACNRIB',)]
+        if kind == 'C4_trialsafe':
+            p = Prep().fit(Ftr[cols]); pen, sg = prior_penalty(p.names(), 0.5, 3.0)
+            return CoxL2(pen, sg).fit(p.transform(Ftr[cols]), ttr, etr).predict(p.transform(Fva[cols]))
+        p = Prep().fit(Ftr[cols]); pen, sg = prior_penalty(p.names(), 0.5, 3.0)
+        Xtr, Xva = p.transform(Ftr[cols]), p.transform(Fva[cols])
+        w = WeibullAFT(pen).fit(Xtr, ttr, etr).predict(Xva)
+        if kind == 'C_weib':
+            return w
+        rk = lambda v: rankdata(v) / len(v)
+        cb = CoxL2(pen, sg).fit(Xtr, ttr, etr).predict(Xva)
+        if kind == 'C1_blend':
+            return rk(cb) + rk(w)
+        params = dict(objective=lgb_cox_obj(ttr, etr), learning_rate=0.02, num_leaves=5, min_data_in_leaf=40,
+                      feature_fraction=0.5, bagging_fraction=0.8, bagging_freq=1, lambda_l2=10.0, verbose=-1,
+                      seed=0, num_threads=4)
+        g = lgb.train(params, lgb.Dataset(Ftr[cols].values), num_boost_round=250).predict(Fva[cols].values, raw_score=True)
+        if kind == 'C2_gbdt':
+            return rk(cb) + rk(g)
+        # C3 / C5: Cox + Weibull + GBDT rank average
+        return rk(cb) + rk(w) + rk(g)
     elif kind == 'B4':
         # component B, form 2: replace the record-timing summaries (first/last/max/delta/slope) by anchored
         # baseline / late-window levels and their changes (same meaning whenever the visits fall)
