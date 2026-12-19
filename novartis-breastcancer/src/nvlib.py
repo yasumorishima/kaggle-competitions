@@ -265,3 +265,86 @@ def prior_penalty(names, l2, mult):
     """component A5: columns with a clinical sign prior keep l2; columns without a prior get l2*mult."""
     sg = signs_for(names)
     return np.where(sg != 0, l2, l2 * mult), sg
+
+
+# ---------------------------------------------------------------- component B: on-treatment change in values (Day 0-99)
+# Trial-invariant form: anchored windows (baseline = record closest to day 0 within [-45, 14];
+# late = mean of records in [57, 99]; worst = most adverse value in [15, 99]) and value changes from
+# baseline, not counts of records or record days. Patients without records in a window stay NaN (imputed + flag).
+
+def _anchored(d, day, col, pref, worse=+1, pct=False):
+    x = d[['USUBJID', day, col]].dropna()
+    out = pd.DataFrame()
+    if len(x) == 0:
+        return out
+    b = x[(x[day] >= -45) & (x[day] <= 14)].copy()
+    b['_a'] = b[day].abs()
+    base = b.sort_values(['USUBJID', '_a']).groupby('USUBJID')[col].first()
+    late = x[(x[day] >= 57) & (x[day] <= 99)].groupby('USUBJID')[col].mean()
+    on = x[(x[day] >= 15) & (x[day] <= 99)].groupby('USUBJID')[col]
+    worst = on.max() if worse > 0 else on.min()
+    out = pd.DataFrame({'base': base}).join(late.rename('late'), how='outer').join(worst.rename('worst'), how='outer')
+    if pct:
+        out[pref + 'chg'] = (out['late'] - out['base']) / out['base'] * 100
+        out[pref + 'worstchg'] = (out['worst'] - out['base']) / out['base'] * 100
+    else:
+        out[pref + 'chg'] = out['late'] - out['base']
+        out[pref + 'worstchg'] = out['worst'] - out['base']
+    out[pref + 'base'] = out['base']; out[pref + 'late'] = out['late']
+    return out[[pref + 'chg', pref + 'worstchg', pref + 'base', pref + 'late']]
+
+
+def partB_features(base, tabs, ids):
+    parts = []
+    t = tabs
+    if 'ECOG' in t and len(t['ECOG']):
+        a = _anchored(t['ECOG'], 'ECOGDAY', 'ECOG', 'B_ecog_', +1)
+        if len(a):
+            a['B_ecog_worse'] = (a['B_ecog_worstchg'] > 0).astype(float).where(a['B_ecog_worstchg'].notna())
+            parts.append(a)
+    if 'VS' in t and len(t['VS']):
+        parts.append(_anchored(t['VS'], 'VSTESTDAY', 'WEIGHT', 'B_wt_', -1, pct=True))
+        parts.append(_anchored(t['VS'], 'VSTESTDAY', 'HRTRATE', 'B_hr_', +1))
+    if 'ECG' in t and len(t['ECG']):
+        e = t['ECG'].copy(); e['QTCFTIME'] = e['QTCFTIME'].clip(300, 600)
+        parts.append(_anchored(e, 'ECGDAY', 'QTCFTIME', 'B_qtc_', +1))
+    if 'QS1' in t and len(t['QS1']):
+        parts.append(_anchored(t['QS1'], 'QSDAY', 'SCORE1', 'B_ql_', -1))
+        parts.append(_anchored(t['QS1'], 'QSDAY', 'SCORE2', 'B_fn_', -1))
+        parts.append(_anchored(t['QS1'], 'QSDAY', 'SCORE3', 'B_sy_', +1))
+    if 'QS2' in t and len(t['QS2']):
+        parts.append(_anchored(t['QS2'], 'QSDAY', 'SCORE4', 'B_bsy_', +1))
+        parts.append(_anchored(t['QS2'], 'QSDAY', 'SCORE5', 'B_bfn_', -1))
+    f = pd.DataFrame(index=ids)
+    for p in parts:
+        if len(p):
+            f = f.join(p.reindex(ids))
+    # dose adjustment and AE type as presence flags (not counts)
+    X = base.set_index('USUBJID').reindex(ids)
+    num = lambda c: pd.to_numeric(X[c], errors='coerce') if c in X else pd.Series(np.nan, index=ids)
+    f['B_dose_any'] = num('AEACNRIB').notna().astype(float)
+    f['B_dose_2'] = (num('AEACNRIB') == 2).astype(float)
+    f['B_ctc_any'] = (num('CTCCOUNT').fillna(0) > 0).astype(float)
+    f['B_sae_any'] = (num('SAECOUNT').fillna(0) > 0).astype(float)
+    for c in ['CTCSOC_7', 'CTCSOC_1', 'CTCSOC_16', 'CTCSOC_2', 'SAESOC_2', 'SAESOC_7']:
+        f['B_' + c] = (num(c).fillna(0) > 0).astype(float)
+    return f.astype(float)
+
+
+# clinical sign priors for component B (+1 = worsening value -> higher risk)
+SIGN_PRIOR.update({
+    'B_ecog_chg': +1, 'B_ecog_worstchg': +1, 'B_ecog_worse': +1,
+    'B_wt_chg': -1, 'B_wt_worstchg': -1,
+    'B_ql_chg': -1, 'B_ql_worstchg': -1, 'B_fn_chg': -1, 'B_fn_worstchg': -1,
+    'B_sy_chg': +1, 'B_sy_worstchg': +1, 'B_bsy_chg': +1, 'B_bsy_worstchg': +1,
+    'B_bfn_chg': -1, 'B_bfn_worstchg': -1,
+    'B_ecog_base': +1, 'B_ecog_late': +1, 'B_ql_base': -1, 'B_ql_late': -1, 'B_fn_base': -1, 'B_fn_late': -1,
+    'B_sy_base': +1, 'B_sy_late': +1, 'B_bsy_base': +1, 'B_bsy_late': +1, 'B_bfn_base': -1, 'B_bfn_late': -1,
+})
+B_LEVEL = [f'B_{k}_{w}' for k in ('ecog', 'wt', 'hr', 'qtc', 'ql', 'fn', 'sy', 'bsy', 'bfn') for w in ('base', 'late')]
+LONG_PREF = ('vs_', 'ecog_', 'ecg_', 'qs_', 'qs2_')   # record-timing-dependent first/last/max/delta/slope summaries
+B_VALUE = ['B_ecog_chg', 'B_ecog_worstchg', 'B_ecog_worse', 'B_wt_chg', 'B_wt_worstchg', 'B_hr_chg', 'B_hr_worstchg',
+           'B_qtc_chg', 'B_qtc_worstchg', 'B_ql_chg', 'B_ql_worstchg', 'B_fn_chg', 'B_fn_worstchg', 'B_sy_chg',
+           'B_sy_worstchg', 'B_bsy_chg', 'B_bsy_worstchg', 'B_bfn_chg', 'B_bfn_worstchg']
+B_AE = ['B_dose_any', 'B_dose_2', 'B_ctc_any', 'B_sae_any', 'B_CTCSOC_7', 'B_CTCSOC_1', 'B_CTCSOC_16', 'B_CTCSOC_2',
+        'B_SAESOC_2', 'B_SAESOC_7']
