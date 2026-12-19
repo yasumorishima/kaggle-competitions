@@ -348,3 +348,31 @@ B_VALUE = ['B_ecog_chg', 'B_ecog_worstchg', 'B_ecog_worse', 'B_wt_chg', 'B_wt_wo
            'B_sy_worstchg', 'B_bsy_chg', 'B_bsy_worstchg', 'B_bfn_chg', 'B_bfn_worstchg']
 B_AE = ['B_dose_any', 'B_dose_2', 'B_ctc_any', 'B_sae_any', 'B_CTCSOC_7', 'B_CTCSOC_1', 'B_CTCSOC_16', 'B_CTCSOC_2',
         'B_SAESOC_2', 'B_SAESOC_7']
+
+
+# ---------------------------------------------------------------- component C: own Weibull AFT (L2) for rank blending
+
+class WeibullAFT:
+    """log T = mu + X b + sigma W, W ~ standard min-extreme-value. L2 (scalar or per column) on b.
+    predict() returns risk = -X b (higher = earlier progression)."""
+    def __init__(self, l2=0.5):
+        self.l2 = l2
+    def fit(self, X, t, e):
+        lt = np.log(t.astype(float)); e = e.astype(float); n, p = X.shape
+        l2 = np.broadcast_to(np.asarray(self.l2, float), (p,))
+        def f(th):
+            b, mu, ls = th[:p], th[p], th[p + 1]
+            s = np.exp(ls); z = (lt - mu - X @ b) / s
+            ez = np.exp(np.clip(z, -50, 50))
+            nll = -(e * (z - ls) - ez).sum() / e.sum() + np.sum(l2 * b * b)
+            dz = -(e - ez) / e.sum()                  # d nll / dz
+            gb = (dz * (-1 / s)) @ X + 2 * l2 * b
+            gmu = (dz * (-1 / s)).sum()
+            gls = (dz * (-z)).sum() + e.sum() / e.sum()
+            return nll, np.concatenate([gb, [gmu, gls]])
+        th0 = np.zeros(p + 2); th0[p] = lt.mean()
+        r = minimize(f, th0, jac=True, method='L-BFGS-B')
+        self.beta = r.x[:p]; self.mu = r.x[p]; self.sigma = np.exp(r.x[p + 1])
+        return self
+    def predict(self, X):
+        return -(X @ self.beta)
