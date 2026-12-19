@@ -61,7 +61,7 @@ jobs:
           pip install -q six 'kaggle==2.0.0' 'kagglesdk==0.1.15'
           W=/tmp/santa; mkdir -p $W/comp $W/work
           kaggle competitions download "$COMP" -p $W/comp >/dev/null && (cd $W/comp && unzip -q -o *.zip)
-          kaggle datasets download "$OWNER/santa26-work" -p $W/work --unzip >/dev/null 2>&1
+          for t in 1 2 3; do sleep $((RANDOM % 15)); rm -rf $W/work; mkdir -p $W/work; kaggle datasets download "$OWNER/santa26-work" -p $W/work --unzip >/dev/null 2>&1; test -f $W/work/third_party/goodpjw2008/triwalk.cpp && break; echo "santa26-work download try $t failed; retrying"; sleep $((t * 60)); done
           rm -f $W/work/gha_key.pem
           test -f $W/work/gha_pub.pem && test -f $W/work/pool.csv && test -f $W/work/third_party/goodpjw2008/triwalk.cpp
           rm -rf ~/.kaggle ~/.config/kaggle

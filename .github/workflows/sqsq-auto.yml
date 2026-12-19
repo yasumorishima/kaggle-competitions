@@ -86,7 +86,10 @@ jobs:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           set -o pipefail
-          kaggle competitions submit "$COMP" -f /tmp/sub/submission.csv -m "auto: own smalln.py cycle, total $TOTAL [run ${GITHUB_RUN_ID}]" 2>&1 | tail -3 | tee -a /tmp/out.txt
+          for t in 1 2 3; do
+            kaggle competitions submit "$COMP" -f /tmp/sub/submission.csv -m "auto: own smalln.py cycle, total $TOTAL [run ${GITHUB_RUN_ID}]" 2>&1 | tail -3 | tee -a /tmp/out.txt && break
+            echo "submit try $t failed; retrying" | tee -a /tmp/out.txt; sleep $((t * 60))
+          done
           python squares-in-squares/own/auto.py submitted "$TOTAL"
           echo "SENT=yes" >> $GITHUB_ENV
 
@@ -108,3 +111,13 @@ jobs:
           N=$(gh run list -R "$GITHUB_REPOSITORY" -w sqsq-auto.yml --status queued --json databaseId -q 'length' 2>/dev/null || echo 0)
           if [ "${N:-0}" != "0" ]; then echo "another run is waiting; no relay"; exit 0; fi
           gh workflow run sqsq-auto.yml -R "$GITHUB_REPOSITORY" --ref main && echo "next run dispatched"
+
+      # 12-19 (user: 「今後失敗しても自動で直せる？」→「はい」): each loop watches the other, so one broken relay restarts.
+      - name: Watch the Santa hourly relay
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          A=$(gh run list -R "$GITHUB_REPOSITORY" -w santa-quick.yml -L 20 --json status \
+            -q '[.[] | select(.status != "completed")] | length' 2>/dev/null || echo 1)
+          if [ "${A:-1}" = "0" ]; then gh workflow run santa-quick.yml -R "$GITHUB_REPOSITORY" --ref main && echo "santa-quick was idle; restarted"; else echo "santa-quick alive ($A)"; fi
