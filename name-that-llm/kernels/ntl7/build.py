@@ -37,6 +37,9 @@ def capped_agglo(S, cap=18, thr=0.02):
     return lab
 S = tst.astype(float); cur = S.argmax(1); G = None
 try:   # rel head, byte-for-byte the ntl0-rel recipe
+    # 12-19: max_df 0.05 of the test rows must reach min_df 2 documents, so the commit's 3-row dry run always failed here
+    # ("max_df corresponds to < documents than min_df"); the 4,000-row rerun has max_df = 200 documents. Say so plainly.
+    assert len(te) >= 40, f"dry run with {{len(te)}} test rows: rel head needs >= 40 (runs on the hidden ~4,000-row rerun)"
     Dtr = dense(tr.text.values); Dte = dense(te.text.values)
     Xc = _TV(sublinear_tf=True, stop_words="english", min_df=2, max_df=0.05).fit_transform(te.text.values)
     G = capped_agglo((Xc @ Xc.T).toarray(), 18, 0.02)
