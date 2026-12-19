@@ -1,0 +1,55 @@
+request: own1-1
+run: 48946573909  status: success  action: kernel  dir: gga/kernels/own1  submit: yes
+kernel: yasunorim/gga-own1  version: 1
+memo: First own LB (12-12, moved up from 12-17: GPU quota is back and the risk rule allows an LB check before owneval-1). Own share of decision code: 100% (gga/own/agent.py, serve.py; components only: Qwen3.8-Flash-Next w4a16 weights, SGLang wheelhouse). Hypothesis: our two-layer agent clears the rule-only v2cpu 0.046 by a wide margin; expected public LB 0.10-0.25 (one-run SD 0.0164). Read: >= 0.10 = the slow layer works on the LB too (+0.054 over v2cpu). kaggle-notes #4.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/gga-own1
+==> /tmp/kout/gga-own1.log <==
+[{"stream_name":"stdout","time":1.658766999,"data":"harness /kaggle/input/competitions/generalist-gaming-agent\n"}
+,{"stream_name":"stdout","time":2.684472998,"data":"own agent 31815 bytes; LLM http://127.0.0.1:8011\n"}
+,{"stream_name":"stdout","time":3.288426016,"data":"[serve     0.6s] inputs lock=/kaggle/input/datasets/dfranzen/pennyroyal-v253/requirements.lock wheels=/kaggle/input/datasets/dfranzen/pennyroyal-v253/wheels model=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1\n"}
+,{"stream_name":"stdout","time":3.737338188,"data":"[serve     1.1s] uv venv --python /usr/bin/python3.12 ... rc=0 0s\n"}
+,{"stream_name":"stdout","time":4.509775835,"data":"[GGA InferenceServer] Loaded agent: Agent\n"}
+,{"stream_name":"stdout","time":4.62298523,"data":"[GGA InferenceServer] Not a rerun; wrote placeholder /kaggle/working/submission.parquet so this notebook version can be submitted. The scored submission is written by the gateway during the competition rerun.\n"}
+,{"stream_name":"stderr","time":5.829582258,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":5.829598158,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":6.002238526,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":6.002251506,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":6.429912936,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":7.032113055,"data":"[NbConvertApp] Writing 371987 bytes to __results__.html\n"}
+]
+==> /tmp/kout/own_serve.log <==
+[serve     0.6s] inputs lock=/kaggle/input/datasets/dfranzen/pennyroyal-v253/requirements.lock wheels=/kaggle/input/datasets/dfranzen/pennyroyal-v253/wheels model=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1
+[serve     1.1s] uv venv --python /usr/bin/python3.12 ... rc=0 0s
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-12-12 08:33:22.563000,"own1: our own two-layer agent (gga/own/agent.py): fast reflex layer (our rule agent v2-v4: brief reading, stuck/menu escape, input bandit) + slow layer (our prompt and state, a served Qwen3.8-Flash-Next w4a16 as a component via our own SGLang launcher) + latency-matched holds. No public notebook code, prompt, coach or solver. [run 48946573909]",SubmissionStatus.PENDING,,
+submission.parquet,2026-12-08 19:02:41.393000,"v15gpu-b: ozertuu 'GGA Agent 0.429+' v22 (team llmcini, Apache-2.0, credited) + ours: read fewer weights (FP8-PLE checkpoint dfranzen/albucino-qwen3.8-flash-next-w4a16-fp8ple 124.8 GB instead of BF16-PLE 181.2 GB, BF16 fallback; swap idea from zhitaozou's GGA v5) + start-up monitor + commit guard (no submission if the model is not ready); fix: GPU image (byod 9a6bcf as in v14gpu) instead of the CPU image that left CUDA unavailable in v15gpu [run 48133554758]",SubmissionStatus.COMPLETE,0.313,
+submission.parquet,2026-12-06 08:32:24.323000,"v14gpu: kindasomethin 'GGA 0.399 Thinking Coach, Fast Actor, Turn Mode' v2 (Apache-2.0, credited) + ours: start-up part (v12) + turns auto-release (self-motion after a settled turn move ends turns mode, 60 s block) + clear field before typing (Control+a, Backspace after a click; idea from alexchilton's decipherism notes); FULL_COMMIT on [run 47625102577]",SubmissionStatus.COMPLETE,0.362,
+
+output files:
+total 68
+drwxr-xr-x  3 runner runner  4096 Dec 12 08:33 .
+drwxrwxrwt 13 root   root    4096 Dec 12 08:33 ..
+drwxr-xr-x  2 runner runner  4096 Dec 12 08:33 __pycache__
+-rw-r--r--  1 runner runner 31815 Dec 12 08:33 agent.py
+-rw-r--r--  1 runner runner  1815 Dec 12 08:33 gga-own1.log
+-rw-r--r--  1 runner runner   323 Dec 12 08:33 own_serve.log
+-rw-r--r--  1 runner runner  8585 Dec 12 08:33 own_serve.py
+-rw-r--r--  1 runner runner   853 Dec 12 08:33 submission.parquet
+==> /tmp/kout/gga-own1.log <==
+[{"stream_name":"stdout","time":1.658766999,"data":"harness /kaggle/input/competitions/generalist-gaming-agent\n"}
+,{"stream_name":"stdout","time":2.684472998,"data":"own agent 31815 bytes; LLM http://127.0.0.1:8011\n"}
+,{"stream_name":"stdout","time":3.288426016,"data":"[serve     0.6s] inputs lock=/kaggle/input/datasets/dfranzen/pennyroyal-v253/requirements.lock wheels=/kaggle/input/datasets/dfranzen/pennyroyal-v253/wheels model=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1\n"}
+,{"stream_name":"stdout","time":3.737338188,"data":"[serve     1.1s] uv venv --python /usr/bin/python3.12 ... rc=0 0s\n"}
+,{"stream_name":"stdout","time":4.509775835,"data":"[GGA InferenceServer] Loaded agent: Agent\n"}
+,{"stream_name":"stdout","time":4.62298523,"data":"[GGA InferenceServer] Not a rerun; wrote placeholder /kaggle/working/submission.parquet so this notebook version can be submitted. The scored submission is written by the gateway during the competition rerun.\n"}
+,{"stream_name":"stderr","time":5.829582258,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":5.829598158,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":6.002238526,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":6.00225150
+==> /tmp/kout/own_serve.log <==
+[serve     0.6s] inputs lock=/kaggle/input/datasets/dfranzen/pennyroyal-v253/requirements.lock wheels=/kaggle/input/datasets/dfranzen/pennyroyal-v253/wheels model=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1
+[serve     1.1s] uv venv --python /usr/bin/python3.12 ... rc=0 0s

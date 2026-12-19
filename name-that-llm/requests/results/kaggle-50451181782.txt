@@ -1,0 +1,69 @@
+request: ntl9-qlr-1
+run: 50451181782  status: success  action: kernel  dir: name-that-llm/kernels/ntl9/qlr  submit: yes
+kernel: yasunorim/ntl9-qlr  version: 1
+memo: ntl9-qlr DW 4: own system only (own decision code ~100 %; Open Pool v19 via our private pin yasunorim/ntl-pool-v19 [source crtproduction/name-that-llm-open-pool, CC BY-SA 4.0, credited; private copy, not redistributed] and nlm-matched-clean (MIT) as data only; Qwen3-1.7B-base weights from Kaggle Models as a part). ntl6-p18famev (LB 0.473) + 4 * z-scored logits of our Qwen3-1.7B LoRA reader fine-tuned on the pool only (own LoRA/head/loop, kernels/ntl9/qlr_train.py; inference kernels/ntl9/ours_qlr.py). Hypothesis: an LLM-sized reader, reading row by row, is the part the own line lacks vs the public 0.73 stacks. Prompt-grouped OOF (tools/dbt_oof.py): p18famev 0.471 -> 0.573 (+0.103, 95% CI [+0.087,+0.119]; 402 fixed / 125 broken); reader alone 0.543; weight chosen on one half of prompts confirms on the other (+0.093, +0.104). 1,600-row LB-like draws: gain sd 0.012. Expected LB ~0.57 (bronze 0.744: next step 4B reader). GPU T4 kernel. kaggle-notes #26.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/ntl9-qlr
+[{"stream_name":"stderr","time":8.324291216,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.324349595,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.324354274,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.324356774,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":8.918867307,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.918896398,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.918902779,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.918906323,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":13.785099694,"data":"[      1s] train 2699 test 3 extra 24443 cpus 4\n"}
+,{"stream_name":"stdout","time":20.660690572,"data":"[      8s] extra kept per fold [24129, 24137, 24215, 24206, 24178]\n"}
+,{"stream_name":"stdout","time":3238.707865976,"data":"[   3226s] level 1 done\n"}
+,{"stream_name":"stdout","time":3238.712245491,"data":"[   3226s] L1 svc OOF balanced acc 0.4179\n"}
+,{"stream_name":"stdout","time":3238.714587408,"data":"[   3226s] L1 lr OOF balanced acc 0.4264\n"}
+,{"stream_name":"stdout","time":3238.716712396,"data":"[   3226s] L1 nb OOF balanced acc 0.2508\n"}
+,{"stream_name":"stdout","time":3243.673162156,"data":"[   3231s] L2 stack OOF balanced acc 0.4508  top-1 0.4509\n"}
+,{"stream_name":"stdout","time":3243.72729015,"data":"[   3231s] saved ['oof_ids.csv', 'oof_l1_lr.npy', 'oof_l1_nb.npy', 'oof_l1_svc.npy', 'oof_logp.npy', 'oof_meta.json', 'test_ids.csv', 'test_logp.npy']\n"}
+,{"stream_name":"stdout","time":3245.120954094,"data":"[   3233s] rel head failed, stack kept: ValueError('max_df corresponds to \u003c documents than min_df')\n"}
+,{"stream_name":"stdout","time":3250.468639954,"data":"[   3238s] pool v19 rows 238750\n"}
+,{"stream_name":"stdout","time":3296.710822469,"data":"[   3284s] famev reader claude 15000\n"}
+,{"stream_name":"stdout","time":3341.295013521,"data":"[   3329s] famev reader gpt 15000\n"}
+,{"stream_name":"stdout","time":3374.756464034,"data":"[   3362s] famev reader gemini 12000\n"}
+,{"stream_name":"stdout","time":3389.963767099,"data":"[   3377s] famev reader glm 6000\n"}
+,{"stream_name":"stdout","time":3489.86100299,"data":"[   3477s] pool 18-class reader 27000\n"}
+,{"stream_name":"stdout","time":3535.00364594,"data":"[   3522s] qlr reader rows 3 lora layers merged 196 device cuda minutes 0.0 train-side report 0.5427\n"}
+,{"stream_name":"stdout","time":3535.007380792,"data":"[   3522s] qlr reader: labels changed 2\n"}
+,{"stream_name":"stdout","time":3535.0084649,"data":"[   3522s] famev: close rows 2 labels changed vs rel 3\n"}
+,{"stream_name":"stdout","time":3535.027019649,"data":"[   3522s] wrote submission.parquet 3 {'claude-opus-4-8': 1, 'gpt-5.5': 1, 'gemini-3.1-pro-preview': 1}\n"}
+,{"stream_name":"stderr","time":3540.204167227,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":3540.204200532,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":3540.340264471,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":3540.340291074,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":3541.146733222,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":3541.222040501,"data":"[NbConvertApp] Writing 40416 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":3543.816088057,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":3544.406949105,"data":"[NbConvertApp] Writing 415652 bytes to __results__.html\n"}
+]Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-12-19 06:52:33.853000,"ntl9-qlr: own stack + own Qwen3-1.7B LoRA reader (w 4, OOF +0.103) on Open Pool v19 (#26) [run 50451181782]",SubmissionStatus.PENDING,,
+submission.parquet,2026-12-12 17:04:41.527000,"ntl7-prel: own stack + rel + pool 18-class + within-family + prompt-centred pool readers (style, SVD n-grams), Open Pool v19 as data (#26) [run 48994895077]",SubmissionStatus.COMPLETE,0.471,
+submission.parquet,2026-12-12 09:10:29.357000,"ntl6-p18famev: own stack + rel + own pool 18-class reader + own within-family readers, Open Pool v19 as data (#26) [run 48951917744]",SubmissionStatus.COMPLETE,0.473,
+
+output files:
+total 24
+drwxr-xr-x  3 runner runner 4096 Dec 19 06:52 .
+drwxrwxrwt 12 root   root   4096 Dec 19 06:52 ..
+drwxr-xr-x  2 runner runner 4096 Dec 19 06:52 ntl9
+-rw-r--r--  1 runner runner 4319 Dec 19 06:52 ntl9-qlr.log
+-rw-r--r--  1 runner runner 1743 Dec 19 06:52 submission.parquet
+[{"stream_name":"stderr","time":8.324291216,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.324349595,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.324354274,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.324356774,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":8.918867307,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.918896398,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.918902779,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.918906323,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":13.785099694,"data":"[      1s] train 2699 test 3 extra 24443 cpus 4\n"}
+,{"stream_name":"stdout","time":20.660690572,"data":"[      8s] extra kept per fold [24129, 24137, 24215, 24206, 24178]\n"}
+,{"stream_name":"stdout","time":3238.707865976,"data":"[   3226s] level 1 done\n"}
+,{"stream_name":"stdout","time":3238.712245491,"data":"[   3226s] L1 svc OOF balanced acc 0.4179\n"}
+,{"stream_name":"stdout","t

@@ -6,9 +6,9 @@
 
 Every spring, defensive linemen run the "hoop" at the Combine: a figure-eight around two rings, bent low, as fast as they can. Scouts time it with a stopwatch and move on. Nobody asks the obvious follow-up: does the movement the drill measures show up on Sundays?
 
-Tracking data lets us ask it for the first time. The Combine drills are now recorded at 10 Hz, and so is every snap of the rookies' first seasons. Our claim: a rookie defensive lineman's tracked hoop time predicts how quickly he gets off the ball in games, the link survives the situations he is used in and holds on a draft class the model never saw, and the same rookies pressure the quarterback more often. **Figure 1** puts the main result in one picture.
+Tracking data now lets us ask. The Combine drills are now recorded at 10 Hz, and so is every snap of the rookies' first seasons. Our claim: a rookie defensive lineman's tracked hoop time predicts how quickly he gets off the ball in games, the link survives the situations he is used in and holds on a draft class the model never saw, and the same rookies pressure the quarterback more often. **Figure 1** puts the main result in one picture.
 
-For a team this means two things. Before the draft, the hoop gives a get-off expectation for players with no college tracking. During the season, a rookie's observed get-off can be compared with what his drill predicted, which separates athleticism from assignment.
+For a team, the hoop sets a get-off expectation before a rookie's first snap; we also test how long it stays useful.
 
 ## Data and definitions
 
@@ -20,11 +20,11 @@ We use 106 defensive-line rookies from the 2023–2025 drafts who have both a tr
 
 Hoop duration came from a screen of 30 drill features (six drills, five traits each), where it was the strongest. A max-statistic permutation test over all 30 gives p = 0.008.
 
-**Reading the numbers.** The text gives point estimates; intervals sit in the figures, or in the text where a result has no figure: player bootstrap or model-based, 95% unless marked 90% (cross-validated gains and forward checks). The public notebook recomputes each number next to the value printed here.
+**Reading the numbers.** The text gives point estimates; intervals sit in the figures, or in the text where a result has no figure: player bootstrap or model-based, 95% unless marked 90% (cross-validated gains and forward checks). The public notebook recomputes every number.
 
 ## Result 1: the drill predicts game get-off
 
-**Figure 1** plots hoop time against shrunken get-off. The rank correlation is +0.37 and positive in every draft class: +0.07 in 2023, +0.52 in 2024 and +0.37 in 2025 (+0.10, +0.49 and +0.33 on the raw mean of the 103 players with 30 or more plays).
+In **Figure 1**, the fastest fifth on the hoop gets off 0.06 s quicker than the slowest. The rank correlation with shrunken get-off is +0.37 and positive in every draft class: +0.07 in 2023, +0.52 in 2024 and +0.37 in 2025 (+0.10, +0.49 and +0.33 on the raw mean of the 103 players with 30 or more plays).
 
 Against what teams already have, in nested cross-validation, the stopwatch drills and draft slot explain almost nothing out of sample (R² +0.015), while hoop time alone reaches +0.096. Added to that base, it gains +0.036 R², with the interval above zero. The raw target tells the same story (base −0.006, hoop alone +0.082).
 
@@ -38,13 +38,13 @@ An obvious objection is that fast-hoop players are simply used differently. They
 
 Adjusting for situation absorbs part of the effect. The play-level estimate falls to 0.013 s (p = 0.09), and 96% of player-cluster bootstraps stay positive.
 
-The cleaner test is to look inside each situation (**Figure 4**). The correlation is +0.34 on pass plays, +0.25 on runs, +0.27 on shotgun passes, +0.32 on first and second down and +0.36 on third and fourth down, and all five intervals sit above zero. Usage explains some of the link but not the link itself.
+The cleaner test is to look inside each situation (**Figure 4**). The correlation is +0.34 on pass plays, +0.25 on runs, +0.27 on shotgun passes, +0.32 on first and second down and +0.36 on third and fourth down, and all five intervals sit above zero. Usage explains part of the link, not the link.
 
 ## Result 3: quicker get-off wins snaps, and the hoop predicts pressure
 
 Get-off matters only if it changes what happens next. On 32,821 pass-rush snaps of 113 DL rookies, a snap on which a player gets off quicker than his own average ends in pressure more often: the odds rise 1.30 times per 0.25 s quicker, with position and situation held fixed. **Figure 5** (left): 13.1% pressure on snaps 0.15 s or more quicker than his average, 7.3% on snaps that much slower. Comparing each player with himself rules out talent.
 
-The hoop reaches the same outcome directly. For the 104 rookies with a hoop rep, each standard deviation of faster hoop raises the odds of pressure 1.13 times (p = 0.0008) beyond position, the stopwatch drills and draft slot, and 1.11 times with situation controls. It holds when whole players are resampled (98% positive) and in each class (1.31, 1.17, 1.08, position only). The hoop was chosen on get-off, so pressure is a fresh outcome. In Figure 5 (right), the fastest third of each position pressures 15% more than position and situation predict. Plainly, one SD faster hoop lifts a 10.5% pressure rate to about 11.7%, roughly five more pressures per 400 rushes.
+The hoop reaches the same outcome directly. For the 104 rookies with a hoop rep, each standard deviation of faster hoop raises the odds of pressure 1.13 times (p = 0.0008) beyond position, the stopwatch drills and draft slot, and 1.11 times with situation controls. It holds when whole players are resampled (98% positive) and in each class (1.31, 1.17, 1.08, position only). The hoop was chosen on get-off, so pressure is a fresh outcome. In Figure 5 (right), the fastest third of each position pressures 15% more than position and situation predict. One SD faster hoop lifts a 10.5% pressure rate to about 11.7%, roughly five more pressures per 400 rushes.
 
 Get-off carries only a small part of it: adding the player's own get-off moves the odds ratio from 1.13 to 1.11. The bend the drill rewards seems to win snaps after the first step too.
 
@@ -77,7 +77,7 @@ Opponents are not tracked, so get-off measures the player's own first movement; 
 ## How a team would use it
 
 - **Draft board.** Use tracked hoop time as a get-off and pressure prior for defensive linemen. It adds what the stopwatch drills and draft slot miss, including on an unseen class.
-- **In season.** Compare a rookie's observed get-off with the expectation from his drill (**Figure 9**: the 2025 class). The gap is stable: with situations held fixed, season-one gaps predict season-two gaps (ρ +0.55, 55 rookies).
+- **In season.** Lean on the drill until the snaps arrive. After a rookie's first 50 snaps, the gap to his expectation (**Figure 9**) predicts the rest of his season (ρ +0.48, 63 rookies; season to season +0.55), but the drill then adds about one snap of information, and an early gap did not predict later pressure (+0.01).
 - **Which drill to trust.** Trust the tracked 40 as a game-speed prior for receivers, corners, edge rushers and tackles, not composite, safety or offensive-line drill scores (Figure 7).
 - **Interior rushers.** For defensive tackles, the tracked first second of the 40 is a tentative pressure prior (top third 1.35 times the bottom third) that the 2025 class did not repeat.
 
@@ -91,7 +91,7 @@ Opponents are not tracked, so get-off measures the player's own first movement; 
 6. Same 10-yard split, different first second, and the first second shows up in games. (`figs/fig6_forty_curve.png`)
 7. What carries into games is 40-yard speed. (`figs/fig7_translation_map.png`)
 8. The drill predicts the next class, but not yet beyond the stopwatch. (`figs/fig8_forward_check.png`)
-9. Each rookie's hoop sets a get-off expectation; the gap is the coaching question. (`figs/fig9_player_card.png`)
+9. Each rookie's hoop sets a get-off expectation before his first snap. (`figs/fig9_player_card.png`)
 
 ## Code
 

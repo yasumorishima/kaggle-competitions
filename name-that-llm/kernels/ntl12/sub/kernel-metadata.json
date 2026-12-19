@@ -1,0 +1,36 @@
+{
+ "id": "yasunorim/ntl12-glmlik",
+ "title": "ntl12-glmlik",
+ "code_file": "main.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_tpu": false,
+ "machine_shape": "NvidiaTeslaT4",
+ "enable_internet": false,
+ "dataset_sources": [
+  "dhruvtibarewal/nlm-matched-clean",
+  "yasunorim/ntl-pool-v19",
+  "l1ghtsource/glm53-flash-int4-g64-p1",
+  "l1ghtsource/glm53-flash-int4-g64-p2",
+  "l1ghtsource/glm53-flash-int4-g64-p3",
+  "l1ghtsource/glm53-int4-g64-p1",
+  "l1ghtsource/glm53-int4-g64-p2",
+  "l1ghtsource/glm53-int4-g64-p3",
+  "l1ghtsource/glm53-int4-g64-p4",
+  "l1ghtsource/glm53-int4-g64-p5",
+  "l1ghtsource/glm53-int4-g64-p6"
+ ],
+ "competition_sources": [
+  "name-that-llm"
+ ],
+ "kernel_sources": [
+  "yasunorim/ntl-qlr4-train",
+  "yasunorim/ntl12-flash-train",
+  "yasunorim/ntl12-glm53-train"
+ ],
+ "model_sources": [
+  "qwen-lm/qwen-3/Transformers/4b-base/1"
+ ]
+}
