@@ -9,6 +9,7 @@ Each main.py = gga/kernels/sub/header.py (finds the competition harness, install
 embedded as string literals and written to /kaggle/working at run time + a short driver. The organizer's server
 loads /kaggle/working/agent.py, which is our agent file itself.
 """
+import os
 import sys
 from pathlib import Path
 
@@ -177,7 +178,13 @@ def main():
     parts = [header, "\n", embed("OWN_AGENT", HERE / "agent.py"), embed("OWN_SERVE", HERE / "serve.py")]
     if which == "sub":
         out = GGA / "kernels/own1/main.py"
-        parts = [embed("OWN_SERVE", HERE / "serve.py"), SUB_PRELUDE, "\n", header, "\n",
+        # own6 switches, baked at build time: OWN_PROGRESS=0 python -I build.py sub drops the own5 progress loop
+        # (own4-2's prompt), OWN_CACHE_TRIM=0 drops our page-cache trimmer
+        sw = {k: os.environ.get(k, "1") for k in ("OWN_PROGRESS", "OWN_CACHE_TRIM")}
+        switches = ("# ---- ours: switches (gga/own/build.py) ----\nimport os\n"
+                    + "".join(f"os.environ.setdefault({k!r}, {v!r})\n" for k, v in sw.items()))
+        print("switches", sw)
+        parts = [switches, embed("OWN_SERVE", HERE / "serve.py"), SUB_PRELUDE, "\n", header, "\n",
                  embed("OWN_AGENT", HERE / "agent.py"), SUB_DRIVER]
     elif which == "venv":
         out = GGA / "kernels/ownvenv/main.py"
