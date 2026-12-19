@@ -177,11 +177,13 @@ def t_last_idx(t):
 
 
 class Prep:
-    """median impute + missing flags + standardize, fit on train."""
+    """median impute + missing flags + standardize, fit on train. flags=False: no missing-value indicators."""
+    def __init__(self, flags=True):
+        self.use_flags = flags
     def fit(self, F):
         self.cols = [c for c in F.columns if F[c].nunique(dropna=True) > 1]
         self.med = F[self.cols].median()
-        self.flag = [c for c in self.cols if F[c].isna().mean() > 0.05]
+        self.flag = [c for c in self.cols if F[c].isna().mean() > 0.05] if self.use_flags else []
         Z = self._raw(F)
         self.mu = Z.mean(0); self.sd = Z.std(0); self.sd[self.sd == 0] = 1
         return self
@@ -272,7 +274,7 @@ def prior_penalty(names, l2, mult):
 # late = mean of records in [57, 99]; worst = most adverse value in [15, 99]) and value changes from
 # baseline, not counts of records or record days. Patients without records in a window stay NaN (imputed + flag).
 
-def _anchored(d, day, col, pref, worse=+1, pct=False):
+def _anchored(d, day, col, pref, worse=+1, pct=False, late_mode='mean57'):
     x = d[['USUBJID', day, col]].dropna()
     out = pd.DataFrame()
     if len(x) == 0:
@@ -280,7 +282,10 @@ def _anchored(d, day, col, pref, worse=+1, pct=False):
     b = x[(x[day] >= -45) & (x[day] <= 14)].copy()
     b['_a'] = b[day].abs()
     base = b.sort_values(['USUBJID', '_a']).groupby('USUBJID')[col].first()
-    late = x[(x[day] >= 57) & (x[day] <= 99)].groupby('USUBJID')[col].mean()
+    if late_mode == 'last29':   # component F: latest on-treatment assessment after the first cycle, whatever the schedule
+        late = x[(x[day] >= 29) & (x[day] <= 99)].sort_values(['USUBJID', day]).groupby('USUBJID')[col].last()
+    else:
+        late = x[(x[day] >= 57) & (x[day] <= 99)].groupby('USUBJID')[col].mean()
     on = x[(x[day] >= 15) & (x[day] <= 99)].groupby('USUBJID')[col]
     worst = on.max() if worse > 0 else on.min()
     out = pd.DataFrame({'base': base}).join(late.rename('late'), how='outer').join(worst.rename('worst'), how='outer')
@@ -294,27 +299,32 @@ def _anchored(d, day, col, pref, worse=+1, pct=False):
     return out[[pref + 'chg', pref + 'worstchg', pref + 'base', pref + 'late']]
 
 
-def partB_features(base, tabs, ids):
+def partB_features(base, tabs, ids, late_mode='mean57', qs_only=False):
+    """late_mode='last29' (component F) takes the latest assessment in [29, 99] instead of the mean over [57, 99];
+    with qs_only=True only the questionnaire tables (QS1/QS2) use it."""
     parts = []
     t = tabs
+    lmo = 'mean57' if qs_only else late_mode
+    def _anc(d, day, col, pref, worse=+1, pct=False):
+        return _anchored(d, day, col, pref, worse, pct, late_mode if day == 'QSDAY' else lmo)
     if 'ECOG' in t and len(t['ECOG']):
-        a = _anchored(t['ECOG'], 'ECOGDAY', 'ECOG', 'B_ecog_', +1)
+        a = _anc(t['ECOG'], 'ECOGDAY', 'ECOG', 'B_ecog_', +1)
         if len(a):
             a['B_ecog_worse'] = (a['B_ecog_worstchg'] > 0).astype(float).where(a['B_ecog_worstchg'].notna())
             parts.append(a)
     if 'VS' in t and len(t['VS']):
-        parts.append(_anchored(t['VS'], 'VSTESTDAY', 'WEIGHT', 'B_wt_', -1, pct=True))
-        parts.append(_anchored(t['VS'], 'VSTESTDAY', 'HRTRATE', 'B_hr_', +1))
+        parts.append(_anc(t['VS'], 'VSTESTDAY', 'WEIGHT', 'B_wt_', -1, pct=True))
+        parts.append(_anc(t['VS'], 'VSTESTDAY', 'HRTRATE', 'B_hr_', +1))
     if 'ECG' in t and len(t['ECG']):
         e = t['ECG'].copy(); e['QTCFTIME'] = e['QTCFTIME'].clip(300, 600)
-        parts.append(_anchored(e, 'ECGDAY', 'QTCFTIME', 'B_qtc_', +1))
+        parts.append(_anc(e, 'ECGDAY', 'QTCFTIME', 'B_qtc_', +1))
     if 'QS1' in t and len(t['QS1']):
-        parts.append(_anchored(t['QS1'], 'QSDAY', 'SCORE1', 'B_ql_', -1))
-        parts.append(_anchored(t['QS1'], 'QSDAY', 'SCORE2', 'B_fn_', -1))
-        parts.append(_anchored(t['QS1'], 'QSDAY', 'SCORE3', 'B_sy_', +1))
+        parts.append(_anc(t['QS1'], 'QSDAY', 'SCORE1', 'B_ql_', -1))
+        parts.append(_anc(t['QS1'], 'QSDAY', 'SCORE2', 'B_fn_', -1))
+        parts.append(_anc(t['QS1'], 'QSDAY', 'SCORE3', 'B_sy_', +1))
     if 'QS2' in t and len(t['QS2']):
-        parts.append(_anchored(t['QS2'], 'QSDAY', 'SCORE4', 'B_bsy_', +1))
-        parts.append(_anchored(t['QS2'], 'QSDAY', 'SCORE5', 'B_bfn_', -1))
+        parts.append(_anc(t['QS2'], 'QSDAY', 'SCORE4', 'B_bsy_', +1))
+        parts.append(_anc(t['QS2'], 'QSDAY', 'SCORE5', 'B_bfn_', -1))
     f = pd.DataFrame(index=ids)
     for p in parts:
         if len(p):
@@ -584,3 +594,133 @@ class LogRankForest:
                 node[ii] = np.where(go, left[node[ii]], right[node[ii]])
             out += val[node]
         return out / len(self.trees)
+
+
+# ---------------------------------------------------------------- component F: metric-aligned and shift-weighted survival fits
+# Harrell's C counts, for each event i, the pairs (i, j) with T_j > T_i: an event's weight in the metric is the size of
+# its risk set. The Cox partial likelihood weights every event equally, so late events (small risk sets, few pairs in
+# the metric) pull the coefficients as much as early ones. Component F re-weights the fit toward what the metric counts
+# (event weights v_k = Y(t_k)/n, Gehan/Harrell weighting) and/or toward the target population (sample weights w_i from a
+# domain classifier: train vs the unlabelled test patients of one STUDYTYPE). Own numpy code.
+
+def _wcox_core(eta, ts, es, w, v):
+    """weighted Breslow Cox on rows sorted by time desc: returns nll, d nll/d eta, diag hessian.
+    w: sample weights (enter risk sets and event terms), v: event weights."""
+    idx = t_last_idx(ts)
+    eta = eta - eta.max(); ex = w * np.exp(eta)
+    S = np.cumsum(ex)[idx]
+    ew = v * w * es
+    tot = ew.sum()
+    nll = -np.sum(ew * (eta - np.log(S))) / tot
+    s1 = np.zeros(len(ts) + 1); s2 = np.zeros(len(ts) + 1)
+    np.add.at(s1, idx, ew / S); np.add.at(s2, idx, ew / S ** 2)
+    a = np.cumsum(s1[::-1])[::-1][:len(ts)]; b = np.cumsum(s2[::-1])[::-1][:len(ts)]
+    g = (ex * a - ew) / tot
+    h = np.maximum((ex * a - ex ** 2 * b) / tot, 1e-9)
+    return nll, g, h
+
+
+def gehan_weights(t, e, power=1.0):
+    """event weights proportional to the risk-set size at each time (what Harrell's C counts), mean 1 over events."""
+    t = np.asarray(t, float)
+    Y = len(t) - np.searchsorted(np.sort(t), t, 'left')
+    v = (Y / len(t)) ** power
+    e = np.asarray(e, float)
+    return v / (v[e == 1].mean() if (e == 1).any() else 1.0)
+
+
+class CoxW:
+    """Cox with sample weights w, event weights v, L2 (per column) centred at m, optional sign bounds."""
+    def __init__(self, l2, signs=None, m=None, w=None, v=None):
+        self.l2 = l2; self.signs = signs; self.m = m; self.w = w; self.v = v
+    def fit(self, X, t, e):
+        n, p = X.shape
+        w = np.ones(n) if self.w is None else np.asarray(self.w, float)
+        v = np.ones(n) if self.v is None else np.asarray(self.v, float)
+        m = np.zeros(p) if self.m is None else np.asarray(self.m, float)
+        o = np.argsort(-t, kind='stable')
+        Xs, ts, es, ws, vs = X[o], t[o].astype(float), e[o].astype(float), w[o], v[o]
+        _cache.clear()
+        l2 = np.broadcast_to(np.asarray(self.l2, float), (p,))
+        def f(beta):
+            nll, g, _ = _wcox_core(Xs @ beta, ts, es, ws, vs)
+            d = beta - m
+            return nll + np.sum(l2 * d * d), Xs.T @ g + 2 * l2 * d
+        bounds = None
+        if self.signs is not None:
+            bounds = [(0, None) if s > 0 else (None, 0) if s < 0 else (None, None) for s in self.signs]
+            x0 = np.array([min(max(mi, b[0] if b[0] is not None else -np.inf), b[1] if b[1] is not None else np.inf)
+                           for mi, b in zip(m, bounds)])
+        else:
+            x0 = m.copy()
+        self.beta = minimize(f, x0, jac=True, method='L-BFGS-B', bounds=bounds).x
+        return self
+    def predict(self, X):
+        return X @ self.beta
+
+
+def lgb_wcox_obj(t, e, w=None, v=None):
+    """LightGBM objective: weighted Cox (sample weights w, event weights v)."""
+    n = len(t)
+    w = np.ones(n) if w is None else np.asarray(w, float)
+    v = np.ones(n) if v is None else np.asarray(v, float)
+    o = np.argsort(-t, kind='stable')
+    ts = t[o].astype(float); es = e[o].astype(float); ws = w[o]; vs = v[o]
+    inv = np.empty_like(o); inv[o] = np.arange(n)
+    def obj(preds, data):
+        _cache.clear()
+        _, g, h = _wcox_core(preds[o], ts, es, ws, vs)
+        tot = (vs * ws * es).sum()
+        return (g * tot)[inv], (h * tot)[inv]
+    return obj
+
+
+class WeibullW(WeibullAFT):
+    """Weibull AFT with sample weights w and L2 centred at b0 (AFT scale)."""
+    def __init__(self, l2, b0=None, w=None):
+        super().__init__(l2); self.b0 = b0; self.w = w
+    def fit(self, X, t, e):
+        lt = np.log(t.astype(float)); e = e.astype(float); n, p = X.shape
+        w = np.ones(n) if self.w is None else np.asarray(self.w, float)
+        b0 = np.zeros(p) if self.b0 is None else np.asarray(self.b0, float)
+        l2 = np.broadcast_to(np.asarray(self.l2, float), (p,))
+        den = (w * e).sum()
+        def f(th):
+            b, mu, ls = th[:p], th[p], th[p + 1]
+            s = np.exp(ls); z = (lt - mu - X @ b) / s
+            ez = np.exp(np.clip(z, -50, 50)); d = b - b0
+            nll = -(w * (e * (z - ls) - ez)).sum() / den + np.sum(l2 * d * d)
+            dz = -w * (e - ez) / den
+            return nll, np.concatenate([(dz * (-1 / s)) @ X + 2 * l2 * d, [(dz * (-1 / s)).sum(), (dz * (-z)).sum() + (w * e).sum() / den]])
+        th0 = np.zeros(p + 2); th0[:p] = b0; th0[p] = lt.mean()
+        r = minimize(f, th0, jac=True, method='L-BFGS-B')
+        self.beta = r.x[:p]; self.mu = r.x[p]; self.sigma = np.exp(r.x[p + 1])
+        return self
+
+
+def domain_weights(Xtr, Xtg, C=0.1, clip_q=0.99):
+    """importance weights p_target(x)/p_train(x) for the training rows, from an L2 logistic domain classifier
+    (train = 0, unlabelled target = 1), clipped at the clip_q quantile and scaled to mean 1. Also returns the ESS share."""
+    from sklearn.linear_model import LogisticRegression
+    Z = np.vstack([Xtr, Xtg]); y = np.r_[np.zeros(len(Xtr)), np.ones(len(Xtg))]
+    clf = LogisticRegression(C=C, max_iter=2000, class_weight='balanced').fit(Z, y)
+    lo = clf.decision_function(Xtr)
+    w = np.exp(lo); w = np.minimum(w, np.quantile(w, clip_q)); w = w / w.mean()
+    return w, float(w.sum() ** 2 / (w * w).sum() / len(w))
+
+
+RECORDING_COUNTS = ['SAECOUNT', 'CTCCOUNT', 'MHCOUNT', 'CMCOUNT']
+
+
+def within_pct(F, cols, groups):
+    """recording-sensitive counts as percentiles inside each group (STUDYTYPE): a trial records AEs, history and
+    concomitant medication far more exhaustively than a registry, so only the within-study order is comparable."""
+    out = pd.DataFrame(index=F.index)
+    g = np.asarray(groups)
+    for c in cols:
+        x = F[c].fillna(0).values.astype(float); r = np.zeros(len(x))
+        for s in np.unique(g):
+            m = g == s
+            r[m] = (pd.Series(x[m]).rank(method='average').values - 0.5) / m.sum()
+        out['P_' + c] = r
+    return out
