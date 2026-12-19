@@ -157,7 +157,7 @@ def _cox_nll(beta, X, t, e, l2):
     idx = t_last_idx(t)
     grad = (e[:, None] * (X - cwx[idx] / cw[idx][:, None])).sum(0)
     n = e.sum()
-    return -ll / n + l2 * beta @ beta, -grad / n + 2 * l2 * beta
+    return -ll / n + np.sum(l2 * beta * beta), -grad / n + 2 * l2 * beta
 
 
 _cache = {}
@@ -189,18 +189,25 @@ class Prep:
         A = F.reindex(columns=self.cols).fillna(self.med)
         M = F.reindex(columns=self.flag).isna().astype(float).add_suffix('_na')
         return pd.concat([A, M], axis=1).values
+    def names(self):
+        return list(self.cols) + [c + '_na' for c in self.flag]
     def transform(self, F):
         return np.clip((self._raw(F) - self.mu) / self.sd, -5, 5)
 
 
 class CoxL2:
-    def __init__(self, l2=0.05):
-        self.l2 = l2
+    """L2 Cox. signs: optional array (+1 coef>=0, -1 coef<=0, 0 free) per column."""
+    def __init__(self, l2=0.05, signs=None):
+        self.l2 = l2; self.signs = signs   # l2: scalar or per-column array
     def fit(self, X, t, e):
         o = np.argsort(-t, kind='stable')
         Xs, ts, es = X[o], t[o].astype(float), e[o].astype(float)
         _cache.clear()
-        r = minimize(_cox_nll, np.zeros(X.shape[1]), args=(Xs, ts, es, self.l2), jac=True, method='L-BFGS-B')
+        bounds = None
+        if self.signs is not None:
+            bounds = [(0, None) if s > 0 else (None, 0) if s < 0 else (None, None) for s in self.signs]
+        r = minimize(_cox_nll, np.zeros(X.shape[1]), args=(Xs, ts, es, self.l2), jac=True, method='L-BFGS-B',
+                     bounds=bounds)
         self.beta = r.x
         return self
     def predict(self, X):
@@ -229,3 +236,32 @@ def lgb_cox_obj(t, e):
         h = np.maximum(h, 1e-6)
         return g[inv], h[inv]
     return obj
+
+
+# ---------------------------------------------------------------- clinical sign priors (component A)
+# Direction of effect on progression risk in HR+ advanced breast cancer, from general clinical
+# knowledge (not from this data): +1 = higher value -> higher risk, -1 = higher value -> lower risk.
+# Masked columns (METALOC*, RECSTATUS*, PTMEDNAM classes, SOC/ATC) carry no prior and stay free.
+SIGN_PRIOR = {
+    'STAGEBSL': +1, 'META': +1, 'n_metsites': +1, 'HISTGRAD': +1, 'THERAPY4': +1,
+    'yrs_since_dx': -1, 'dfi_yrs': -1, 'pm_last_end': +1, 'STAGEINITDAY': +1,
+    'pm_prog': +1, 'pm_bestPD': +1, 'pm_nclass': +1, 'pm_ongoing': +1,
+    'ecog_ECOG_first': +1, 'ecog_ECOG_last': +1, 'ecog_ECOG_max': +1, 'ecog_ECOG_delta': +1, 'ecog_ECOG_slope': +1,
+    'qs_SCORE1_first': -1, 'qs_SCORE1_last': -1, 'qs_SCORE1_max': -1,
+    'qs_SCORE2_first': -1, 'qs_SCORE2_last': -1, 'qs_SCORE2_max': -1,
+    'qs_SCORE3_first': +1, 'qs_SCORE3_last': +1, 'qs_SCORE3_max': +1,
+    'qs2_SCORE4_first': +1, 'qs2_SCORE4_last': +1, 'qs2_SCORE4_max': +1,
+    'qs2_SCORE5_first': -1, 'qs2_SCORE5_last': -1, 'qs2_SCORE5_max': -1,
+    'vs_wt_pct': -1, 'vs_WEIGHT_delta': -1, 'vs_BMI_delta': -1,
+    'sur_resid': +1, 'rad_brain': +1,
+}
+
+
+def signs_for(names):
+    return np.array([SIGN_PRIOR.get(n, 0) for n in names], float)
+
+
+def prior_penalty(names, l2, mult):
+    """component A5: columns with a clinical sign prior keep l2; columns without a prior get l2*mult."""
+    sg = signs_for(names)
+    return np.where(sg != 0, l2, l2 * mult), sg
