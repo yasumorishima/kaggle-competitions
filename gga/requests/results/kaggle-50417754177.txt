@@ -1,0 +1,195 @@
+request: own4-2
+run: 50417754177  status: success  action: kernel  dir: gga/kernels/own1  submit: yes
+kernel: yasunorim/gga-own1  version: 5
+memo: 12-19 00:2x own4-1（GHA 50411352257・提出なし・枠は減らず）の診断：自前の先読みを切っても SGLang は 1 shard 約 50 秒（v14gpu は 7 秒）、19 shard からは host のメモリが PLE で埋まって 1 shard 150 秒、40 分で 22/38。own3-1 で先読み済みの shard も 50 秒だったので、disk ではなく CPU・メモリの側の詰まりと読む。275 秒で読めた実行と自前の serve の差（モデル・loader の引数は同じ）は process の設定だけ：CPU の thread pool の上限（OMP/MKL 8）と numpy の huge page の助言を切る設定（NUMPY_MADVISE_HUGEPAGE=0）など。この版はそれを入れ（設定の値は公開の起動の cell を読んで参照・判断のコードではない）、毎分 shard の数・loadavg・メモリを log に出す。agent（actor を含む）は own4-1 と同じ。以下は own4-1 の memo：12-18 own3-1（GHA 50406490260・提出なし・枠は減らず）の診断：自前の venv は 48 秒で直った（own2-1 は install 645 秒）。しかし重みの読み込みが 15:50 で 18/38 shard。自前の先読み（12 shard 57.7 GB・約 100 MB/s）と SGLang の 1 shard 先読みが同じ shard を同時に読み、約 200 MB/s の遅い disk を分け合っていた（先読み済みの shard も 1 本 50 秒）。直し：(1) 自前の先読みを既定で切る（OWN_PREFETCH=1 で戻せる）、(2) 自己点検の合格を ready 900→2,100 秒に（主催の relay の起動の上限 15 分は gRPC の server だけで、自前の server は最初に立てているので満たす。LLM が 35 分で立てば 16 本×10 分のうち 12 本以上で遅い層が働く。立つまでは速い層が遊ぶ）、commit の待ち 2,400 秒。新しい部品（この版で確かめる仮説）：**actor**＝新しい（6 秒以内の）play の計画があるとき、70% の手で計画の MOVE・ACT・CLICK をそのまま打つ（bandit の報酬は画面の変化量で、点の進みではないため、計画の手が乱打に負けていた。own3 までは計画は bandit の事前 1 回分だけ）。menu・over の計画は今までどおり 1 回だけ。キーボードのゲームでは計画の CLICK を打たない。効果量の見込み：速い層だけ（own1-1 0.063）から LB +0.00〜+0.06。判定：0.109 以上（0.063＋対の判定線 0.046）で「LLM の計画をそのまま打つ 2 層が効いた」、未満なら計画の質（プロンプト・画像の大きさ）を練習場の GPU の対で直す。確かめたこと：単体試験 ALL PASS（主催の validate あり・actor の 6 件を追加）、ダミーの LLM で練習場 13 本×1 分の完走。自前の割合 100%（gga/own/agent.py・serve.py・build.py。部品は LLM の重み〔Intel の Qwen3.8-Flash-Next w4a16〕と SGLang の wheelhouse〔pennyroyal〕だけで、公開のプロンプト・coach・actor・見本の solver は使わない）。kaggle-notes #4。
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 5 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/gga-own1
+==> /tmp/kout/gga-own1.log <==
+ata":"harness /kaggle/input/competitions/generalist-gaming-agent\n"}
+,{"stream_name":"stdout","time":1.685174958,"data":"[serve     1.1s] inputs lock=/kaggle/input/datasets/dfranzen/pennyroyal-v253/requirements.lock wheels=/kaggle/input/datasets/dfranzen/pennyroyal-v253/wheels model=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1\n"}
+,{"stream_name":"stdout","time":1.686102477,"data":"[serve     1.1s] machine: 48 CPUs, MemTotal 177 GB, available 174 GB\n"}
+,{"stream_name":"stdout","time":1.687740227,"data":"[serve     1.1s] disk /tmp: free 2499 of 8157 GB, device 64\n"}
+,{"stream_name":"stdout","time":1.687824177,"data":"[serve     1.1s] disk /root: free 2499 of 8157 GB, device 64\n"}
+,{"stream_name":"stdout","time":1.687844477,"data":"[serve     1.1s] disk /kaggle/working: free 20 of 20 GB, device 1794\n"}
+,{"stream_name":"stdout","time":1.687858747,"data":"[serve     1.1s] disk /dev/shm: free 86 of 86 GB, device 79\n"}
+,{"stream_name":"stdout","time":1.687875457,"data":"[serve     1.1s] own prefetch off (SGLang's one-shard lookahead only)\n"}
+,{"stream_name":"stdout","time":2.287914482,"data":"own agent 36388 bytes; LLM http://127.0.0.1:8011\n"}
+,{"stream_name":"stdout","time":3.922836094,"data":"[GGA InferenceServer] Loaded agent: Agent\n"}
+,{"stream_name":"stdout","time":4.026897016,"data":"[GGA InferenceServer] Not a rerun; wrote placeholder /kaggle/working/submission.parquet so this notebook version can be submitted. The scored submission is written by the gateway during the competition rerun.\n"}
+,{"stream_name":"stdout","time":23.344471689,"data":"[serve    22.8s] python3.12 -I -c import sys, tarfile; sys.path.insert(0, sys.argv[1]); import zstandard\n"}
+,{"stream_name":"stdout","time":23.344492899,"data":"with open(sys.argv[2], 'rb') as f, zstandard.ZstdDecompressor().stream_reader(f) as r, tarfile.open(fileobj=r, mode='r|') as t:\n"}
+,{"stream_name":"stdout","time":23.344495089,"data":"    t.extractall(sys.argv[3], **({'filter': 'fully_trusted'} if hasattr(tarfile, 'fully_trusted_filter') else {}))\n"}
+,{"stream_name":"stdout","time":23.344496819,"data":" ... rc=0 21s\n"}
+,{"stream_name":"stdout","time":23.344691259,"data":"[serve    22.8s] prebuilt venv /kaggle/input/gga-ownvenv/own-venv.tar.zst (5.2 GB, built 2026-12-12 22:29 UTC) unpacked with python zstandard in 21s\n"}
+,{"stream_name":"stdout","time":44.902410728,"data":"[serve    44.3s] python -c import sglang, torch; print(sglang.__version__, torch.__version__) ... rc=0 22s\n"}
+,{"stream_name":"stdout","time":44.902462098,"data":"[serve    44.3s] venv ready (prebuilt) in 43.2s\n"}
+,{"stream_name":"stdout","time":44.905779247,"data":"[serve    44.3s] launch serve --model-path /kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1 --served-model-name own --host 127.0.0.1 --port 8011 --trust-remote-code --dtype bfloat16 --quantization auto-round --context-length 8192 --max-running-requests 2 --mem-fraction-static 0.9 --kv-cache-dtype fp8_e4m3 --max-mamba-cache-size 16 --ple-offload-embedding --reasoning-parser qwen3 --load-format safetensors --weight-loader-prefetch-checkpoints --weight-loader-prefetch-num-threads 4 --weight-loader-drop-cache-after-load --chat-template /kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1/chat_template.jinja\n"}
+,{"stream_name":"stdout","time":44.906303397,"data":"[serve    44.3s] transparent hugepages: always [madvise] never\n"}
+,{"stream_name":"stdout","time":104.906769016,"data":"[serve   104.3s] load: shards 3/38, loadavg 2.82 0.97 0.37, available 73 GB, cached 55 GB, anon 99 GB, dirty 0.0 GB\n"}
+,{"stream_name":"stdout","time":164.907206155,"data":"[serve   164.3s] load: shards 9/38, loadavg 3.65 1.55 0.61, available 74 GB, cached 70 GB, anon 99 GB, dirty 0.0 GB\n"}
+,{"stream_name":"stdout","time":224.907619974,"data":"[serve   224.3s] load: shards 14/38, loadavg 3.73 1.98 0.82, available 74 GB, cached 71 GB, anon 99 GB, dirty 0.0 GB\n"}
+,{"stream_name":"stdout","time":284.910656623,"data":"[serve   284.3s] load: shards 19/38, loadavg 3.19 2.20 0.97, available 74 GB, cached 71 GB, anon 99 GB, dirty 0.0 GB\n"}
+,{"stream_name":"stdout","time":344.911130312,"data":"[serve   344.3s] load: shards 21/38, loadavg 2.78 2.24 1.06, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB\n"}
+,{"stream_name":"stdout","time":404.91163384,"data":"[serve   404.3s] load: shards 22/38, loadavg 2.17 2.14 1.10, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB\n"}
+,{"stream_name":"stdout","time":464.915435495,"data":"[serve   464.3s] load: shards 23/38, loadavg 1.80 2.05 1.13, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB\n"}
+,{"stream_name":"stdout","time":524.918723502,"data":"[serve   524.3s] load: shards 25/38, loadavg 1.74 1.99 1.17, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB\n"}
+,{"stream_name":"stdout","time":584.919173639,"data":"[serve   584.3s] load: shards 27/38, loadavg 1.72 1.94 1.20, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB\n"}
+,{"stream_name":"stdout","time":644.919656666,"data":"[serve   644.3s] load: shards 28/38, loadavg 2.05 2.01 1.27, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB\n"}
+,{"stream_name":"stdout","time":704.920146953,"data":"[serve   704.3s] load: shards 30/38, loadavg 2.13 2.03 1.32, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB\n"}
+,{"stream_name":"stdout","time":764.920724236,"data":"[serve   764.3s] load: shards 34/38, loadavg 2.66 2.18 1.42, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB\n"}
+,{"stream_name":"stdout","time":824.924014152,"data":"[serve   824.3s] load: shards 35/38, loadavg 2.28 2.17 1.46, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB\n"}
+,{"stream_name":"stdout","time":884.924534196,"data":"[serve   884.3s] load: shards 0/38, loadavg 2.03 2.13 1.50, available 72 GB, cached 71 GB, anon 100 GB, dirty 0.0 GB\n"}
+,{"stream_name":"stdout","time":944.92494222,"data":"[serve   944.3s] load: shards 0/38, loadavg 1.38 1.93 1.46, available 72 GB, cached 71 GB, anon 101 GB, dirty 0.0 GB\n"}
+,{"stream_name":"stdout","time":1004.925421633,"data":"[serve  1004.3s] load: shards 0/38, loadavg 1.21 1.78 1.44, available 71 GB, cached 71 GB, anon 100 GB, dirty 0.0 GB\n"}
+,{"stream_name":"stdout","time":1036.007015227,"data":"[serve  1035.4s] ready at 1035.4 s\n"}
+,{"stream_name":"stdout","time":1046.731197133,"data":"own self-check {\"ok\": true, \"why\": [], \"state\": {\"error\": null, \"ready_s\": 1035.4, \"venv\": \"prebuilt\", \"venv_s\": 43.2, \"prefetch\": null}, \"probe\": {\"asked\": 12, \"parsed\": 12, \"failed\": 0, \"errors\": [], \"samples\": [\"PHASE: menu\\nMOVE: none\\nACT: space\\nCLICK: 50,57\\nGOAL: Click PLAY to start the game\", \"PHASE: play\\nMOVE: none\\nACT: none\\nCLICK: none\\nGOAL: Wait for stars to appear\", \"PHASE: over\\nMOVE: none\\nACT: none\\nCLICK: 50,57\\nGOAL: Click RETRY to restart\"], \"lat\": [1.368, 1.477, 0.88, 0.437, 0.392, 0.448, 0.424, 0.391, 0.451, 0.437, 0.391, 0.467], \"lat_med\": 0.448, \"lat_p90\": 1.368, \"lat_max\": 1.477, \"parse_rate\": 1.0}, \"commit_wall_s\": 1046.1}\n"}
+,{"stream_name":"stderr","time":1048.390093513,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":1048.390113953,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":1048.595630311,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":1048.595643841,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":1049.422198202,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":1049.991241808,"data":"[NbConvertApp] Writing 422273 bytes to __results__.html\n"}
+]
+==> /tmp/kout/own_serve.log <==
+[serve     1.1s] inputs lock=/kaggle/input/datasets/dfranzen/pennyroyal-v253/requirements.lock wheels=/kaggle/input/datasets/dfranzen/pennyroyal-v253/wheels model=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1
+[serve     1.1s] machine: 48 CPUs, MemTotal 177 GB, available 174 GB
+[serve     1.1s] disk /tmp: free 2499 of 8157 GB, device 64
+[serve     1.1s] disk /root: free 2499 of 8157 GB, device 64
+[serve     1.1s] disk /kaggle/working: free 20 of 20 GB, device 1794
+[serve     1.1s] disk /dev/shm: free 86 of 86 GB, device 79
+[serve     1.1s] own prefetch off (SGLang's one-shard lookahead only)
+[serve    22.8s] python3.12 -I -c import sys, tarfile; sys.path.insert(0, sys.argv[1]); import zstandard
+with open(sys.argv[2], 'rb') as f, zstandard.ZstdDecompressor().stream_reader(f) as r, tarfile.open(fileobj=r, mode='r|') as t:
+    t.extractall(sys.argv[3], **({'filter': 'fully_trusted'} if hasattr(tarfile, 'fully_trusted_filter') else {}))
+ ... rc=0 21s
+[serve    22.8s] prebuilt venv /kaggle/input/gga-ownvenv/own-venv.tar.zst (5.2 GB, built 2026-12-12 22:29 UTC) unpacked with python zstandard in 21s
+[serve    44.3s] python -c import sglang, torch; print(sglang.__version__, torch.__version__) ... rc=0 22s
+[serve    44.3s] venv ready (prebuilt) in 43.2s
+[serve    44.3s] launch serve --model-path /kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1 --served-model-name own --host 127.0.0.1 --port 8011 --trust-remote-code --dtype bfloat16 --quantization auto-round --context-length 8192 --max-running-requests 2 --mem-fraction-static 0.9 --kv-cache-dtype fp8_e4m3 --max-mamba-cache-size 16 --ple-offload-embedding --reasoning-parser qwen3 --load-format safetensors --weight-loader-prefetch-checkpoints --weight-loader-prefetch-num-threads 4 --weight-loader-drop-cache-after-load --chat-template /kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1/chat_template.jinja
+[serve    44.3s] transparent hugepages: always [madvise] never
+[serve   104.3s] load: shards 3/38, loadavg 2.82 0.97 0.37, available 73 GB, cached 55 GB, anon 99 GB, dirty 0.0 GB
+[serve   164.3s] load: shards 9/38, loadavg 3.65 1.55 0.61, available 74 GB, cached 70 GB, anon 99 GB, dirty 0.0 GB
+[serve   224.3s] load: shards 14/38, loadavg 3.73 1.98 0.82, available 74 GB, cached 71 GB, anon 99 GB, dirty 0.0 GB
+[serve   284.3s] load: shards 19/38, loadavg 3.19 2.20 0.97, available 74 GB, cached 71 GB, anon 99 GB, dirty 0.0 GB
+[serve   344.3s] load: shards 21/38, loadavg 2.78 2.24 1.06, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB
+[serve   404.3s] load: shards 22/38, loadavg 2.17 2.14 1.10, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB
+[serve   464.3s] load: shards 23/38, loadavg 1.80 2.05 1.13, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB
+[serve   524.3s] load: shards 25/38, loadavg 1.74 1.99 1.17, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB
+[serve   584.3s] load: shards 27/38, loadavg 1.72 1.94 1.20, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB
+[serve   644.3s] load: shards 28/38, loadavg 2.05 2.01 1.27, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB
+[serve   704.3s] load: shards 30/38, loadavg 2.13 2.03 1.32, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB
+[serve   764.3s] load: shards 34/38, loadavg 2.66 2.18 1.42, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB
+[serve   824.3s] load: shards 35/38, loadavg 2.28 2.17 1.46, available 74 GB, cached 72 GB, anon 99 GB, dirty 0.0 GB
+[serve   884.3s] load: shards 0/38, loadavg 2.03 2.13 1.50, available 72 GB, cached 71 GB, anon 100 GB, dirty 0.0 GB
+[serve   944.3s] load: shards 0/38, loadavg 1.38 1.93 1.46, available 72 GB, cached 71 GB, anon 101 GB, dirty 0.0 GB
+[serve  1004.3s] load: shards 0/38, loadavg 1.21 1.78 1.44, available 71 GB, cached 71 GB, anon 100 GB, dirty 0.0 GB
+[serve  1035.4s] ready at 1035.4 s
+
+==> /tmp/kout/own_sglang.log <==
+ on http://127.0.0.1:8011 (Press CTRL+C to quit)
+[2026-12-19 01:03:26] INFO:     127.0.0.1:40064 - "GET /model_info HTTP/1.1" 200 OK
+[2026-12-19 01:03:29] INFO:     127.0.0.1:43810 - "GET /health HTTP/1.1" 503 Service Unavailable
+[2026-12-19 01:03:29] Triton kernel '_fwd_kernel' took 1.05 s to compile after serving started. Serving-time compilation can stall the engine; pre-compile it during engine init.
+/tmp/own-llm/venv/lib/python3.12/site-packages/triton/language/core.py:2284: UserWarning: tl.make_block_ptr is deprecated. Use TensorDescriptor or tl.make_tensor_descriptor instead.
+  warn("tl.make_block_ptr is deprecated. Use TensorDescriptor or tl.make_tensor_descriptor instead.")
+[2026-12-19 01:03:34] INFO:     127.0.0.1:43822 - "GET /health HTTP/1.1" 503 Service Unavailable
+[2026-12-19 01:03:39] INFO:     127.0.0.1:39706 - "GET /health HTTP/1.1" 503 Service Unavailable
+[2026-12-19 01:03:41] Prefill batch, #new-seq: 1, #new-token: 128, #cached-token: 0, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 7.81
+[2026-12-19 01:03:41] INFO:     127.0.0.1:40068 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-19 01:03:41] Freezing GC in Tokenizer Manager process. gen0: 456->0, gen1: 1403->0, gen2: 987966->0
+[2026-12-19 01:03:41] INFO:     127.0.0.1:39712 - "POST /freeze_gc HTTP/1.1" 200 OK
+[2026-12-19 01:03:41] The server is fired up and ready to roll!
+[2026-12-19 01:03:41] Freezing GC in Scheduler process. gen0: 474->0, gen1: 2438->0, gen2: 1168236->0
+[2026-12-19 01:03:41] Freezing GC in Detokenizer Manager process. gen0: 36->0, gen1: 6->0, gen2: 805851->0
+/tmp/own-llm/venv/lib/python3.12/site-packages/triton/language/core.py:2284: UserWarning: tl.make_block_ptr is deprecated. Use TensorDescriptor or tl.make_tensor_descriptor instead.
+  warn("tl.make_block_ptr is deprecated. Use TensorDescriptor or tl.make_tensor_descriptor instead.")
+[2026-12-19 01:03:44] Prefill batch, #new-seq: 1, #new-token: 64, #cached-token: 0, full token usage: 0.00, mamba usage: 0.00, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 18.18
+[2026-12-19 01:03:45] INFO:     127.0.0.1:39718 - "GET /health HTTP/1.1" 200 OK
+[2026-12-19 01:03:49] Prefill batch, #new-seq: 1, #new-token: 576, #cached-token: 0, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 125.13
+[2026-12-19 01:03:49] Decode batch, #running-req: 1, #full token: 0, full token usage: 0.00, mamba num: 0, mamba usage: 0.00, cuda graph: True, gen throughput (token/s): 1.61, #queue-req: 0
+[2026-12-19 01:03:49] INFO:     127.0.0.1:53226 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-19 01:03:50] Prefill batch, #new-seq: 1, #new-token: 192, #cached-token: 0, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 433, cuda graph: False, input throughput (token/s): 124.52
+[2026-12-19 01:03:50] Prefill batch, #new-seq: 1, #new-token: 448, #cached-token: 0, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 220823.56
+[2026-12-19 01:03:51] INFO:     127.0.0.1:53238 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-19 01:03:51] Prefill batch, #new-seq: 1, #new-token: 448, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 543.47
+[2026-12-19 01:03:51] Decode batch, #running-req: 1, #full token: 640, full token usage: 0.00, mamba num: 4, mamba usage: 0.25, cuda graph: True, gen throughput (token/s): 18.46, #queue-req: 0
+[2026-12-19 01:03:51] INFO:     127.0.0.1:53240 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-19 01:03:52] Prefill batch, #new-seq: 1, #new-token: 448, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 997.94
+[2026-12-19 01:03:52] Decode batch, #running-req: 1, #full token: 704, full token usage: 0.00, mamba num: 4, mamba usage: 0.25, cuda graph: True, gen throughput (token/s): 72.85, #queue-req: 0
+[2026-12-19 01:03:52] INFO:     127.0.0.1:53254 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-19 01:03:52] Prefill batch, #new-seq: 1, #new-token: 448, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 1026.45
+[2026-12-19 01:03:52] INFO:     127.0.0.1:53260 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-19 01:03:52] Prefill batch, #new-seq: 1, #new-token: 448, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 1143.81
+[2026-12-19 01:03:53] Decode batch, #running-req: 1, #full token: 640, full token usage: 0.00, mamba num: 4, mamba usage: 0.25, cuda graph: True, gen throughput (token/s): 61.61, #queue-req: 0
+[2026-12-19 01:03:53] INFO:     127.0.0.1:53264 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-19 01:03:53] Prefill batch, #new-seq: 1, #new-token: 448, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 1001.02
+[2026-12-19 01:03:53] Decode batch, #running-req: 1, #full token: 704, full token usage: 0.00, mamba num: 4, mamba usage: 0.25, cuda graph: True, gen throughput (token/s): 72.97, #queue-req: 0
+[2026-12-19 01:03:53] INFO:     127.0.0.1:53276 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-19 01:03:53] Prefill batch, #new-seq: 1, #new-token: 448, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 1055.91
+[2026-12-19 01:03:54] INFO:     127.0.0.1:53282 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-19 01:03:54] Decode batch, #running-req: 1, #full token: 0, full token usage: 0.00, mamba num: 0, mamba usage: 0.00, cuda graph: True, gen throughput (token/s): 73.21, #queue-req: 0
+[2026-12-19 01:03:54] Prefill batch, #new-seq: 1, #new-token: 448, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 1135.36
+[2026-12-19 01:03:54] INFO:     127.0.0.1:53292 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-19 01:03:54] Prefill batch, #new-seq: 1, #new-token: 448, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 998.73
+[2026-12-19 01:03:54] Decode batch, #running-req: 1, #full token: 640, full token usage: 0.00, mamba num: 4, mamba usage: 0.25, cuda graph: True, gen throughput (token/s): 61.18, #queue-req: 0
+[2026-12-19 01:03:54] INFO:     127.0.0.1:53304 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-19 01:03:55] Prefill batch, #new-seq: 1, #new-token: 448, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 1028.59
+[2026-12-19 01:03:55] Decode batch, #running-req: 1, #full token: 704, full token usage: 0.00, mamba num: 4, mamba usage: 0.25, cuda graph: True, gen throughput (token/s): 73.11, #queue-req: 0
+[2026-12-19 01:03:55] INFO:     127.0.0.1:53310 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-19 01:03:55] Prefill batch, #new-seq: 1, #new-token: 448, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 1088.17
+[2026-12-19 01:03:55] INFO:     127.0.0.1:53324 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-12-19 01:05:01.820000,own4: own two-layer agent + new actor (a fresh in-play LLM plan is carried out directly on 70% of turns instead of the screen-change bandit); server start-up v3 (CPU thread pools capped at 8 and numpy huge pages off for the weight load; our prefetch off: it doubled the disk reads; ready gate 2100 s since the harness only waits for our gRPC server). Own share 100%. [run 50417754177],SubmissionStatus.PENDING,,
+submission.parquet,2026-12-12 08:33:22.563000,"own1: our own two-layer agent (gga/own/agent.py): fast reflex layer (our rule agent v2-v4: brief reading, stuck/menu escape, input bandit) + slow layer (our prompt and state, a served Qwen3.8-Flash-Next w4a16 as a component via our own SGLang launcher) + latency-matched holds. No public notebook code, prompt, coach or solver. [run 48946573909]",SubmissionStatus.COMPLETE,0.063,
+submission.parquet,2026-12-08 19:02:41.393000,"v15gpu-b: ozertuu 'GGA Agent 0.429+' v22 (team llmcini, Apache-2.0, credited) + ours: read fewer weights (FP8-PLE checkpoint dfranzen/albucino-qwen3.8-flash-next-w4a16-fp8ple 124.8 GB instead of BF16-PLE 181.2 GB, BF16 fallback; swap idea from zhitaozou's GGA v5) + start-up monitor + commit guard (no submission if the model is not ready); fix: GPU image (byod 9a6bcf as in v14gpu) instead of the CPU image that left CUDA unavailable in v15gpu [run 48133554758]",SubmissionStatus.COMPLETE,0.313,
+
+output files:
+total 132
+drwxr-xr-x  3 runner runner  4096 Dec 19 01:05 .
+drwxrwxrwt 12 root   root    4096 Dec 19 01:04 ..
+drwxr-xr-x  2 runner runner  4096 Dec 19 01:04 __pycache__
+-rw-r--r--  1 runner runner 36388 Dec 19 01:04 agent.py
+-rw-r--r--  1 runner runner  8046 Dec 19 01:05 gga-own1.log
+-rw-r--r--  1 runner runner   740 Dec 19 01:05 own_selfcheck.json
+-rw-r--r--  1 runner runner  3977 Dec 19 01:05 own_serve.log
+-rw-r--r--  1 runner runner 24968 Dec 19 01:05 own_serve.py
+-rw-r--r--  1 runner runner 36208 Dec 19 01:05 own_sglang.log
+-rw-r--r--  1 runner runner   853 Dec 19 01:05 submission.parquet
+==> /tmp/kout/gga-own1.log <==
+[{"stream_name":"stdout","time":1.363103746,"data":"harness /kaggle/input/competitions/generalist-gaming-agent\n"}
+,{"stream_name":"stdout","time":1.685174958,"data":"[serve     1.1s] inputs lock=/kaggle/input/datasets/dfranzen/pennyroyal-v253/requirements.lock wheels=/kaggle/input/datasets/dfranzen/pennyroyal-v253/wheels model=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1\n"}
+,{"stream_name":"stdout","time":1.686102477,"data":"[serve     1.1s] machine: 48 CPUs, MemTotal 177 GB, available 174 GB\n"}
+,{"stream_name":"stdout","time":1.687740227,"data":"[serve     1.1s] disk /tmp: free 2499 of 8157 GB, device 64\n"}
+,{"stream_name":"stdout","time":1.687824177,"data":"[serve     1.1s] disk /root: free 2499 of 8157 GB, device 64\n"}
+,{"stream_name":"stdout","time":1.687844477,"data":"[serve     1.1s] disk /kaggle/working: free 20 of 20 GB, device 1794\n"}
+,{"stream_name":"stdout","time":1.687858747,"data":"[serve     1.1s] disk /dev/shm: free 86 of 86 GB, device 79\n"}
+,{"stream_name":"stdout","time":1.687875457,"data":"[serve     1.1s] own prefetch off (SGLang's one-shard lookahead only)\n"}
+,{"stream_name":"stdout","time":2.287914482,"data":"own agent 36388 bytes; LLM http://127.0.0.1:8011\n"}
+,{"stream_name":"stdout","time":3.922836094,"data":"[GGA InferenceServer] Loaded agent: Agent\n"}
+,{"stream_name":"stdout","time":4.026897016,"data":"[GGA InferenceServer] Not a rerun; wrote placeholder /kaggle/working/submission.parquet so t
+==> /tmp/kout/own_serve.log <==
+[serve     1.1s] inputs lock=/kaggle/input/datasets/dfranzen/pennyroyal-v253/requirements.lock wheels=/kaggle/input/datasets/dfranzen/pennyroyal-v253/wheels model=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1
+[serve     1.1s] machine: 48 CPUs, MemTotal 177 GB, available 174 GB
+[serve     1.1s] disk /tmp: free 2499 of 8157 GB, device 64
+[serve     1.1s] disk /root: free 2499 of 8157 GB, device 64
+[serve     1.1s] disk /kaggle/working: free 20 of 20 GB, device 1794
+[serve     1.1s] disk /dev/shm: free 86 of 86 GB, device 79
+[serve     1.1s] own prefetch off (SGLang's one-shard lookahead only)
+[serve    22.8s] python3.12 -I -c import sys, tarfile; sys.path.insert(0, sys.argv[1]); import zstandard
+with open(sys.argv[2], 'rb') as f, zstandard.ZstdDecompressor().stream_reader(f) as r, tarfile.open(fileobj=r, mode='r|') as t:
+    t.extractall(sys.argv[3], **({'filter': 'fully_trusted'} if hasattr(tarfile, 'fully_trusted_filter') else {}))
+ ... rc=0 21s
+[serve    22.8s] prebuilt venv /kaggle/input/gga-ownvenv/own-venv.tar.zst (5.2 GB, built 2026-12-12 22:29 UTC) unpacked with python zstandard in 21s
+[serve    44.3s] python -c import sglang, torch; print(sglang.__version__, torch.__version__) ... rc=0 22s
+[serve    44.3s] venv ready (prebuilt) in 43.2s
+[serve    44.3s] launch serve --model-path /kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1 --served-model-name own --host 127.0.0.1 --port 801
+==> /tmp/kout/own_sglang.log <==
+[transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_interleaved', 'mrope_section'}
+[transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_interleaved', 'mrope_section'}
+[2026-12-19 00:47:22] Breakable CUDA graph is incompatible with multimodal model; disabling prefill CUDA graph.
+[2026-12-19 00:47:22] Setting page size to 64 for compressed QSA (full//ratio compressed addressing).
+[2026-12-19 00:47:23] Attention backend not specified. Use flashinfer backend by default.
+[2026-12-19 00:47:24] server_args={'model_path': '/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1', 'tokenizer_path': '/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1', 'tokenizer_mode': 'auto', 'tokenizer_backend': 'huggingface', 'tokenizer_worker_num': 1, 'detokenizer_worker_num': 1, 'skip_tokenizer_init': False, 'load_format': 'safetensors', 'model_loader_extra_config': '{}', 'trust_remote_code': True, 'context_length': 8192, 'is_embedding': False, 'enable_multimodal': None, 'revision': None, 'model_impl': 'auto', 'model_config_parser': 'auto', 'json_model_override_args': '{}', 'dtype': 'bfloat16', 'quantization': 'auto-round', 'quantization_param_path': None, 'kv_cache_dtype': 'fp8_e4m3', 'enable_fp32_lm_head': False, 'modelopt_quant': None, 'modelopt_checkpoint_restore_path': None, 'modelopt_checkpoint_save_path': None, 'modelopt_export_path': Non
