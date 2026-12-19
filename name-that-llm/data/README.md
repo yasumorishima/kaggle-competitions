@@ -12,3 +12,4 @@
 - `sim/preln_robust_1212.json`: tools/preln_robust.py — prel + prel-ngram under imperfect groupings (rows dropped from prompts, two prompts merged, recovered capped-agglomeration groups).
 - `sim/ntl7_breakdown_1212.json`: per-class recall and within/cross-family errors, p18famev vs ntl7-prel (ngram 0.75, prel 0.5) on the OOF.
 - `sim/prel_transfer_1212.json`: tools/prel_transfer.py — why ntl7-prel (OOF +0.016) scored LB −0.002: 1,600-row public-LB-like draws of the paired gain (equal and Dirichlet class shares), groups of ~2–4 rows, the gemini-3.7↔3.8 swap and the pool's gemini rows inside the prompt groups, OOF→LB transfer of earlier parts.
+- `sim/qlr_wgrid_1219.json`: tools/dbt_oof.py with the weight grid widened to 5, 6, 8 (W replaced in memory only, code unchanged) for the ntl9 Qwen3-1.7B reader on ntl6-p18famev: gain 4 → 8 is +0.103 → +0.105 (plateau), half-split picks 3 and 8, confirms +0.093 / +0.101.
