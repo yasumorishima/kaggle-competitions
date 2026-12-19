@@ -121,6 +121,32 @@ check(f"dummy: plans parsed ({st})", st["parsed"] >= 1 and st["asked"] >= 2)
 check("dummy: some actions under a plan", used > 0)
 check(f"dummy: step never waits for the planner (worst {worst*1000:.0f} ms < 100)", worst < 0.1)
 
+# own5 progress loop: SCORE parsing, spans with outcomes, stall warning, temperature
+check("score: parse '1,250' / '$390' / none", A.parse_score("1,250") == 1250 and A.parse_score("$390") == 390
+      and A.parse_score("none") is None and A.parse_score("") is None)
+pl = A.parse_plan("PHASE: play\nMOVE: right\nACT: space\nCLICK: none\nGOAL: go\nSCORE: 1,200", 1, 3.0)
+check("score: parsed into the plan", pl is not None and pl.score == 1200)
+check("score: old five-line answers still parse", A.parse_plan("PHASE: play\nMOVE: left", 1, 0).score is None)
+pr = A.Progress()
+mk = lambda t, mv, sc, ph="play": A.Plan(ph, (mv,) if mv else (), None, None, "", 1, t, "", sc)
+pr.add(mk(0, "ArrowRight", 0)); pr.add(mk(2, "ArrowRight", 10)); pr.add(mk(4, "ArrowLeft", 30))
+pr.add(mk(6, "ArrowLeft", 30)); pr.add(mk(8, "ArrowUp", 30)); pr.add(mk(10, None, None, "over"))
+L = pr.lines(10)
+check(f"progress: repeats merged, outcomes noted ({L})",
+      any("score 0 -> 30 (+30)" in x for x in L) and any("unchanged at 30" in x for x in L)
+      and any("lost" in x for x in L) and pr.lost == 1)
+check("progress: no stall yet", not pr.stalled(10))
+check("progress: stall after NO_GAIN_S without a rise", pr.stalled(4 + A.NO_GAIN_S + 0.1)
+      and any("not working" in x for x in pr.lines(4 + A.NO_GAIN_S + 0.1)))
+pr2 = A.Progress()
+pr2.add(mk(0, "ArrowRight", None)); pr2.add(mk(30, "ArrowLeft", None))
+check("progress: no score on screen -> never stalled", not pr2.stalled(100))
+for i in range(20):
+    pr.add(mk(20 + 2 * i, ["ArrowUp", "ArrowDown"][i % 2], 30))
+check("progress: at most HIST_N finished spans shown", sum(x.startswith("- at") for x in pr.lines(60)) == A.HIST_N)
+txt = A.build_user_text({"description": "d", "controls": "c"}, pl, {"elapsed": 5}, pr.lines(60))
+check("progress: lines reach the request text", "Results of your recent plans" in txt and "six lines" in txt)
+
 # own4 actor: a fresh in-play plan is carried out directly on most turns; menu plans and stale plans are not
 os.environ["GGA_OWN_LLM"] = "off"
 ag = A.Agent()
