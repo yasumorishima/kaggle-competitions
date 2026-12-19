@@ -1,0 +1,18 @@
+DE B_ql_late missing: real 0.487 shifted 0.745
+Fns B_ql_late missing: real 0.481 shifted 0.481
+rep 0 24s
+rep 1 48s
+rep 2 71s
+rep 3 94s
+rep 4 116s
+reps=5 seed0=100; paired diffs (t 95% CI over reps)
+DE_real  obs=0.6359 proxy=0.6423 vs DE_real: d_obs=+0.0000 [+0.0000,+0.0000] d_px=+0.0000 [+0.0000,+0.0000]
+DE_sim   obs=0.6340 proxy=0.6390 vs DE_sim: d_obs=+0.0000 [+0.0000,+0.0000] d_px=+0.0000 [+0.0000,+0.0000]
+Fns_real obs=0.6367 proxy=0.6422 vs DE_real: d_obs=+0.0008 [-0.0009,+0.0026] d_px=-0.0001 [-0.0016,+0.0014]
+Fns_sim  obs=0.6367 proxy=0.6422 vs DE_sim: d_obs=+0.0027 [+0.0013,+0.0042] d_px=+0.0032 [+0.0016,+0.0048]
+DE  schedule cost sim-real: obs -0.0019 [-0.0030,-0.0008] proxy -0.0033 [-0.0046,-0.0020]
+Fns schedule cost sim-real: obs +0.0000 [-0.0000,+0.0000] proxy +0.0000 [-0.0000,+0.0000]
+DE_real spearman vs DE_real (last rep): 1.0 | vs DE_sim: 0.9833
+DE_sim spearman vs DE_real (last rep): 0.9833 | vs DE_sim: 1.0
+Fns_real spearman vs DE_real (last rep): 0.9721 | vs DE_sim: 0.9669
+Fns_sim spearman vs DE_real (last rep): 0.972 | vs DE_sim: 0.9669
