@@ -1,3 +1,5 @@
+# 12-19: NOT SUBMITTED. The lab-proxy likelihood reader was rejected on the OOF (data/sim/lik_oof_1219.json: +0.006 [-0.000, +0.013],
+# halves +0.013 / -0.010). Kept as the frame for an exact-model (GLM-5.3-Flash) likelihood reader.
 # ntl11 submission kernel = ntl10-qlr4 (LB 0.555; kernels/ntl10/sub/main.ipynb as built by kernels/ntl10/build_sub.py 8.0)
 # + LW x own lab-proxy likelihood reader (kernels/ntl11/ours_lik.py), added after the 4B reader and before the famev gate.
 # The classifier is fit inside the kernel on the probe's saved features (yasunorim/ntl11-lik-probe: train.csv + pool sample);

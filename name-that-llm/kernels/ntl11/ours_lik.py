@@ -57,7 +57,11 @@ def lik_features(texts, mdir, log=print, maxlen=320, tok_budget=6144, dtype="fp1
             for r, j in enumerate(idx):
                 e = enc[j]; ids[r, :len(e)] = torch.tensor(e); am[r, :len(e)] = 1
             ids, am = ids.to(dev0), am.to(dev0)
-            out = model(input_ids=ids, attention_mask=am).logits  # (B, L, V)
+            try:
+                out = model(input_ids=ids, attention_mask=am).logits  # (B, L, V)
+            except torch.OutOfMemoryError:   # 12-19 probe: Llama-3.1-8B / Qwen3-4B ran out at 6,144 tokens; halve and retry
+                del ids, am; torch.cuda.empty_cache(); tok_budget = max(256, tok_budget // 2)
+                log(f"  OOM, token budget -> {tok_budget}"); continue
             for r, j in enumerate(idx):
                 n = int(am[r].sum()) - 1
                 if n <= 0: continue

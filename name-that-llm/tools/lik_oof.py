@@ -30,7 +30,7 @@ def boot(pn, pb, idx, B=1000):
         s = np.concatenate([rows[k] for k in r.choice(uo, len(uo))]); bs.append(ba(pn, s) - ba(pb, s))
     return np.percentile(bs, [2.5, 97.5]).round(4).tolist()
 up = np.unique(g); fo = {p: i % 5 for i, p in enumerate(np.random.RandomState(11).permutation(up))}; fold = np.array([fo[p] for p in g])
-SETS = {"all": None, "glm_ref": ["glm4_9b", "llama31_8b"], "noqwen4": ["glm4_9b", "llama31_8b", "qwen3_8b_inst"]}
+SETS = {"all": None, "glm_ref": ["glm4_9b", "llama31_8b"], "noqwen4": ["glm4_9b", "llama31_8b", "qwen3_8b_inst"], "glm_only": ["glm4_9b"], "qwen8_only": ["qwen3_8b_inst"]}
 LIK = {}; alone = {}
 for sn, ms in SETS.items():
     sub = {m: Fd[m] for m in Fd if ms is None or m in ms}
