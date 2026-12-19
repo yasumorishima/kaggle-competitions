@@ -1,0 +1,29 @@
+{
+ "id": "yasunorim/ntl11-lik",
+ "title": "ntl11-lik",
+ "code_file": "main.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_tpu": false,
+ "machine_shape": "NvidiaTeslaT4",
+ "enable_internet": false,
+ "dataset_sources": [
+  "dhruvtibarewal/nlm-matched-clean",
+  "yasunorim/ntl-pool-v19"
+ ],
+ "competition_sources": [
+  "name-that-llm"
+ ],
+ "kernel_sources": [
+  "yasunorim/ntl-qlr4-train",
+  "yasunorim/ntl11-lik-probe"
+ ],
+ "model_sources": [
+  "alexchilton/llama-3-1-8b-base/Transformers/default/1",
+  "qwen-lm/qwen-3/Transformers/4b-base/1",
+  "qwen-lm/qwen-3/Transformers/8b/1",
+  "shelterw/glm/Transformers/glm-4-9b-0414/1"
+ ]
+}

@@ -72,3 +72,32 @@ def lik_features(texts, mdir, log=print, maxlen=320, tok_budget=6144, dtype="fp1
     log(f"lik {os.path.basename(mdir)} done {time.time()-t0:.0f}s nonfinite_rows={nonfin}")
     del model; torch.cuda.empty_cache()
     return F, nonfin
+
+# ---- classifier on the features (same code for the OOF tool and the submission kernel) ----------------------------------
+MODEL_ORDER = ["glm4_9b", "llama31_8b", "qwen3_4b_base", "qwen3_8b_inst"]
+REF = "llama31_8b"   # neutral reference for the ratios
+RATIO_COLS = [0, 2, 3, 4, 7]   # lp_mean, ent_mean, lp_plus_ent, top1, lp_q50
+
+def make_X(Fd, models=None):
+    """Fd: name -> (N, len(FEAT_NAMES)). Raw summaries of every model + differences to the neutral model + glm minus qwen8."""
+    ms = [m for m in (models or MODEL_ORDER) if m in Fd]
+    cols = [Fd[m][:, :9] for m in ms]
+    if REF in Fd:
+        cols += [Fd[m][:, RATIO_COLS] - Fd[REF][:, RATIO_COLS] for m in ms if m != REF]
+    if "glm4_9b" in Fd and "qwen3_8b_inst" in Fd:
+        cols.append(Fd["glm4_9b"][:, RATIO_COLS] - Fd["qwen3_8b_inst"][:, RATIO_COLS])
+    ms0 = ms[0] if ms else None
+    X = np.hstack(cols + ([np.log1p(Fd[ms0][:, 9:10])] if ms0 else []))
+    return X.astype(np.float64)
+
+def fit_predict(Xfit, yfit, Xapp, K, C=0.1, sample_weight=None):
+    """median fill + standardise on the fit rows, class-balanced multinomial LR; returns row-z-scored decision values."""
+    from sklearn.linear_model import LogisticRegression
+    med = np.nanmedian(Xfit, 0); med = np.where(np.isfinite(med), med, 0.0)
+    f = lambda X: np.where(np.isfinite(X), X, med)
+    A, B = f(Xfit), f(Xapp); mu, sd = A.mean(0), A.std(0) + 1e-9; A, B = (A - mu) / sd, (B - mu) / sd
+    A, B = np.clip(A, -8, 8), np.clip(B, -8, 8)
+    m = LogisticRegression(C=C, max_iter=3000, class_weight="balanced")
+    m.fit(A, yfit, sample_weight=sample_weight)
+    D = np.full((len(B), K), 0.0); D[:, m.classes_] = m.decision_function(B)
+    return (D - D.mean(1, keepdims=True)) / (D.std(1, keepdims=True) + 1e-9)
