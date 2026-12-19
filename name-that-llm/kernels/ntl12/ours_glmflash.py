@@ -16,13 +16,18 @@ FEATS = ["n_tok", "lp_mean", "lp_std", "lp_q05", "lp_q10", "lp_q25", "lp_q50", "
          "surprise_mean", "z_mean", "logrank_mean", "top1", "top5", "top20", "rank_ge100", "lp_mean_first", "lp_mean_second"]
 
 
-def find_store(root):
-    """layer index -> file, plus top.safetensors / config.json / tokenizer.json (the three dataset parts mount side by side)."""
+STORE_KEY = {"flash": "glm53-flash-int4-g64", "glm53": "glm53-int4-g64"}   # dataset slugs of the two stores
+
+
+def find_store(root, key=None):
+    """layer index -> file, plus top.safetensors / config.json / tokenizer.json (the dataset parts mount side by side).
+    key: only paths containing it (both stores can be attached to one kernel)."""
+    ok = lambda p: key is None or key in p
     lay = {}
     for p in glob.glob(f"{root}/**/layer_*.safetensors", recursive=True):
         b = os.path.basename(p)[6:-12]
-        if b.isdigit(): lay.setdefault(int(b), p)
-    one = lambda n: (sorted(glob.glob(f"{root}/**/{n}", recursive=True), key=len) or [None])[0]
+        if b.isdigit() and ok(p): lay.setdefault(int(b), p)
+    one = lambda n: (sorted([p for p in glob.glob(f"{root}/**/{n}", recursive=True) if ok(p)], key=len) or [None])[0]
     return lay, one("top.safetensors"), one("config.json"), one("tokenizer.json")
 
 
@@ -263,12 +268,12 @@ def _read_layer(path):
     return d
 
 
-def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=6144, max_pass_tokens=300_000, ngpu=None):
+def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=6144, max_pass_tokens=300_000, ngpu=None, key=None):
     global torch
     import torch
     from tokenizers import Tokenizer
     t0 = time.time()
-    lay, topf, cfgf, tokf = find_store(root); C = load_cfg(cfgf)
+    lay, topf, cfgf, tokf = find_store(root, key); C = load_cfg(cfgf)
     assert sorted(lay) == list(range(C["L"])), f"layers found {len(lay)} of {C['L']}"
     tk = Tokenizer.from_file(tokf)
     if hasattr(tk, "encode"): enc = lambda s: tk.encode(s, add_special_tokens=False).ids
@@ -360,3 +365,23 @@ def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=614
         out[o] = (Fm, tokarr, off)
     log(f"glmflash done {time.time()-t0:.0f}s")
     return out, npre
+
+
+# ---------------------------------------------------------------- reader on the summaries (same code for the OOF tool and the submission)
+def reader_X(Ff, Fg=None):
+    """raw per-passage summaries (no prompt centring: the test has no prompt ids) of Flash, of GLM-5.3, their differences, log length"""
+    cols = [j for j, c in enumerate(FEATS) if c != "n_tok"]
+    parts = [Ff[:, cols]] + ([Fg[:, cols], Ff[:, cols] - Fg[:, cols]] if Fg is not None else []) + [np.log1p(Ff[:, :1])]
+    return np.column_stack(parts).astype(np.float64)
+
+
+def reader_fit_predict(Xfit, yfit, Xapp, K, C=0.1):
+    """median fill + standardise on the fit rows, class-balanced multinomial LR; row-z-scored decision values"""
+    from sklearn.linear_model import LogisticRegression
+    med = np.nanmedian(Xfit, 0); med = np.where(np.isfinite(med), med, 0.0)
+    f = lambda X: np.where(np.isfinite(X), X, med)
+    A, B = f(Xfit), f(Xapp); mu, sd = A.mean(0), A.std(0) + 1e-9
+    A, B = np.clip((A - mu) / sd, -8, 8), np.clip((B - mu) / sd, -8, 8)
+    m = LogisticRegression(C=C, max_iter=3000, class_weight="balanced").fit(A, yfit)
+    D = np.zeros((len(B), K)); D[:, m.classes_] = m.decision_function(B)
+    return (D - D.mean(1, keepdims=True)) / (D.std(1, keepdims=True) + 1e-9)
