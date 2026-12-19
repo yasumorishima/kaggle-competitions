@@ -11,7 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd
 from sklearn.model_selection import StratifiedKFold
 from nvlib import load_split, build_features, Prep, CoxL2, cindex, signs_for, SIGN_PRIOR, lgb_cox_obj, prior_penalty, \
-    partB_features, B_VALUE, B_AE, B_LEVEL, LONG_PREF, WeibullAFT
+    partB_features, B_VALUE, B_AE, B_LEVEL, LONG_PREF, WeibullAFT, CoxPrior, WeibullPrior, pub_prior_mean, pub_index, \
+    LogRankForest
 import lightgbm as lgb
 from scipy.stats import rankdata
 
@@ -36,8 +37,64 @@ def proxy_mask(F):
 PX = proxy_mask(F)
 print(f'proxy n={PX.sum()} events={e[PX].sum()} (all n={len(t)})')
 
+_memo = {}
+def members_de(Ftr, ttr, etr, Fva):
+    """coxC members (Cox, Weibull, GBDT on the C5 columns) plus component D/E members, computed once per fold."""
+    key = (len(Ftr), float(ttr.sum()), int(Fva.index.size), Fva.index[0])
+    if key in _memo:
+        return _memo[key]
+    _memo.clear()
+    cols = [c for c in CORE if not c.startswith(LONG_PREF)] + B_VALUE + B_LEVEL
+    cols = [c for c in cols if not c.startswith(('B_qtc_', 'B_hr_')) and c not in ('AEACNRIB',)]
+    p = Prep().fit(Ftr[cols]); pen, sg = prior_penalty(p.names(), 0.5, 3.0)
+    Xtr, Xva = p.transform(Ftr[cols]), p.transform(Fva[cols])
+    M = {}
+    M['cox'] = CoxL2(pen, sg).fit(Xtr, ttr, etr).predict(Xva)
+    M['weib'] = WeibullAFT(pen).fit(Xtr, ttr, etr).predict(Xva)
+    params = dict(objective=lgb_cox_obj(ttr, etr), learning_rate=0.02, num_leaves=5, min_data_in_leaf=40,
+                  feature_fraction=0.5, bagging_fraction=0.8, bagging_freq=1, lambda_l2=10.0, verbose=-1,
+                  seed=0, num_threads=4)
+    M['gbdt'] = lgb.train(params, lgb.Dataset(Ftr[cols].values), num_boost_round=250).predict(Fva[cols].values, raw_score=True)
+    m0 = pub_prior_mean(p.names(), p.sd)
+    for kap in [float(x) for x in os.environ.get('NV_KAPPA', '0.5,1').split(',')]:
+        M[f'coxP{kap:g}'] = CoxPrior(pen, sg, kap * m0).fit(Xtr, ttr, etr).predict(Xva)
+        M[f'weibP{kap:g}'] = WeibullPrior(pen, kap * m0).fit(Xtr, ttr, etr).predict(Xva)
+    M['idx'] = pub_index(Fva)
+    if any(k.startswith(('E', 'DE')) for k in KINDS):
+        for ml in [int(x) for x in os.environ.get('NV_MINLEAF', '20').split(',')]:
+            M[f'rsf{ml}'] = LogRankForest(300, min_leaf=ml, seed=0).fit(Xtr, ttr, etr).predict(Xva)
+    _memo[key] = M
+    return M
+
+
+def fit_de(kind, Ftr, ttr, etr, Fva):
+    M = members_de(Ftr, ttr, etr, Fva)
+    rk = lambda v: rankdata(v) / len(v)
+    if kind == 'C5m':                      # coxC (same as C5_blend3_safe)
+        return rk(M['cox']) + rk(M['weib']) + rk(M['gbdt'])
+    if kind.startswith('D1_k'):            # coxC with Cox/Weibull penalties centred at published log-HRs * kappa
+        k = kind[4:]
+        return rk(M['coxP' + k]) + rk(M['weibP' + k]) + rk(M['gbdt'])
+    if kind == 'D2_idx':                   # coxC + fixed published prognostic index as 4th member
+        return rk(M['cox']) + rk(M['weib']) + rk(M['gbdt']) + rk(M['idx'])
+    if kind == 'D0_idx':                   # published index alone (no fitting)
+        return M['idx']
+    if kind.startswith('E0_rsf'):          # own RSF alone
+        return M['rsf' + kind[6:]]
+    if kind.startswith('E1_add'):          # coxC + RSF as 4th member
+        return rk(M['cox']) + rk(M['weib']) + rk(M['gbdt']) + rk(M['rsf' + kind[6:]])
+    if kind.startswith('E2_repl'):         # Cox + Weibull + RSF (RSF replaces GBDT)
+        return rk(M['cox']) + rk(M['weib']) + rk(M['rsf' + kind[7:]])
+    if kind.startswith('DE_add'):          # bundle: D (kappa 0.5) + RSF as 4th member
+        return rk(M['coxP0.5']) + rk(M['weibP0.5']) + rk(M['gbdt']) + rk(M['rsf' + kind[6:]])
+    if kind.startswith('DE_repl'):         # bundle: D (kappa 0.5), RSF replaces GBDT
+        return rk(M['coxP0.5']) + rk(M['weibP0.5']) + rk(M['rsf' + kind[7:]])
+    raise ValueError(kind)
+
 
 def fit_pred(kind, Ftr, ttr, etr, Fva):
+    if kind == 'C5m' or kind[:2] in ('D0', 'D1', 'D2', 'E0', 'E1', 'E2', 'DE'):
+        return fit_de(kind, Ftr, ttr, etr, Fva)
     if kind == 'cox0':
         cols, signs = CORE, False
     elif kind == 'A1_sign':
