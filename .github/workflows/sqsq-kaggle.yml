@@ -1,0 +1,81 @@
+name: Squares in Squares Kaggle
+
+# A push of squares-in-squares/requests/kaggle.json (any branch but main) builds our packing from our own code
+# (squares-in-squares/own/build.py + our optimizer results in squares-in-squares/data/opt), checks it with our
+# own checker, and submits it when asked. The outcome is committed back as requests/results/kaggle-<run id>.txt.
+# request keys: id (new each time), memo (required), submit ("submit" to send), message.
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'squares-in-squares/requests/kaggle.json'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sqsq-kaggle
+  cancel-in-progress: false
+
+env:
+  COMP: squares-in-squares
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install
+        run: pip install -q numpy scipy mpmath six 'kaggle==2.0.0' 'kagglesdk==0.1.15'
+
+      - name: Read the request
+        run: |
+          python - <<'PY'
+          import json, os, glob
+          r = json.load(open("squares-in-squares/requests/kaggle.json", encoding="utf-8"))
+          rid = str(r.get("id", "")).strip(); assert rid, "id is required"
+          for f in glob.glob("squares-in-squares/requests/results/*.txt"):
+              if f"request: {rid}\n" in open(f, encoding="utf-8").read():
+                  print(f"request {rid} already ran ({f}); skipping")
+                  open(os.environ["GITHUB_ENV"], "a").write("SKIP=yes\n"); raise SystemExit(0)
+          memo = str(r.get("memo", "")).strip(); assert memo, "memo is required"
+          msg = str(r.get("message", memo)).replace("\n", " ")
+          with open(os.environ["GITHUB_ENV"], "a") as g:
+              g.write(f"RID={rid}\nSUBMIT={'yes' if r.get('submit') == 'submit' else 'no'}\nMSG={msg}\n")
+              g.write("MEMO<<__EOF__\n" + memo + "\n__EOF__\n")
+          print(rid, r.get("submit"), "|", memo)
+          PY
+
+      - name: Build and check (our own code)
+        if: env.SKIP != 'yes'
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/sub
+          python squares-in-squares/own/build.py /tmp/sub/submission.csv squares-in-squares/data/opt 2>&1 | tail -20 | tee /tmp/out.txt
+          python squares-in-squares/own/check.py /tmp/sub/submission.csv 2>&1 | tail -8 | tee -a /tmp/out.txt
+          test -s /tmp/sub/submission.csv && echo "BUILT=yes" >> $GITHUB_ENV
+
+      - name: Submit
+        if: env.SKIP != 'yes' && env.SUBMIT == 'yes' && env.BUILT == 'yes'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          kaggle competitions submit "$COMP" -f /tmp/sub/submission.csv -m "$MSG [run ${GITHUB_RUN_ID}]" 2>&1 | tail -3 | tee -a /tmp/out.txt
+
+      - name: Record
+        if: always() && env.SKIP != 'yes'
+        run: |
+          mkdir -p squares-in-squares/requests/results; F=squares-in-squares/requests/results/kaggle-${GITHUB_RUN_ID}.txt
+          { echo "request: $RID"; echo "memo: $MEMO"; echo "submit: $SUBMIT  built: ${BUILT:-no}";
+            echo "---"; tail -c 20000 /tmp/out.txt 2>/dev/null; } > $F
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add $F && git commit -q -m "squares-in-squares: result of request $RID (run ${GITHUB_RUN_ID})"
+          for i in 1 2 3 4; do git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i*5)); done
