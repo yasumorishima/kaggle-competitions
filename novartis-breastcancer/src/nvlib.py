@@ -376,3 +376,211 @@ class WeibullAFT:
         return self
     def predict(self, X):
         return -(X @ self.beta)
+
+
+# ---------------------------------------------------------------- component D: published prognostic factors as prior means
+# log hazard ratio per raw unit of each column, from the published prognostic literature on (HR+) advanced/metastatic
+# breast cancer (not from this data). Used as the centre of the L2 penalty (penalty = l2 * (b - kappa * m)^2 on the
+# standardized scale, m = logHR * sd) instead of shrinking to 0. Masked receptor columns are identified by prevalence
+# only (no outcome used): RECSTATUS3 98% positive = ER, RECSTATUS2 87% = PR, RECSTATUS1 3% = HER2; METALOC3 (1%) = brain.
+# Sources (memo has full references):
+#  [L08] Largillier et al., Ann Oncol 2008 (1038 MBC: ER-, PS, number of sites, brain/liver, short DFI, grade)
+#  [Lo15] Lobbezoo et al., Br J Cancer 2015 (de novo better than recurrent; short DFI worst)
+#  [ABC5] Cardoso et al., ESO-ESMO ABC5, Ann Oncol 2020 (endocrine resistance, chemo for visceral crisis, line of therapy)
+#  [R10] Rakha et al., Breast Cancer Res 2010 (histological grade); [B15] Bae et al., BMC Cancer 2015 (PR-negative)
+#  [Q09] Quinten et al., Lancet Oncol 2009 (baseline QoL / physical functioning prognostic, ~HR 0.9 per 10 points)
+#  [D80] Dewys et al., Am J Med 1980 (weight loss); [P16] Partridge et al., JCO 2016 (young age)
+#  [S18] Slamon et al., JCO 2018 MONALEESA-3 (first vs second line); [Bu21] Burris et al., Br J Cancer 2021
+#        (ribociclib dose reduction does not change PFS -> no prior on dose columns)
+PUB_LOGHR = {
+    'AGEGROUP': -0.05,                    # per age bracket, younger worse [P16]
+    'META': +0.30, 'STAGEBSL': +0.10,     # metastatic vs locally advanced only [L08]
+    'HISTGRAD': +0.20,                    # per grade [R10, L08]
+    'RECSTATUS3': -0.50,                  # ER positive [L08]
+    'RECSTATUS2': -0.30,                  # PR positive [B15]
+    'RECSTATUS1': +0.20,                  # HER2 positive (CDK4/6i + ET not the standard partner) [ABC5]
+    'n_metsites': +0.15,                  # per involved site [L08]
+    'METALOC3': +0.40,                    # brain [L08]
+    'denovo': -0.25,                      # de novo vs recurrent [Lo15]
+    'yrs_since_dx': -0.03,                # per year from first diagnosis [Lo15]
+    'dfi_yrs': -0.05,                     # per year since end of last prior systemic therapy [ABC5, Lo15]
+    'THERAPY4': +0.30,                    # chemotherapy partner (visceral crisis / aggressive disease) [ABC5]
+    'THERAPY1': +0.15,                    # fulvestrant partner (later line, endocrine resistance) [S18]
+    'pm_prog': +0.30, 'pm_bestPD': +0.30, # progression on prior therapy (secondary/primary resistance) [ABC5, S18]
+    'pm_nclass': +0.15,                   # per prior drug class (line of therapy) [S18]
+    'sur_resid': +0.20, 'rad_brain': +0.40,
+    'B_ecog_base': +0.30, 'B_ecog_late': +0.30, 'B_ecog_worstchg': +0.20, 'B_ecog_chg': +0.20,   # per ECOG point [L08]
+    'B_ql_base': -0.01, 'B_ql_late': -0.01, 'B_fn_base': -0.01, 'B_fn_late': -0.01,              # per QoL point [Q09]
+    'B_sy_base': +0.01, 'B_sy_late': +0.01,                                                      # per symptom point [Q09]
+    'B_wt_chg': -0.03, 'B_wt_worstchg': -0.03,                                                   # per % weight change [D80]
+}
+
+
+def pub_prior_mean(names, sd):
+    """prior mean of standardized coefficients: logHR per raw unit * raw sd (0 for columns without a source)."""
+    return np.array([PUB_LOGHR.get(n, 0.0) * s for n, s in zip(names, np.asarray(sd, float))])
+
+
+def _cox_nll_m(beta, X, t, e, l2, m):
+    v, g = _cox_nll(beta, X, t, e, 0.0)
+    d = beta - m
+    return v + np.sum(l2 * d * d), g + 2 * l2 * d
+
+
+class CoxPrior(CoxL2):
+    """CoxL2 whose L2 penalty is centred at prior means m (standardized scale)."""
+    def __init__(self, l2, signs, m):
+        super().__init__(l2, signs); self.m = np.asarray(m, float)
+    def fit(self, X, t, e):
+        o = np.argsort(-t, kind='stable')
+        Xs, ts, es = X[o], t[o].astype(float), e[o].astype(float)
+        _cache.clear()
+        bounds = None
+        if self.signs is not None:
+            bounds = [(0, None) if s > 0 else (None, 0) if s < 0 else (None, None) for s in self.signs]
+        x0 = np.clip(self.m, *(np.array([[b[0] if b[0] is not None else -np.inf for b in bounds],
+                                         [b[1] if b[1] is not None else np.inf for b in bounds]]))) if bounds else self.m
+        r = minimize(_cox_nll_m, x0, args=(Xs, ts, es, self.l2, self.m), jac=True, method='L-BFGS-B', bounds=bounds)
+        self.beta = r.x
+        return self
+
+
+class WeibullPrior(WeibullAFT):
+    """Weibull AFT with L2 centred at -m * sigma (AFT coefficient = -Cox coefficient * sigma); sigma from a first fit."""
+    def __init__(self, l2, m):
+        super().__init__(l2); self.m = np.asarray(m, float)
+    def fit(self, X, t, e):
+        WeibullAFT.fit(self, X, t, e)
+        b0 = -self.m * self.sigma
+        Xc = X; lt = np.log(t.astype(float)); e = e.astype(float); n, p = X.shape
+        l2 = np.broadcast_to(np.asarray(self.l2, float), (p,))
+        def f(th):
+            b, mu, ls = th[:p], th[p], th[p + 1]
+            s = np.exp(ls); z = (lt - mu - Xc @ b) / s
+            ez = np.exp(np.clip(z, -50, 50))
+            d = b - b0
+            nll = -(e * (z - ls) - ez).sum() / e.sum() + np.sum(l2 * d * d)
+            dz = -(e - ez) / e.sum()
+            gb = (dz * (-1 / s)) @ Xc + 2 * l2 * d
+            return nll, np.concatenate([gb, [(dz * (-1 / s)).sum(), (dz * (-z)).sum() + 1.0]])
+        th0 = np.concatenate([self.beta, [self.mu, np.log(self.sigma)]])
+        r = minimize(f, th0, jac=True, method='L-BFGS-B')
+        self.beta = r.x[:p]; self.mu = r.x[p]; self.sigma = np.exp(r.x[p + 1])
+        return self
+
+
+def pub_index(F):
+    """fixed published prognostic index (no fitting): sum of logHR * (median-imputed raw value)."""
+    r = np.zeros(len(F))
+    for c, b in PUB_LOGHR.items():
+        if c in F:
+            x = F[c].astype(float); r += b * x.fillna(x.median()).fillna(0).values
+    return r
+
+
+# ---------------------------------------------------------------- component E: own random survival forest (log-rank splits)
+# Ishwaran et al., Ann Appl Stat 2008 (random survival forests): bootstrap trees, at each node mtry random columns,
+# nsplit random thresholds per column, split maximising the log-rank statistic; leaf = Nelson-Aalen cumulative hazard;
+# risk = ensemble mortality (sum of the ensemble cumulative hazard over the training event times). Own numpy code.
+
+class LogRankForest:
+    def __init__(self, n_trees=300, mtry=None, min_leaf=20, nsplit=10, seed=0):
+        self.n_trees = n_trees; self.mtry = mtry; self.min_leaf = min_leaf; self.nsplit = nsplit; self.seed = seed
+
+    def _logrank_best(self, X, ts, es, rng, feats):
+        n = len(ts)
+        u, first, inv = np.unique(ts, return_index=True, return_inverse=True)
+        d = np.bincount(inv, weights=es)
+        ev = d > 0
+        if ev.sum() == 0:
+            return None
+        Y = (n - first).astype(float)
+        best = (0.0, None, None)
+        cand = []
+        for j in feats:
+            xv = X[:, j]
+            uv = np.unique(xv)
+            if len(uv) < 2:
+                continue
+            th = uv[:-1] if len(uv) - 1 <= self.nsplit else rng.choice(uv[:-1], self.nsplit, replace=False)
+            for v in th:
+                cand.append((j, v))
+        if not cand:
+            return None
+        L = np.array([X[:, j] <= v for j, v in cand], float)            # k x n
+        nl = L.sum(1)
+        ok = (nl >= self.min_leaf) & (n - nl >= self.min_leaf)
+        if not ok.any():
+            return None
+        L = L[ok]; cand = [c for c, o in zip(cand, ok) if o]
+        U = len(u)
+        cnt = np.zeros((L.shape[0], U)); dl = np.zeros((L.shape[0], U))
+        for k in range(L.shape[0]):
+            cnt[k] = np.bincount(inv, weights=L[k], minlength=U)
+            dl[k] = np.bincount(inv, weights=L[k] * es, minlength=U)
+        YL = np.cumsum(cnt[:, ::-1], axis=1)[:, ::-1]
+        YL, dl, Yv, dv = YL[:, ev], dl[:, ev], Y[ev], d[ev]
+        num = (dl - YL * dv / Yv).sum(1)
+        q = YL / Yv
+        var = (q * (1 - q) * (Yv - dv) / np.maximum(Yv - 1, 1) * dv).sum(1)
+        stat = np.where(var > 1e-12, num * num / np.maximum(var, 1e-12), 0.0)
+        k = int(np.argmax(stat))
+        if stat[k] <= 0:
+            return None
+        return cand[k]
+
+    def _leaf_value(self, ts, es):
+        # Nelson-Aalen increments at the leaf's event times, weighted by the number of grid times >= each time
+        u, first, inv = np.unique(ts, return_index=True, return_inverse=True)
+        d = np.bincount(inv, weights=es); Y = len(ts) - first
+        inc = d / Y
+        w = len(self.grid) - np.searchsorted(self.grid, u, 'left')
+        return float((inc * w).sum())
+
+    def _build(self, X, t, e, rng):
+        feat, thr, left, right, val = [], [], [], [], []
+        stack = [(np.arange(len(t)), -1, 0)]
+        p = X.shape[1]; mtry = self.mtry or max(1, int(np.ceil(np.sqrt(p))))
+        while stack:
+            idx, parent, side = stack.pop()
+            node = len(feat)
+            feat.append(-1); thr.append(0.0); left.append(-1); right.append(-1); val.append(0.0)
+            if parent >= 0:
+                (left if side == 0 else right)[parent] = node
+            ts, es = t[idx], e[idx]
+            sp = None
+            if len(idx) >= 2 * self.min_leaf and es.sum() >= 2:
+                o = np.argsort(ts, kind='stable'); idx, ts, es = idx[o], ts[o], es[o]
+                sp = self._logrank_best(X[idx], ts, es, rng, rng.choice(p, mtry, replace=False))
+            if sp is None:
+                val[node] = self._leaf_value(ts, es)
+                continue
+            j, v = sp
+            feat[node] = j; thr[node] = v
+            m = X[idx, j] <= v
+            stack.append((idx[~m], node, 1)); stack.append((idx[m], node, 0))
+        return (np.array(feat), np.array(thr), np.array(left), np.array(right), np.array(val))
+
+    def fit(self, X, t, e):
+        rng = np.random.default_rng(self.seed)
+        t = np.asarray(t, float); e = np.asarray(e, float)
+        self.grid = np.unique(t[e == 1])
+        n = len(t); self.trees = []
+        for _ in range(self.n_trees):
+            b = rng.integers(0, n, n)
+            self.trees.append(self._build(X[b], t[b], e[b], rng))
+        return self
+
+    def predict(self, X):
+        out = np.zeros(len(X))
+        for feat, thr, left, right, val in self.trees:
+            node = np.zeros(len(X), int)
+            while True:
+                f = feat[node]; inner = f >= 0
+                if not inner.any():
+                    break
+                ii = np.where(inner)[0]
+                go = X[ii, f[ii]] <= thr[node[ii]]
+                node[ii] = np.where(go, left[node[ii]], right[node[ii]])
+            out += val[node]
+        return out / len(self.trees)
