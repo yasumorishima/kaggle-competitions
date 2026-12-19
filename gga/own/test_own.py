@@ -173,6 +173,12 @@ check("gate: too late -> not ok", not S.gate({"ready_s": 2400.0, "error": None},
 check("gate: 1500 s is in time (own3-1: LLM may come up after the harness start)", S.gate({"ready_s": 1500.0, "error": None}, good)[0])
 check("gate: low parse -> not ok", not S.gate({"ready_s": 400.0, "error": None}, dict(good, parse_rate=0.5))[0])
 check("gate: slow answers -> not ok", not S.gate({"ready_s": 400.0, "error": None}, dict(good, lat_med=6.0))[0])
+_v = Path(_tf2.mkdtemp()) if (_tf2 := __import__("tempfile")) else None
+S.PREFIX = _v / "own-llm"
+_env = S.cuda_env(_v / "venv")
+check("cuda env (own4-1 load fix): thread pools capped, numpy huge pages off",
+      _env.get("OMP_NUM_THREADS") == "8" and _env.get("NUMPY_MADVISE_HUGEPAGE") == "0"
+      and _env.get("SGLANG_WEIGHT_LOADER_PREFETCH_LOOKAHEAD") == "true")
 args = S.serve_args(Path("/v"), Path("/m"))
 check("serve args: PLE offload, fp8 KV, 16 mamba slots, 0.90",
       "--ple-offload-embedding" in args and args[args.index("--kv-cache-dtype") + 1] == "fp8_e4m3"

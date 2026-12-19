@@ -348,7 +348,32 @@ def cuda_env(venv: Path) -> dict:
         env.setdefault(k, str(cache / sub))
     env.setdefault("MAX_JOBS", str(max(2, (os.cpu_count() or 4) // 2)))
     env.setdefault("SGLANG_WEIGHT_LOADER_PREFETCH_LOOKAHEAD", "true")   # one shard ahead of the serial loader
+    # own4-1 (12-18): with nothing reading in parallel, SGLang still took ~50 s per 4.4 GB shard (v14gpu: 7 s) and
+    # 150 s per shard once host memory filled with the BF16 PLE; shards already in the page cache were no faster,
+    # so the load was CPU/memory bound, not disk bound. The runs that loaded in 275 s capped the CPU thread pools
+    # and turned numpy's huge-page advice off (process settings only, values as in the public launcher we read).
+    for k, v in (("OMP_NUM_THREADS", "8"), ("MKL_NUM_THREADS", "8"), ("NUMPY_MADVISE_HUGEPAGE", "0"),
+                 ("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True"), ("SGLANG_NUMA_BIND_V2", "false"),
+                 ("SGLANG_MM_PREPROCESS_DEVICE", "cpu"), ("TOKENIZERS_PARALLELISM", "false")):
+        env[k] = v
     return env
+
+
+def _monitor(stop: threading.Event, every: float = 60.0):
+    """Every minute: shards loaded, load average, memory (to see what the load waits on next time)."""
+    while not stop.wait(every):
+        try:
+            mi = meminfo()
+            la = Path("/proc/loadavg").read_text().split()[:3]
+            try:
+                n = loaded_shards(Path("/kaggle/working/own_sglang.log").read_text(errors="replace"))
+            except Exception:
+                n = -1
+            log(f"load: shards {n}/38, loadavg {' '.join(la)}, available {mi.get('MemAvailable', 0) / GB:.0f} GB,"
+                f" cached {mi.get('Cached', 0) / GB:.0f} GB, anon {mi.get('AnonPages', 0) / GB:.0f} GB,"
+                f" dirty {mi.get('Dirty', 0) / GB:.1f} GB")
+        except Exception:
+            pass
 
 
 def serve_args(venv: Path, model: Path) -> list:
@@ -427,8 +452,16 @@ def _worker():
         log("launch " + " ".join(args[1:]))
         out = open("/kaggle/working/own_sglang.log", "w")
         STATE["proc"] = subprocess.Popen(args, env=env, stdout=out, stderr=subprocess.STDOUT)
+        mon = threading.Event()
+        threading.Thread(target=_monitor, args=(mon,), name="own-monitor", daemon=True).start()
+        try:
+            thp = Path("/sys/kernel/mm/transparent_hugepage/enabled").read_text().strip()
+            log(f"transparent hugepages: {thp}")
+        except Exception:
+            pass
         while STATE["proc"].poll() is None:
             if healthy():
+                mon.set()
                 STATE["ready_s"] = round(time.time() - T0, 1)
                 log(f"ready at {STATE['ready_s']} s")
                 return
