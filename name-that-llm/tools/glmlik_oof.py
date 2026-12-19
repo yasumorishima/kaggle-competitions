@@ -7,6 +7,7 @@
 import sys, json, os, runpy
 import numpy as np, pandas as pd
 TRAIN, FEAT, OUT = sys.argv[1:4]
+CENTRE = os.environ.get("CENTRE", "1") == "1"   # 0: raw summaries only (the test has no prompt ids)
 C = runpy.run_path(os.path.join(os.environ["R"], "tools/gap1219/cur.py"))
 tr, cls, y, g, N, K = C["tr"], C["cls"], C["y"], C["g"], C["N"], C["K"]
 base, Z4, fam, ba, boot, halves = C["base"], C["Z4"], C["fam"], C["ba"], C["boot"], C["halves"]
@@ -19,7 +20,7 @@ def feats(tags):
     if len(tags) == 2:   # model-vs-model differences of the same summary
         fl = [c for c in cols if c.startswith("flash:")]
         X = np.column_stack([X, F[fl].values - F[[c.replace("flash:", "glm53:") for c in fl]].values])
-    X = np.where(np.isfinite(X), X, np.nanmedian(X, 0)); return np.column_stack([X, centre(X), np.log1p(F["flash:n_tok"].values if "flash" in tags else F["glm53:n_tok"].values)])
+    X = np.where(np.isfinite(X), X, np.nanmedian(X, 0)); return np.column_stack(([X, centre(X)] if CENTRE else [X]) + [np.log1p(F["flash:n_tok"].values if "flash" in tags else F["glm53:n_tok"].values)])
 from sklearn.linear_model import LogisticRegression
 def reader(X, Cr=0.1):
     D = np.zeros((N, K))

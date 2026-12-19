@@ -27,13 +27,20 @@ def find_store(root):
 
 
 def load_cfg(path):
+    """GLM-5.3-Flash (glm5_next: mHC streams, KDA linear + NoPE MLA, swiglu clamp) or GLM-5.3 (glm_moe_dsa: plain residual,
+    MLA with interleaved RoPE on 64 dims, no clamp, q/kv latent norms with eps 1e-6)."""
     c = json.load(open(path)); t = c.get("text_config", c)
-    la = t["linear_attn_config"]
-    return dict(D=t["hidden_size"], L=t["num_hidden_layers"], hc=t["hc_mult"], hc_iters=t["hc_sinkhorn_iters"], hc_eps=t["hc_eps"],
-                eps=t["rms_norm_eps"], types=t["layer_types"], mlp=t["mlp_layer_types"], E=t["n_routed_experts"], topk=t["num_experts_per_tok"],
-                rsf=t["routed_scaling_factor"], norm_topk=t["norm_topk_prob"], lim=t["swiglu_limit"], lh=la["num_heads"], ld=la["head_dim"],
-                lb=la.get("gate_lower_bound"), H=t["num_attention_heads"], qk=t["qk_nope_head_dim"] + t["qk_rope_head_dim"],
-                vd=t["v_head_dim"], kvr=t["kv_lora_rank"], rope=t["qk_rope_head_dim"], idx_topk=t["index_topk"], V=t["vocab_size"])
+    flash = t.get("model_type", "").startswith("glm5_next")
+    la = t.get("linear_attn_config", {}) if flash else {}
+    L = t["num_hidden_layers"]
+    return dict(flash=flash, D=t["hidden_size"], L=L, hc=t["hc_mult"] if flash else 1, hc_iters=t.get("hc_sinkhorn_iters", 0),
+                hc_eps=t.get("hc_eps", 0.0), eps=t["rms_norm_eps"], lat_eps=t["rms_norm_eps"] if flash else 1e-6,
+                types=t["layer_types"] if flash else ["mla"] * L, mlp=t["mlp_layer_types"], E=t["n_routed_experts"],
+                topk=t["num_experts_per_tok"], rsf=t["routed_scaling_factor"], norm_topk=t["norm_topk_prob"],
+                lim=t.get("swiglu_limit") if flash else None, lh=la.get("num_heads"), ld=la.get("head_dim"), lb=la.get("gate_lower_bound"),
+                H=t["num_attention_heads"], qk=t["qk_nope_head_dim"] + t["qk_rope_head_dim"], nope=t["qk_nope_head_dim"],
+                vd=t["v_head_dim"], kvr=t["kv_lora_rank"], rope=t["qk_rope_head_dim"],
+                theta=(t.get("rope_parameters") or {}).get("rope_theta", t.get("rope_theta", 10000.0)), idx_topk=t["index_topk"], V=t["vocab_size"])
 
 
 # ---------------------------------------------------------------- math (own)
@@ -78,7 +85,8 @@ def lin(x, w):
 
 
 def mlp(x, p, pre, lim):
-    g = lin(x, p[pre + ".gate_proj.weight"]).clamp(max=lim); u = lin(x, p[pre + ".up_proj.weight"]).clamp(-lim, lim)
+    g = lin(x, p[pre + ".gate_proj.weight"]); u = lin(x, p[pre + ".up_proj.weight"])
+    if lim is not None: g, u = g.clamp(max=lim), u.clamp(-lim, lim)
     return lin(torch.nn.functional.silu(g) * u, p[pre + ".down_proj.weight"])
 
 
@@ -153,19 +161,32 @@ def linear_attn(x, p, C):
 
 
 def mla_attn(x, p, C):
-    """NoPE MLA; rows are short (< index_topk tokens), so the DSA indexer keeps every causal token = full causal attention."""
-    B, L, D = x.shape; a = "self_attn."; Hn, qk, vd = C["H"], C["qk"], C["vd"]
-    assert L <= C["idx_topk"] and C["rope"] == 0
-    qr = rms(lin(x, p[a + "q_a_proj.weight"]), p[a + "q_a_layernorm.weight"], C["eps"])
+    """MLA (Flash: NoPE; GLM-5.3: 64 interleaved RoPE dims). Rows are short (< index_topk tokens), so the DSA indexer keeps
+    every causal token = full causal attention. Rows are right-padded, so positions are 0..L-1 for every row."""
+    B, L, D = x.shape; a = "self_attn."; Hn, qk, vd, nope, rd = C["H"], C["qk"], C["vd"], C["nope"], C["rope"]
+    assert L <= C["idx_topk"]
+    qr = rms(lin(x, p[a + "q_a_proj.weight"]), p[a + "q_a_layernorm.weight"], C["lat_eps"])
     q = lin(qr, p[a + "q_b_proj.weight"]).view(B, L, Hn, qk).transpose(1, 2)
-    kv = rms(lin(x, p[a + "kv_a_proj_with_mqa.weight"])[..., :C["kvr"]], p[a + "kv_a_layernorm.weight"], C["eps"])
-    kv = lin(kv, p[a + "kv_b_proj.weight"]).view(B, L, Hn, qk + vd).transpose(1, 2)
-    kk, vv = kv[..., :qk], kv[..., qk:]
+    ckv = lin(x, p[a + "kv_a_proj_with_mqa.weight"])
+    kv = rms(ckv[..., :C["kvr"]], p[a + "kv_a_layernorm.weight"], C["lat_eps"])
+    kv = lin(kv, p[a + "kv_b_proj.weight"]).view(B, L, Hn, nope + vd).transpose(1, 2)
+    kk, vv = kv[..., :nope], kv[..., nope:]
+    if rd:
+        inv = 1.0 / (C["theta"] ** (torch.arange(0, rd, 2, device=x.device, dtype=torch.float32) / rd))
+        ang = torch.arange(L, device=x.device, dtype=torch.float32)[:, None] * inv[None]      # (L, rd/2)
+        cs, sn = ang.cos(), ang.sin()
+        def rot(t):   # interleaved pairs (x0, x1), (x2, x3) ... -> [x_even*cos - x_odd*sin, x_odd*cos + x_even*sin]
+            t = t.float(); e, o = t[..., 0::2], t[..., 1::2]
+            return torch.cat([e * cs - o * sn, o * cs + e * sn], -1)
+        qn, qrot = q[..., :nope], rot(q[..., nope:])
+        krot = rot(ckv[..., C["kvr"]:].view(B, 1, L, rd)).expand(B, Hn, L, rd)
+        q = torch.cat([qn.float(), qrot], -1); kk = torch.cat([kk.float(), krot], -1)
     o = torch.nn.functional.scaled_dot_product_attention(q.half(), kk.half(), vv.half(), is_causal=True, scale=qk ** -0.5)
     return lin(o.transpose(1, 2).reshape(B, L, Hn * vd), p[a + "o_proj.weight"])
 
 
 def moe(x, p, C, order):
+    lim = C["lim"]
     """x (T, D) -> (T, D). Router in fp32 (sigmoid, bias for the choice, top-k, renormalise, scale); routed experts are
     dequantised one at a time, only when some token chose them; plus the shared expert."""
     T, D = x.shape; m = "mlp."
@@ -177,7 +198,7 @@ def moe(x, p, C, order):
     out = torch.zeros(T, D, dtype=torch.float32, device=x.device)
     fe = idx.flatten(); order_ = torch.argsort(fe); cnt = torch.bincount(fe, minlength=C["E"]).tolist()
     tok = (order_ // C["topk"]); ww = w.flatten()[order_]
-    xh = x.half(); st = 0; lim = C["lim"]
+    xh = x.half(); st = 0
     gq, gs, gz = p[m + "experts.gate_up_proj::q"], p[m + "experts.gate_up_proj::scale"], p[m + "experts.gate_up_proj::zp"]
     dq, ds, dz = p[m + "experts.down_proj::q"], p[m + "experts.down_proj::scale"], p[m + "experts.down_proj::zp"]
     for e, c in enumerate(cnt):
@@ -185,15 +206,24 @@ def moe(x, p, C, order):
         ti = tok[st:st + c]; we = ww[st:st + c]; st += c
         gu = torch.nn.functional.linear(xh[ti], dequant(gq[e], gs[e], gz[e], order))
         gg, uu = gu.chunk(2, -1)
-        hdn = torch.nn.functional.silu(gg.clamp(max=lim)) * uu.clamp(-lim, lim)
+        if lim is not None: gg, uu = gg.clamp(max=lim), uu.clamp(-lim, lim)
+        hdn = torch.nn.functional.silu(gg) * uu
         y = torch.nn.functional.linear(hdn, dequant(dq[e], ds[e], dz[e], order))
         out.index_add_(0, ti, y.float() * we.unsqueeze(-1))
     return out + mlp(x, p, m + "shared_experts", lim).float()
 
 
 def layer_fwd(h, p, li, C, order):
-    """h (B, L, hc, D) fp32 -> same."""
-    B, L, n, D = h.shape; hf = h.view(B * L, n, D)
+    """h (B, L, hc, D) fp32 -> same (hc = 1 for GLM-5.3: plain pre-norm residual)."""
+    B, L, n, D = h.shape
+    if not C["flash"]:
+        hf = h.view(B * L, D)
+        y = mla_attn(rms(hf, p["input_layernorm.weight"], C["eps"]).view(B, L, D), p, C).reshape(B * L, D).float()
+        hf = hf + y
+        xn = rms(hf, p["post_attention_layernorm.weight"], C["eps"])
+        y = moe(xn, p, C, order) if C["mlp"][li] == "sparse" else mlp(xn, p, "mlp", C["lim"]).float()
+        return (hf + y).view(B, L, n, D)
+    hf = h.view(B * L, n, D)
     post, comb, xc = hc_pre(hf, p, "attn_hc", C)
     xn = rms(xc, p["input_layernorm.weight"], C["eps"]).view(B, L, D)
     y = linear_attn(xn, p, C) if C["types"][li] == "linear_attention" else mla_attn(xn, p, C)
@@ -214,6 +244,17 @@ def summarise(lp, ent, rk, ev2):
 
 
 # ---------------------------------------------------------------- driver (own)
+def _run_threads(fn, n):
+    """run fn(gi) for gi < n in threads; re-raise the first worker exception (a silent worker failure would leave stale rows)"""
+    errs = []
+    def wrap(gi):
+        try: fn(gi)
+        except BaseException as e: errs.append(e)
+    ths = [threading.Thread(target=wrap, args=(gi,)) for gi in range(n)]
+    [t.start() for t in ths]; [t.join() for t in ths]
+    if errs: raise errs[0]
+
+
 def _read_layer(path):
     from safetensors import safe_open
     d = {}
@@ -285,8 +326,7 @@ def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=614
                         H[key] = h.to(torch.bfloat16).cpu()
                 del p
                 if dev.type == "cuda": torch.cuda.synchronize(dev); torch.cuda.empty_cache()
-            ths = [threading.Thread(target=work, args=(gi,)) for gi in range(ng)]
-            [t.start() for t in ths]; [t.join() for t in ths]
+            _run_threads(work, ng)
             del P; sem.release()
             if li % 5 == 0 or li == C["L"] - 1:
                 log(f"  layer {li:2d} {C['types'][li][:6]} {C['mlp'][li]} wait-io {tr:.0f}s layer {time.time()-tl:.0f}s total {time.time()-t0:.0f}s")
@@ -308,8 +348,7 @@ def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=614
                         res[o]["lp"][i] = lpt.cpu().numpy(); res[o]["ent"][i] = (-(pr * ls).sum(-1)).cpu().numpy()
                         res[o]["ev2"][i] = ((pr * ls * ls).sum(-1)).cpu().numpy()
                         res[o]["rk"][i] = (lg > lg.gather(1, tgt[:, None])).sum(-1).float().cpu().numpy()
-        ths = [threading.Thread(target=head_work, args=(gi,)) for gi in range(ng)]
-        [t.start() for t in ths]; [t.join() for t in ths]
+        _run_threads(head_work, ng)
         del H
         log(f"pass {pi+1} done {time.time()-t0:.0f}s")
     out = {}
