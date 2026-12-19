@@ -1,0 +1,55 @@
+request: own4-1
+run: 50411352257  status: failure  action: kernel  dir: gga/kernels/own1  submit: yes
+kernel: yasunorim/gga-own1  version: 4
+memo: 12-18 own3-1（GHA 50406490260・提出なし・枠は減らず）の診断：自前の venv は 48 秒で直った（own2-1 は install 645 秒）。しかし重みの読み込みが 15:50 で 18/38 shard。自前の先読み（12 shard 57.7 GB・約 100 MB/s）と SGLang の 1 shard 先読みが同じ shard を同時に読み、約 200 MB/s の遅い disk を分け合っていた（先読み済みの shard も 1 本 50 秒）。直し：(1) 自前の先読みを既定で切る（OWN_PREFETCH=1 で戻せる）、(2) 自己点検の合格を ready 900→2,100 秒に（主催の relay の起動の上限 15 分は gRPC の server だけで、自前の server は最初に立てているので満たす。LLM が 35 分で立てば 16 本×10 分のうち 12 本以上で遅い層が働く。立つまでは速い層が遊ぶ）、commit の待ち 2,400 秒。新しい部品（この版で確かめる仮説）：**actor**＝新しい（6 秒以内の）play の計画があるとき、70% の手で計画の MOVE・ACT・CLICK をそのまま打つ（bandit の報酬は画面の変化量で、点の進みではないため、計画の手が乱打に負けていた。own3 までは計画は bandit の事前 1 回分だけ）。menu・over の計画は今までどおり 1 回だけ。キーボードのゲームでは計画の CLICK を打たない。効果量の見込み：速い層だけ（own1-1 0.063）から LB +0.00〜+0.06。判定：0.109 以上（0.063＋対の判定線 0.046）で「LLM の計画をそのまま打つ 2 層が効いた」、未満なら計画の質（プロンプト・画像の大きさ）を練習場の GPU の対で直す。確かめたこと：単体試験 ALL PASS（主催の validate あり・actor の 6 件を追加）、ダミーの LLM で練習場 13 本×1 分の完走。自前の割合 100%（gga/own/agent.py・serve.py・build.py。部品は LLM の重み〔Intel の Qwen3.8-Flash-Next w4a16〕と SGLang の wheelhouse〔pennyroyal〕だけで、公開のプロンプト・coach・actor・見本の solver は使わない）。kaggle-notes #4。
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 4 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/gga-own1
+
+output files:
+total 116
+drwxr-xr-x  3 runner runner  4096 Dec 19 00:15 .
+drwxrwxrwt 12 root   root    4096 Dec 19 00:15 ..
+drwxr-xr-x  2 runner runner  4096 Dec 19 00:15 __pycache__
+-rw-r--r--  1 runner runner 36388 Dec 19 00:15 agent.py
+-rw-r--r--  1 runner runner  4693 Dec 19 00:15 gga-own1.log
+-rw-r--r--  1 runner runner   228 Dec 19 00:15 own_selfcheck.json
+-rw-r--r--  1 runner runner  2009 Dec 19 00:15 own_serve.log
+-rw-r--r--  1 runner runner 23046 Dec 19 00:15 own_serve.py
+-rw-r--r--  1 runner runner 22405 Dec 19 00:15 own_sglang.log
+-rw-r--r--  1 runner runner   853 Dec 19 00:15 submission.parquet
+==> /tmp/kout/gga-own1.log <==
+[{"stream_name":"stdout","time":2.183556284,"data":"harness /kaggle/input/competitions/generalist-gaming-agent\n"}
+,{"stream_name":"stdout","time":2.543415965,"data":"[serve     1.9s] inputs lock=/kaggle/input/datasets/dfranzen/pennyroyal-v253/requirements.lock wheels=/kaggle/input/datasets/dfranzen/pennyroyal-v253/wheels model=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1\n"}
+,{"stream_name":"stdout","time":2.544001105,"data":"[serve     1.9s] machine: 48 CPUs, MemTotal 177 GB, available 174 GB\n"}
+,{"stream_name":"stdout","time":2.5440768350000003,"data":"[serve     1.9s] disk /tmp: free 2499 of 8157 GB, device 64\n"}
+,{"stream_name":"stdout","time":2.544090275,"data":"[serve     1.9s] disk /root: free 2499 of 8157 GB, device 64\n"}
+,{"stream_name":"stdout","time":2.544102645,"data":"[serve     1.9s] disk /kaggle/working: free 20 of 20 GB, device 1794\n"}
+,{"stream_name":"stdout","time":2.544120045,"data":"[serve     1.9s] disk /dev/shm: free 86 of 86 GB, device 79\n"}
+,{"stream_name":"stdout","time":2.544132425,"data":"[serve     1.9s] own prefetch off (SGLang's one-shard lookahead only)\n"}
+,{"stream_name":"stdout","time":3.133128699,"data":"own agent 36388 bytes; LLM http://127.0.0.1:8011\n"}
+,{"stream_name":"stdout","time":4.9885119620000005,"data":"[GGA InferenceServer] Loaded agent: Agent\n"}
+,{"stream_name":"stdout","time":5.102265179,"data":"[GGA InferenceServer] Not a rerun; wrote placeholder /kaggle/working/submissio
+==> /tmp/kout/own_serve.log <==
+[serve     1.9s] inputs lock=/kaggle/input/datasets/dfranzen/pennyroyal-v253/requirements.lock wheels=/kaggle/input/datasets/dfranzen/pennyroyal-v253/wheels model=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1
+[serve     1.9s] machine: 48 CPUs, MemTotal 177 GB, available 174 GB
+[serve     1.9s] disk /tmp: free 2499 of 8157 GB, device 64
+[serve     1.9s] disk /root: free 2499 of 8157 GB, device 64
+[serve     1.9s] disk /kaggle/working: free 20 of 20 GB, device 1794
+[serve     1.9s] disk /dev/shm: free 86 of 86 GB, device 79
+[serve     1.9s] own prefetch off (SGLang's one-shard lookahead only)
+[serve    35.1s] python3.12 -I -c import sys, tarfile; sys.path.insert(0, sys.argv[1]); import zstandard
+with open(sys.argv[2], 'rb') as f, zstandard.ZstdDecompressor().stream_reader(f) as r, tarfile.open(fileobj=r, mode='r|') as t:
+    t.extractall(sys.argv[3], **({'filter': 'fully_trusted'} if hasattr(tarfile, 'fully_trusted_filter') else {}))
+ ... rc=0 32s
+[serve    35.1s] prebuilt venv /kaggle/input/gga-ownvenv/own-venv.tar.zst (5.2 GB, built 2026-12-12 22:29 UTC) unpacked with python zstandard in 33s
+[serve    46.1s] python -c import sglang, torch; print(sglang.__version__, torch.__version__) ... rc=0 11s
+[serve    46.1s] venv ready (prebuilt) in 44.2s
+[serve    46.1s] launch serve --model-path /kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1 --served-model-name own --host 127.0.0.1 --port 801
+==> /tmp/kout/own_sglang.log <==
+[transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_interleaved', 'mrope_section'}
+[transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_interleaved', 'mrope_section'}
+[2026-12-18 23:35:55] Breakable CUDA graph is incompatible with multimodal model; disabling prefill CUDA graph.
+[2026-12-18 23:35:55] Setting page size to 64 for compressed QSA (full//ratio compressed addressing).
+[2026-12-18 23:35:55] Attention backend not specified. Use flashinfer backend by default.
+[2026-12-18 23:35:57] server_args={'model_path': '/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1', 'tokenizer_path': '/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1', 'tokenizer_mode': 'auto', 'tokenizer_backend': 'huggingface', 'tokenizer_worker_num': 1, 'detokenizer_worker_num': 1, 'skip_tokenizer_init': False, 'load_format': 'safetensors', 'model_loader_extra_config': '{}', 'trust_remote_code': True, 'context_length': 8192, 'is_embedding': False, 'enable_multimodal': None, 'revision': None, 'model_impl': 'auto', 'model_config_parser': 'auto', 'json_model_override_args': '{}', 'dtype': 'bfloat16', 'quantization': 'auto-round', 'quantization_param_path': None, 'kv_cache_dtype': 'fp8_e4m3', 'enable_fp32_lm_head': False, 'modelopt_quant': None, 'modelopt_checkpoint_restore_path': None, 'modelopt_checkpoint_save_path': None, 'modelopt_export_path': Non
