@@ -10,17 +10,19 @@ warnings.filterwarnings('ignore')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd
 from sklearn.model_selection import StratifiedKFold
-from nvlib import load_split, build_features, Prep, CoxL2, cindex, signs_for, SIGN_PRIOR, lgb_cox_obj, prior_penalty
+from nvlib import load_split, build_features, Prep, CoxL2, cindex, signs_for, SIGN_PRIOR, lgb_cox_obj, prior_penalty, \
+    partB_features, B_VALUE, B_AE, B_LEVEL, LONG_PREF
 import lightgbm as lgb
 from scipy.stats import rankdata
 
 root = sys.argv[1]; REPS = int(sys.argv[2]) if len(sys.argv) > 2 else 5
 base, tabs = load_split(root, 'train')
 F = build_features(base, tabs)
+F = F.join(partB_features(base, tabs, F.index))  # component B columns (only used by B* kinds)
 t = base['PROGRESSDAY'].values.astype(float); e = base['PROGRESS'].values.astype(int)
 
 AE_PREF = ('SAESOC_', 'CTCSOC_', 'MHSOC_', 'CMATC_')
-CORE = [c for c in F.columns if not c.startswith(AE_PREF) and not c.endswith(('_n', 'lastday'))
+CORE = [c for c in F.columns if not c.startswith(AE_PREF) and not c.startswith('B_') and not c.endswith(('_n', 'lastday'))
         and c not in ('SAECOUNT', 'CTCCOUNT', 'MHCOUNT', 'CMCOUNT', 'pm_n', 'rad_n', 'sur_n')]
 PRIOR_ONLY = [c for c in CORE if c in SIGN_PRIOR]
 
@@ -44,6 +46,29 @@ def fit_pred(kind, Ftr, ttr, etr, Fva):
         cols, signs = PRIOR_ONLY, True
     elif kind == 'null':
         return np.zeros(len(Fva))
+    elif kind == 'B0_nolong':   # ablation: drop record-timing summaries, add nothing
+        cols = [c for c in CORE if not c.startswith(LONG_PREF)]
+        p = Prep().fit(Ftr[cols]); pen, sg = prior_penalty(p.names(), 0.5, 3.0)
+        m = CoxL2(pen, sg).fit(p.transform(Ftr[cols]), ttr, etr)
+        return m.predict(p.transform(Fva[cols]))
+    elif kind == 'B4':
+        # component B, form 2: replace the record-timing summaries (first/last/max/delta/slope) by anchored
+        # baseline / late-window levels and their changes (same meaning whenever the visits fall)
+        cols = [c for c in CORE if not c.startswith(LONG_PREF)] + B_VALUE + B_LEVEL
+        p = Prep().fit(Ftr[cols]); pen, sg = prior_penalty(p.names(), 0.5, 3.0)
+        m = CoxL2(pen, sg).fit(p.transform(Ftr[cols]), ttr, etr)
+        return m.predict(p.transform(Fva[cols]))
+    elif kind.startswith('B'):
+        # component B on top of coxA (A5 x3): B1 = value changes, B2 = B1 + dose/AE-type flags, B3 = AE flags only
+        extra = {'B1': B_VALUE, 'B2': B_VALUE + B_AE, 'B3': B_AE}[kind.split('_')[0]]
+        mult = float(kind.split('x')[1]) if 'x' in kind else 3.0
+        cols = CORE + extra
+        p = Prep().fit(Ftr[cols]); pen, sg = prior_penalty(p.names(), 0.5, 3.0)
+        if mult != 3.0:   # B?_xM: extra (no-prior) B columns get their own multiplier
+            isB = np.array([n.startswith('B_') and sg[i] == 0 for i, n in enumerate(p.names())])
+            pen = np.where(isB, 0.5 * mult, pen)
+        m = CoxL2(pen, sg).fit(p.transform(Ftr[cols]), ttr, etr)
+        return m.predict(p.transform(Fva[cols]))
     elif kind.startswith('A5_'):
         mult = float(kind.split('x')[1])
         p = Prep().fit(Ftr[CORE]); pen, sg = prior_penalty(p.names(), 0.5, mult)
@@ -67,6 +92,7 @@ def fit_pred(kind, Ftr, ttr, etr, Fva):
 
 
 KINDS = os.environ.get('NV_KINDS', 'cox0,A1_sign,A5_x3,A5_x10').split(',')
+REF = os.environ.get('NV_REF', 'cox0')
 res = {k: {'obs': [], 'px': []} for k in KINDS}
 for rep in range(REPS):
     oof = {k: np.zeros(len(t)) for k in KINDS}
@@ -77,18 +103,20 @@ for rep in range(REPS):
         res[k]['obs'].append(cindex(t, e, oof[k]))
         res[k]['px'].append(cindex(t[PX], e[PX], oof[k][PX]))
 
-print(f'reps={REPS}  (paired diffs vs cox0: mean and min..max over reps)')
+print(f'reps={REPS}  (paired diffs vs {REF}: mean and min..max over reps)')
 for k in KINDS:
     o = np.array(res[k]['obs']); x = np.array(res[k]['px'])
-    do = o - np.array(res['cox0']['obs']); dx = x - np.array(res['cox0']['px'])
+    do = o - np.array(res[REF]['obs']); dx = x - np.array(res[REF]['px'])
+    ci = lambda d: 2.776 * d.std(ddof=1) / np.sqrt(len(d)) if len(d) > 1 else 0
+    print(f'{k:18s} 95%CI(t,5 reps) d_obs=[{do.mean()-ci(do):+.4f},{do.mean()+ci(do):+.4f}] d_px=[{dx.mean()-ci(dx):+.4f},{dx.mean()+ci(dx):+.4f}]')
     print(f'{k:18s} obs={o.mean():.4f}±{o.std():.4f} proxy={x.mean():.4f}±{x.std():.4f} '
           f'| d_obs={do.mean():+.4f} [{do.min():+.4f},{do.max():+.4f}] d_px={dx.mean():+.4f} [{dx.min():+.4f},{dx.max():+.4f}]')
 
 from scipy.stats import spearmanr
-for k in KINDS: print(k, 'spearman vs cox0 (last rep oof)', round(spearmanr(oof[k], oof['cox0'])[0], 4))
+for k in KINDS: print(k, f'spearman vs {REF} (last rep oof)', round(spearmanr(oof[k], oof[REF])[0], 4))
 # patient-level bootstrap of the proxy C for cox0 (how noisy is the proxy itself)
 rng = np.random.default_rng(0)
 idx = np.where(PX)[0]
-oo = oof['cox0']
+oo = oof[REF]
 bs = [cindex(t[b], e[b], oo[b]) for b in (rng.choice(idx, len(idx)) for _ in range(200))]
-print(f'proxy bootstrap SD (cox0, last rep) = {np.std(bs):.4f}')
+print(f'proxy bootstrap SD ({REF}, last rep) = {np.std(bs):.4f}')
