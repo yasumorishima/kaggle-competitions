@@ -28,6 +28,18 @@ own3 (12-12, after own2-1 did not come up in 2,400 s: install 645 s, then 35/38 
   - SGLang loads the shards one at a time with its own one-shard lookahead prefetch and drops each shard from the
     page cache after use (its default, 8 loader threads each holding a whole shard in host memory next to the
     102 GB of PLE, is what crawled in own2-1).
+
+own6 (12-19, after own5-1 came up at 1,842 s and own4-2 at 1,035 s): in both runs the load ran at ~12 s a shard
+until the page cache reached ~72 GB, which is where free memory hit zero next to the 99 GB of anonymous PLE, and at
+30-90 s a shard from then on, with Cached flat at 72-73 GB to the end. SGLang's --weight-loader-drop-cache-after-load
+did not lower it: its posix_fadvise(DONTNEED) runs inside the generator right after the shard's safe_open block, while
+the consumer still holds the last tensor of that shard (an mmap view), so the file's mapped pages are skipped. Once
+memory is full every page read needs a reclaim, and the shards touched twice (lookahead read + mmap read) sit on the
+active list, so the reclaim takes the lookahead's freshly prefetched pages first: the loader falls back to page
+faults on a disk-backed mount. Our own fix (cache_trimmer): a thread that drops each shard SGLang has finished with
+(two shards behind the loader, when its mmap is closed), our venv archive, and the wheelhouse, with our own
+posix_fadvise(DONTNEED) calls, and logs the page-cache residency of those files (mincore) and the kernel's memory/IO
+pressure every minute, so the next log shows whether the cause was this.
 """
 from __future__ import annotations
 
@@ -122,6 +134,131 @@ def loaded_shards(text: str) -> int:
     """How many shards SGLang has loaded, from the last progress bar in its log (0 when none yet)."""
     hits = re.findall(r"\|\s*(\d+)/(\d+) \[", text[-4000:])
     return int(hits[-1][0]) if hits else 0
+
+
+def drop_cache(path) -> bool:
+    """Ask the kernel to drop a file's clean pages from the page cache (own6). Pages still mapped by a process stay;
+    the call is only a hint and never fails the start-up."""
+    try:
+        fd = os.open(str(path), os.O_RDONLY)
+    except OSError:
+        return False
+    try:
+        os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+        return True
+    except (OSError, AttributeError):
+        return False
+    finally:
+        os.close(fd)
+
+
+_LIBC = None
+
+
+def resident_bytes(path) -> int:
+    """How many bytes of a file are in the page cache now (mmap + mincore through ctypes), -1 when unknown."""
+    global _LIBC
+    import ctypes
+    import mmap as _mm
+    try:
+        size = os.path.getsize(path)
+    except OSError:
+        return -1
+    if size == 0:
+        return 0
+    try:
+        if _LIBC is None:
+            _LIBC = ctypes.CDLL(None, use_errno=True)
+            _LIBC.mmap.restype = ctypes.c_void_p
+            _LIBC.mmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                                   ctypes.c_long]
+            _LIBC.munmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+            _LIBC.mincore.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p]
+        page = _mm.PAGESIZE
+        fd = os.open(str(path), os.O_RDONLY)
+        try:
+            addr = _LIBC.mmap(None, size, _mm.PROT_READ, _mm.MAP_SHARED, fd, 0)
+            if addr in (None, ctypes.c_void_p(-1).value):
+                return -1
+            try:
+                n = (size + page - 1) // page
+                vec = (ctypes.c_ubyte * n)()
+                if _LIBC.mincore(ctypes.c_void_p(addr), size, vec) != 0:
+                    return -1
+                return sum(b & 1 for b in vec) * page
+            finally:
+                _LIBC.munmap(ctypes.c_void_p(addr), size)
+        finally:
+            os.close(fd)
+    except Exception:
+        return -1
+
+
+def pressure(kind: str) -> str:
+    """The kernel's pressure stall line ('some avg10=...') for memory or io, '' when not readable."""
+    try:
+        line = Path(f"/proc/pressure/{kind}").read_text().splitlines()[0]
+        return line.split()[1] if line.startswith("some") else ""
+    except Exception:
+        return ""
+
+
+def trim_targets(n_loaded: int, n_shards: int, behind: int = 2) -> range:
+    """Shards safe to drop from the page cache: the ones SGLang finished at least `behind` shards ago (its last
+    tensor of a shard is still referenced while the next shard starts, so the one just finished keeps its mmap)."""
+    return range(0, max(0, min(n_loaded, n_shards) - behind + 1)) if n_loaded >= behind else range(0)
+
+
+def try_drop_caches() -> str:
+    """Best effort: drop all clean page cache (needs a writable /proc/sys; usually refused in a container)."""
+    try:
+        os.sync()
+        with open("/proc/sys/vm/drop_caches", "w") as f:
+            f.write("1\n")
+        return "ok"
+    except Exception as e:
+        return f"refused ({type(e).__name__})"
+
+
+TRIM = os.environ.get("OWN_CACHE_TRIM", "1") != "0"     # own6 switch: 0 = SGLang's own drop only, as own5-1
+
+
+def cache_trimmer(stop: threading.Event, model: Path, extra=(), every: float = 3.0, log_every: float = 60.0):
+    """own6: drop the shards SGLang has finished with (and our extra files) from the page cache while it loads,
+    and log their residency and the memory / IO pressure every minute. Stops when `stop` is set (server ready)."""
+    files = shard_files(model)
+    sg = Path("/kaggle/working/own_sglang.log")
+    dropped: set = set()
+    calls = 0
+    t_log = time.time()
+    for p in extra:
+        drop_cache(p)
+    while not stop.is_set():
+        try:
+            n = loaded_shards(sg.read_text(errors="replace")) if sg.exists() else 0
+        except Exception:
+            n = 0
+        for i in trim_targets(n, len(files)):
+            if i not in dropped or time.time() - t_log >= log_every - every:   # re-drop once a minute
+                calls += drop_cache(files[i])
+                dropped.add(i)
+        if time.time() - t_log >= log_every:
+            t_log = time.time()
+            try:
+                done = [resident_bytes(files[i]) for i in sorted(dropped)]
+                ahead = [resident_bytes(f) for f in files[n:n + 2]]
+                later = [resident_bytes(f) for f in files[n + 2:]]
+                ex = [resident_bytes(p) for p in extra]
+                g = lambda xs: sum(max(0, x) for x in xs) / GB
+                mi = meminfo()
+                log(f"trim: shards {n}/{len(files)}, dropped {len(dropped)} ({calls} calls); resident GB: done"
+                    f" {g(done):.1f}, current+next {g(ahead):.1f}, later {g(later):.1f}, extra {g(ex):.1f};"
+                    f" free {mi.get('MemFree', 0) / GB:.0f} GB, cached {mi.get('Cached', 0) / GB:.0f} GB;"
+                    f" pressure mem {pressure('memory')} io {pressure('io')}")
+            except Exception as e:
+                log(f"trim log failed: {type(e).__name__}: {e}")
+        stop.wait(every)
+    STATE["trim"] = {"dropped": len(dropped), "calls": calls}
 
 
 def _read_file(path: Path, stop: threading.Event, block: int = 16 << 20) -> int:
@@ -371,7 +508,8 @@ def _monitor(stop: threading.Event, every: float = 60.0):
                 n = -1
             log(f"load: shards {n}/38, loadavg {' '.join(la)}, available {mi.get('MemAvailable', 0) / GB:.0f} GB,"
                 f" cached {mi.get('Cached', 0) / GB:.0f} GB, anon {mi.get('AnonPages', 0) / GB:.0f} GB,"
-                f" dirty {mi.get('Dirty', 0) / GB:.1f} GB")
+                f" dirty {mi.get('Dirty', 0) / GB:.1f} GB, free {mi.get('MemFree', 0) / GB:.0f} GB,"
+                f" psi mem {pressure('memory')} io {pressure('io')}")
         except Exception:
             pass
 
@@ -406,7 +544,7 @@ def healthy(timeout=2.0) -> bool:
 
 
 STATE = {"proc": None, "error": None, "ready_s": None, "venv": None, "venv_s": None, "prefetch": None,
-         "prefetch_stop": None}
+         "prefetch_stop": None, "trim": None, "drop_caches": None}
 
 
 def diagnostics():
@@ -448,12 +586,26 @@ def _worker():
         STATE["venv_s"] = round(time.time() - t, 1)
         log(f"venv ready ({STATE['venv']}) in {STATE['venv_s']}s")
         env = cuda_env(venv)
+        extra = []
+        if TRIM:    # own6: free the page cache our own steps filled before SGLang starts reading 160 GB of shards
+            tar = find_venv_tar()
+            extra = [p for p in ([tar] if tar else []) + sorted(wheels.glob("*.whl")) if p.is_file()]
+            mi0 = meminfo().get("Cached", 0)
+            for p in extra:
+                drop_cache(p)
+            STATE["drop_caches"] = try_drop_caches()
+            log(f"pre-launch trim: {len(extra)} files dropped, drop_caches {STATE['drop_caches']}; cached"
+                f" {mi0 / GB:.0f} -> {meminfo().get('Cached', 0) / GB:.0f} GB")
         args = serve_args(venv, model)
         log("launch " + " ".join(args[1:]))
         out = open("/kaggle/working/own_sglang.log", "w")
         STATE["proc"] = subprocess.Popen(args, env=env, stdout=out, stderr=subprocess.STDOUT)
         mon = threading.Event()
         threading.Thread(target=_monitor, args=(mon,), name="own-monitor", daemon=True).start()
+        if TRIM:
+            threading.Thread(target=cache_trimmer, args=(mon, model, extra), name="own-trim", daemon=True).start()
+        else:
+            log("own cache trim off (OWN_CACHE_TRIM=0)")
         try:
             thp = Path("/sys/kernel/mm/transparent_hugepage/enabled").read_text().strip()
             log(f"transparent hugepages: {thp}")

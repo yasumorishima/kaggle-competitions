@@ -253,5 +253,96 @@ check("serve args: serial load + SGLang lookahead prefetch (4 readers) + drop ca
       and args[args.index("--weight-loader-prefetch-num-threads") + 1] == "4"
       and args[args.index("--load-format") + 1] == "safetensors")
 
+
+# own6: empty play plans are completed (goal words -> previous plan -> exploration)
+import random as _r
+KB = {"description": "Collect stars.", "controls": "Arrow keys move. Space jumps."}
+e1 = A.parse_plan("PHASE: play\nMOVE: none\nACT: none\nCLICK: none\nGOAL: Move right to collect stars, avoid red enemy.\nSCORE: 130", 1, 10.0)
+check("empty play: detected", e1.empty() and e1.phase == "play")
+A.complete_play(e1, None, KB, False, _r.Random(1))
+check(f"empty play: GOAL words -> ArrowRight ({e1.move}, {e1.filled})", e1.move == ("ArrowRight",) and e1.filled == "goal")
+e2 = A.parse_plan("PHASE: play\nMOVE: none\nACT: none\nCLICK: none\nGOAL: jump over the gap", 1, 10.0)
+A.complete_play(e2, None, KB, False, _r.Random(1))
+check("empty play: 'jump' -> Space", e2.act == "Space" and e2.filled == "goal")
+prevp = A.Plan("play", ("ArrowLeft",), "Space", None, "", 1, 4.0)
+e3 = A.parse_plan("PHASE: play\nMOVE: none\nACT: none\nCLICK: none\nGOAL: keep going", 1, 10.0)
+A.complete_play(e3, prevp, KB, False, _r.Random(1))
+check("empty play: no goal words -> previous plan's controls", e3.move == ("ArrowLeft",) and e3.act == "Space"
+      and e3.filled == "prev")
+e4 = A.parse_plan("PHASE: play\nMOVE: none\nACT: none\nCLICK: none\nGOAL: keep going", 1, 10.0)
+A.complete_play(e4, prevp, KB, True, _r.Random(1))
+check(f"empty play: stalled -> explore with another key ({e4.move})", e4.filled == "explore" and e4.move
+      and e4.move[0] != "ArrowLeft" and e4.act == "Space")
+e5 = A.parse_plan("PHASE: play\nMOVE: none\nACT: none\nCLICK: none\nGOAL: keep going", 1, 40.0)
+A.complete_play(e5, prevp, KB, False, _r.Random(1))
+check("empty play: old previous plan -> explore", e5.filled == "explore")
+e6 = A.parse_plan("PHASE: play\nMOVE: none\nACT: none\nCLICK: none\nGOAL: pick the best card", 1, 10.0)
+A.complete_play(e6, None, {"controls": "Click a card to select it."}, False, _r.Random(1))
+check(f"empty play: mouse-only game -> click spot ({e6.click})", e6.filled == "explore" and e6.click is not None
+      and not e6.move and 20 <= e6.click[0] <= 80)
+e7 = A.parse_plan("PHASE: play\nMOVE: none\nACT: none\nCLICK: none\nGOAL: go up", 1, 10.0)
+A.complete_play(e7, None, {"controls": "WASD to move."}, False, _r.Random(1))
+check("empty play: WASD game -> w", e7.move == ("w",))
+m1 = A.parse_plan("PHASE: menu\nMOVE: none\nACT: none\nCLICK: none\nGOAL: wait", 1, 10.0)
+check("empty play: menu / non-empty plans untouched", A.complete_play(m1, None, KB).filled is None
+      and A.complete_play(pl, None, KB).filled is None and A.complete_play(None, None, KB) is None)
+
+
+class _EmptyPlay:
+    def ask(self, system, user, image_b64, temperature=0.2):
+        return "PHASE: play\nMOVE: none\nACT: none\nCLICK: none\nGOAL: Move right to collect stars\nSCORE: 130"
+
+
+stp = A.probe(_EmptyPlay(), n=4)
+check(f"probe: empty play answers counted and filled ({stp['empty_play']}, {stp['filled']})",
+      stp["empty_play"] == 4 and set(stp["filled"]) == {"goal"} and stp["parse_rate"] == 1.0)
+os.environ["GGA_OWN_LLM"] = "off"
+plr = A.Planner(None)
+check("planner: filled counter present", plr.stats.get("filled") == 0)
+
+# own6: the progress-loop switch restores own4-2's prompt
+A.PROGRESS = False
+check("switch: OWN_PROGRESS=0 -> five-line prompt, no feedback lines",
+      A.system_prompt() is A.SYSTEM_PROMPT_OWN4 and "five lines" in A.build_user_text(KB, pl, {"elapsed": 5}, ["Results x"])
+      and "Results x" not in A.build_user_text(KB, pl, {"elapsed": 5}, ["Results x"]))
+A.PROGRESS = True
+check("switch: default -> six-line prompt", A.system_prompt() is A.SYSTEM_PROMPT and "SCORE" in A.system_prompt())
+
+# own6: our page-cache trimmer
+check("trim targets: two shards behind the loader", list(S.trim_targets(5, 38)) == [0, 1, 2, 3]
+      and list(S.trim_targets(1, 38)) == [] and list(S.trim_targets(0, 38)) == [] and max(S.trim_targets(38, 38)) == 36)
+_t2 = Path(_tf.mkdtemp())
+try:
+    fb = _t2 / "f.bin"
+    fb.write_bytes(os.urandom(8 << 20))
+    os.sync()
+    open(fb, "rb").read()
+    r0 = S.resident_bytes(fb)
+    S.drop_cache(fb)
+    r1 = S.resident_bytes(fb)
+    check(f"drop_cache + resident_bytes: {r0 >> 20} MB -> {r1 >> 20} MB", r0 > 0 and 0 <= r1 < r0)
+    check("resident_bytes: missing file -> -1; drop_cache: missing -> False",
+          S.resident_bytes(_t2 / "nope") == -1 and S.drop_cache(_t2 / "nope") is False)
+    # the trimmer drops finished shards while a fake SGLang log advances, and stops on the event
+    (_t2 / "m").mkdir()
+    for i in range(1, 7):
+        (_t2 / "m" / f"model-0000{i}-of-00006.safetensors").write_bytes(os.urandom(1 << 20))
+    S.LOG = _t2 / "serve.log"
+    _sg = Path("/kaggle/working/own_sglang.log")
+    if _sg.parent.is_dir() and os.access(_sg.parent, os.W_OK):
+        _sg.write_text("Loading safetensors checkpoint shards: 50% Completed | 3/6 [00:10<")
+        ev = __import__("threading").Event()
+        th = __import__("threading").Thread(target=S.cache_trimmer, args=(ev, _t2 / "m", [fb], 0.05, 0.2))
+        th.start(); time.sleep(0.6); ev.set(); th.join(2)
+        _sg.unlink()
+        check(f"trimmer: shards 0-1 dropped at 3/6, stops ({S.STATE.get('trim')})",
+              not th.is_alive() and S.STATE["trim"]["dropped"] == 2)
+    else:
+        print("skip trimmer thread test (no /kaggle/working)")
+finally:
+    _sh.rmtree(_t2, ignore_errors=True)
+args6 = S.serve_args(Path("/v"), Path("/m"))
+check("own6: trim switch on by default", S.TRIM is True)
+
 print(f"\n{'ALL PASS' if not FAILS else 'FAILED: ' + ', '.join(FAILS)} (validate={'on' if validate else 'off'})")
 sys.exit(1 if FAILS else 0)

@@ -15,7 +15,11 @@ Layers
   costs nothing: the fast layer keeps playing with the last good plan (or none).
 - Progress loop (own5): each answer also reads the on-screen score; what followed each recent plan (score change,
   game lost, menu) is fed back in the next request, and a score that has not risen for NO_GAIN_S asks for different
-  controls at a higher temperature (class Progress).
+  controls at a higher temperature (class Progress). Switch: OWN_PROGRESS=0 restores own4-2's five-line prompt with
+  no feedback and the base temperature.
+- Empty play plans (own6): an answer that reads a play screen but gives no MOVE, ACT or CLICK (own4-2's and own5-1's
+  self-checks: the prompt rule alone did not stop it) is completed by complete_play: the keys its own GOAL names,
+  else the previous play plan's controls (unless the score has stalled), else an exploration pick from the brief.
 - Hold policy: measures the reply latency the harness reports (last_action.wall_latency_s) and sets how long a
   movement hold lasts and when the next reply should replace it, so a hold never runs out before the next reply can
   take effect (the measured cost of reply latency in this game is large: the authors of the public agents report
@@ -69,6 +73,9 @@ IMG_SIDE = 768         # long side of the frame sent to the LLM
 HIST_N = 4             # finished plan spans shown to the planner with what followed each (score change, game over)
 NO_GAIN_S = 12.0       # game seconds without a score rise (with a score on screen) that count as "not working"
 TEMP_BASE, TEMP_STALL = 0.2, 0.7   # sampling temperature; higher while stalled so the next plan differs
+PROGRESS = os.environ.get("OWN_PROGRESS", "1") != "0"   # own6 switch for the own5 progress loop (0 = own4-2's prompt)
+# ---- empty play plans (own6) ----------------------------------------------------------------------------------
+FILL_PREV_S = 20.0     # game seconds a previous play plan's controls may stand in for an empty one
 # ---- hold policy ---------------------------------------------------------------------------------------------
 HOLD_MIN_MS, HOLD_MAX_MS = 200, 2000
 LAT_WINDOW = 40
@@ -222,11 +229,15 @@ class HoldPolicy:
 
 # ---- slow layer (ours) ----------------------------------------------------------------------------------------
 class Plan:
-    __slots__ = ("phase", "move", "act", "click", "goal", "game", "made_at", "raw", "score")
+    __slots__ = ("phase", "move", "act", "click", "goal", "game", "made_at", "raw", "score", "filled")
 
     def __init__(self, phase="play", move=(), act=None, click=None, goal="", game=0, made_at=0.0, raw="", score=None):
         self.phase, self.move, self.act, self.click, self.goal = phase, tuple(move), act, click, goal
         self.game, self.made_at, self.raw, self.score = game, made_at, raw, score
+        self.filled = None          # own6: how an empty play plan was completed ("goal", "prev", "explore")
+
+    def empty(self) -> bool:
+        return not self.move and self.act is None and self.click is None
 
     def key(self) -> tuple:
         """What the controller does under this plan (clicks to a 10% grid), to merge repeats into one span."""
@@ -252,6 +263,21 @@ SYSTEM_PROMPT = (
     "raised the score, and change the keys or the click when a plan did not raise it or the game was lost.")
 
 
+SYSTEM_PROMPT_OWN4 = (    # own4-2's prompt (five lines, no feedback), used when OWN_PROGRESS=0
+    "You steer a fast reflex controller that plays an unknown browser game for you. The controller presses keys and "
+    "clicks many times per second; you only set its direction every few seconds from one screenshot. "
+    "Answer with exactly five lines and nothing else:\n"
+    "PHASE: menu | play | over   (menu = title/settings/instructions screen, over = lost/won/result screen)\n"
+    "MOVE: the keys that move the player toward the goal now, joined by +, or none\n"
+    "ACT: one key that acts (jump, shoot, confirm, start), or none\n"
+    "CLICK: x,y in percent of the screen (0-100) of the one thing to click now (a button, a target), or none\n"
+    "GOAL: what to do next, under 12 words")
+
+
+def system_prompt() -> str:
+    return SYSTEM_PROMPT if PROGRESS else SYSTEM_PROMPT_OWN4
+
+
 def build_user_text(brief_info: dict, prev: Plan | None, notes: dict, progress: list | None = None) -> str:
     """Our state for the planner: the brief, the previous plan and what the controller saw since; own5: the
     progress lines (Progress.lines: what followed each recent plan, and a stall warning)."""
@@ -264,8 +290,8 @@ def build_user_text(brief_info: dict, prev: Plan | None, notes: dict, progress: 
                      f"stuck episodes: {notes.get('stucks', 0)}; restarts seen: {notes.get('restarts', 0)}.")
         if notes.get("best_family"):
             lines.append(f"Inputs that changed the screen most: {notes['best_family']}.")
-    lines += list(progress or [])
-    lines.append("Give the six lines for the screenshot below.")
+    lines += list(progress or []) if PROGRESS else []
+    lines.append(f"Give the {'six' if PROGRESS else 'five'} lines for the screenshot below.")
     return "\n".join(lines)
 
 
@@ -318,6 +344,57 @@ def parse_score(s: str):
     except ValueError:
         return None
     return v if math.isfinite(v) else None
+
+
+_GOAL_WORDS = (("right", "ArrowRight"), ("left", "ArrowLeft"), ("up", "ArrowUp"), ("down", "ArrowDown"),
+               ("forward", "ArrowRight"), ("climb", "ArrowUp"), ("descend", "ArrowDown"))
+_GOAL_ACTS = ("jump", "shoot", "fire", "attack", "flap", "boost")
+_WASD = {"ArrowUp": "w", "ArrowLeft": "a", "ArrowDown": "s", "ArrowRight": "d"}
+
+
+def complete_play(plan: Plan | None, prev: Plan | None, info: dict, stalled: bool = False, rng=None):
+    """own6 (ours): a play plan with no MOVE, ACT or CLICK leaves the actor nothing to carry out, and the self-checks
+    of own4-2 and own5-1 showed the model gives one even when told not to. Fill it, in this order:
+      1. 'goal': the direction / action words of its own GOAL ('Move right to collect stars' -> ArrowRight);
+      2. 'prev': the controls of the previous play plan of this game, if under FILL_PREV_S old and the score is not
+         stalled (a stalled score means those controls are not working);
+      3. 'explore': one move key from the brief's key set, different from the previous plan's first key (a click
+         spot instead in a mouse-only game), plus Space when the brief names jump / space.
+    Returns the same Plan object (filled in place, .filled set) or the input unchanged when nothing is needed."""
+    if plan is None or plan.phase != "play" or not plan.empty():
+        return plan
+    rng = rng or random
+    b = Brief(info or {})
+    wasd = b.wasd and not b.arrows
+    g = (plan.goal or "").lower()
+    move = []
+    for w, k in _GOAL_WORDS:
+        if re.search(r"\b" + w + r"\b", g):
+            k = _WASD.get(k, k) if wasd else k
+            if k not in move:
+                move.append(k)
+    act = None
+    if any(re.search(r"\b" + w, g) for w in _GOAL_ACTS):
+        act = "Space" if (b.space or b.jump or not b.named_keys) else b.named_keys[0]
+    if move or act:
+        plan.move, plan.act, plan.filled = tuple(move[:2]), act, "goal"
+        return plan
+    if (prev is not None and prev.phase == "play" and not prev.empty() and prev.game == plan.game
+            and plan.made_at - prev.made_at <= FILL_PREV_S and not stalled):
+        plan.move, plan.act, plan.click, plan.filled = prev.move, prev.act, prev.click, "prev"
+        return plan
+    if (b.clicks or b.mouse_aim) and not (b.arrows or b.wasd):     # a mouse game: explore with a click spot
+        plan.click = (rng.uniform(20, 80), rng.uniform(25, 85))
+        plan.act = "Space" if (b.space or b.jump) else None
+        plan.filled = "explore"
+        return plan
+    keys = b.move_keys()
+    if prev is not None and prev.move and len(keys) > 1:
+        keys = [k for k in keys if k != prev.move[0]] or keys
+    plan.move = (rng.choice(keys),)
+    plan.act = "Space" if (b.space or b.jump) else None
+    plan.filled = "explore"
+    return plan
 
 
 class Progress:
@@ -429,7 +506,8 @@ class HttpBackend:
 
 class DummyBackend:
     """A fake planner for CPU tests: waits `latency` seconds (+-30%), then answers from the brief alone (keys it
-    names, random click spots), and about 1 answer in 10 is malformed, to exercise the parser and the fallbacks."""
+    names, random click spots), and about 1 answer in 10 is malformed, to exercise the parser and the fallbacks;
+    own6: about 15% of its play answers give no MOVE, ACT or CLICK."""
 
     def __init__(self, latency: float = 0.8, seed: int = 7):
         self.latency, self.rng = latency, random.Random(seed)
@@ -449,6 +527,8 @@ class DummyBackend:
         phase = r.choice(["play"] * 6 + ["menu", "over"])
         self.score = getattr(self, "score", 0) + (r.choice([0, 0, 10]) if phase == "play" else 0)
         score = "none" if r.random() < 0.2 else f"{self.score:,}"
+        if phase == "play" and r.random() < 0.15:     # own6: empty play answers, as the real model gives some
+            move, act, click = "none", "none", "none"
         return (f"PHASE: {phase}\nMOVE: {move}\nACT: {act}\nCLICK: {click}\nGOAL: try the {move} direction\n"
                 f"SCORE: {score}")
 
@@ -498,7 +578,8 @@ def probe(backend, n: int = 12, frames=None, info=None) -> dict:
     frames = frames if frames is not None else probe_frames()
     info = info or {"description": "Collect stars and avoid the red enemies. The score is shown at the top.",
                     "controls": "Press Space or click PLAY to start. Arrow keys move. Space jumps."}
-    st = {"asked": 0, "parsed": 0, "failed": 0, "errors": [], "samples": [], "lat": [], "scores": []}
+    st = {"asked": 0, "parsed": 0, "failed": 0, "errors": [], "samples": [], "lat": [], "scores": [],
+          "empty_play": 0, "filled": []}
     prev = None
     prog = Progress()
     for i in range(n):
@@ -506,10 +587,14 @@ def probe(backend, n: int = 12, frames=None, info=None) -> dict:
         notes = {"elapsed": 5.0 * i, "total": 600, "still": i % 3 == 2, "stucks": i // 3, "restarts": 0}
         t0 = time.monotonic()
         try:
-            text = backend.ask(SYSTEM_PROMPT, build_user_text(info, prev, notes, prog.lines(notes["elapsed"])),
-                               jpeg_for_llm(frame) if frame else None,
-                               TEMP_STALL if prog.stalled(notes["elapsed"]) else TEMP_BASE)
+            stalled = PROGRESS and prog.stalled(notes["elapsed"])
+            text = backend.ask(system_prompt(), build_user_text(info, prev, notes, prog.lines(notes["elapsed"])),
+                               jpeg_for_llm(frame) if frame else None, TEMP_STALL if stalled else TEMP_BASE)
             plan = parse_plan(text, 0, notes["elapsed"])
+            if plan is not None and plan.phase == "play" and plan.empty():
+                st["empty_play"] += 1
+                complete_play(plan, prev, info, stalled, random.Random(i))
+                st["filled"].append(plan.filled)
             if plan is not None:
                 prog.add(plan, notes["still"])
                 st["scores"].append(plan.score)
@@ -550,8 +635,9 @@ class Planner:
         self.plan: Plan | None = None
         self.last_ask = 0.0
         self.urgent = False
-        self.stats = {"asked": 0, "parsed": 0, "failed": 0, "lat": [], "scored": 0, "stalled": 0}
+        self.stats = {"asked": 0, "parsed": 0, "failed": 0, "lat": [], "scored": 0, "stalled": 0, "filled": 0}
         self.progress = Progress()
+        self.rng = random.Random(4242)
         self.thread = None
         if backend is not None:
             self.thread = threading.Thread(target=self._loop, name="planner", daemon=True)
@@ -560,7 +646,7 @@ class Planner:
     def new_game(self, game: int, info: dict):
         with self.lock:
             self.game, self.info, self.plan, self.frame, self.urgent = game, dict(info or {}), None, None, True
-            self.stats = {"asked": 0, "parsed": 0, "failed": 0, "lat": [], "scored": 0, "stalled": 0}
+            self.stats = {"asked": 0, "parsed": 0, "failed": 0, "lat": [], "scored": 0, "stalled": 0, "filled": 0}
             self.progress = Progress()
         self.wake.set()
 
@@ -587,13 +673,16 @@ class Planner:
                 self.urgent = False
                 prog = self.progress
                 now = notes.get("elapsed", 0.0)
-                stalled = prog.stalled(now)
+                stalled = PROGRESS and prog.stalled(now)
                 user = build_user_text(info, prev, notes, prog.lines(now))
             self.last_ask = t0 = time.monotonic()
             text, plan = "", None
             try:
-                text = self.backend.ask(SYSTEM_PROMPT, user, jpeg_for_llm(frame), TEMP_STALL if stalled else TEMP_BASE)
+                text = self.backend.ask(system_prompt(), user, jpeg_for_llm(frame), TEMP_STALL if stalled else TEMP_BASE)
                 plan = parse_plan(text, game, notes.get("elapsed", 0.0))
+                if plan is not None and plan.phase == "play" and plan.empty():
+                    complete_play(plan, prev if (prev is not None and prev.game == game) else None, info, stalled,
+                                  self.rng)
             except Exception as e:  # a dead server or a timeout: the fast layer plays on
                 text = f"error {type(e).__name__}"
             dt = time.monotonic() - t0
@@ -608,6 +697,7 @@ class Planner:
                     self.stats["parsed"] += 1
                     self.stats["scored"] += plan.score is not None
                     self.stats["stalled"] += bool(stalled)
+                    self.stats["filled"] += plan.filled is not None
                     if prog is self.progress:
                         prog.add(plan, bool(notes.get("still")))
                     self.plan = plan
@@ -652,7 +742,8 @@ class Agent:
         med = lat[len(lat) // 2] if lat else None
         print(f"own: game {self.games} turns={self.turn} stucks={self.stucks} restarts={self.restarts} "
               f"counts={self.counts} plans asked={st['asked']} parsed={st['parsed']} failed={st['failed']} "
-              f"scored={st.get('scored')} stalled={st.get('stalled')} lost={self.planner.progress.lost} "
+              f"scored={st.get('scored')} stalled={st.get('stalled')} filled={st.get('filled')} "
+              f"lost={self.planner.progress.lost} "
               f"plan_lat_med={med} hold_gap={self.hold.gap():.1f}s", flush=True)
 
     def _plan(self, elapsed):
