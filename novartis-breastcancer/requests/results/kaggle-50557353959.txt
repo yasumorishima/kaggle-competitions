@@ -1,0 +1,48 @@
+request: nv-1220-coxD-g
+run: 50557353959  status: success  action: kernel  dir: novartis-breastcancer/kernels/coxD  submit: yes
+kernel: yasunorim/novartis-coxd  version: 1
+memo: coxD: component D = published prognostic factors as prior means. coxC with ONE change: the L2 penalty of the own Cox and own Weibull AFT members is centred at 0.5 x (published log-HR per unit x column SD) for 33 columns with a published effect (stage/metastatic, grade, ER/PR/HER2, number of sites, brain, de novo, years since diagnosis, DFI, chemo/fulvestrant partner, prior progression/lines, ECOG level/change, QoL/physical functioning/symptoms, weight change) instead of 0; GBDT member and columns unchanged. Hypothesis: external (trial/registry) effect sizes pull the linear members toward relations that hold in the trial population, so the unseen trial stratum ranks better without losing the observational half. Paired CV vs coxC (5 folds x 5 reps, same folds): obs +0.0018 95%CI [+0.0002,+0.0033], trial-like proxy +0.0011 [-0.0009,+0.0030]; fresh seeds obs +0.0026 [+0.0007,+0.0045], proxy +0.0018 [-0.0002,+0.0039]. obs CV 0.6352 (coxC 0.6334), Spearman vs coxC 0.989. Tried 4 forms (kappa 0.5 this; kappa 1.0 +0.0017/+0.0027 obs but proxy ~0; fixed published index as 4th member -0.0019 obs / -0.0049 proxy; index alone 0.595). Effect is below the public-LB noise (SD 0.02-0.03); the test is for the trial half. Own code 100%. Sources for the prior log-HRs (published prognostic literature, used as numbers only, no code): Largillier R et al., Prognostic factors in 1038 women with metastatic breast cancer, Ann Oncol 2008 (ER, PS, number of sites, brain, grade); Lobbezoo DJ et al., de novo vs recurrent metastatic breast cancer prognosis, Br J Cancer 2015 (de novo, metastasis-free interval); Cardoso F et al., 5th ESO-ESMO ABC guidelines (ABC5), Ann Oncol 2020 (endocrine resistance / DFI, chemo for visceral crisis, HER2); Rakha EA et al., histological grade, Breast Cancer Res 2010; Bae SY et al., single hormone receptor-positive (PR-negative) prognosis, BMC Cancer 2015; Quinten C et al., baseline QoL as prognostic indicator (EORTC IPD meta-analysis), Lancet Oncol 2009; Dewys WD et al., prognostic effect of weight loss, Am J Med 1980; Partridge AH et al., young age and survival, JCO 2016; Slamon DJ et al., MONALEESA-3 (first vs second line), JCO 2018; Burris HA et al., ribociclib dose reductions and efficacy, Br J Cancer 2021 (no prior on dose columns). Masked receptor/site columns identified by prevalence only (no outcome): RECSTATUS3 98% positive=ER, RECSTATUS2 87%=PR, RECSTATUS1 3%=HER2, METALOC3 1%=brain. Run note: pushed on a GPU machine only because the 5 batch CPU sessions are all held by the Santa search shards (~10 h); the code is CPU-only and unchanged.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/novartis-coxd
+[{"stream_name":"stdout","time":12.729248648,"data":"data root /kaggle/input/novartis-breastcancer\n"}
+,{"stream_name":"stdout","time":15.011537559,"data":"n cols 75 train C (in-sample) 0.6841\n"}
+,{"stream_name":"stdout","time":15.029393334,"data":"            USUBJID  prediction\n"}
+,{"stream_name":"stdout","time":15.029411267,"data":"0  4795cdeb28d919b0    2.500000\n"}
+,{"stream_name":"stdout","time":15.029415552,"data":"1  5cb6a749c9ebbc49    3.000000\n"}
+,{"stream_name":"stdout","time":15.029419021,"data":"2  615ce78eb40c918b    1.833333\n"}
+,{"stream_name":"stdout","time":15.029423215,"data":"3  6ce13da84ac72202    0.833333\n"}
+,{"stream_name":"stdout","time":15.029427838,"data":"4  97cdfc22aa0886ca    1.333333 6\n"}
+,{"stream_name":"stderr","time":18.724768413,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":18.724794448,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":18.962065434,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":18.962089392,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":19.885180233,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":21.132735804,"data":"[NbConvertApp] Writing 518939 bytes to __results__.html\n"}
+]Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.csv,2026-12-20 00:07:07.713000,"coxD component D: published prognostic log-HRs as prior means of Cox/Weibull members, obs CV +0.002 vs coxC [run 50557353959]",SubmissionStatus.PENDING,,
+submission.csv,2026-12-19 06:04:17.867000,"coxC component C: rank avg Cox+Weibull AFT+GBDT-Cox, trial-fragile cols dropped, obs CV +0.002 vs coxB [run 50452111268]",SubmissionStatus.COMPLETE,0.70,
+submission.csv,2026-12-19 05:58:13.853000,"coxB component B: anchored-window value changes replace record-timing summaries, obs CV +0.006 vs coxA [run 50451556876]",SubmissionStatus.COMPLETE,0.69,
+
+output files:
+total 16
+drwxr-xr-x  2 runner runner 4096 Dec 20 00:07 .
+drwxrwxrwt 12 root   root   4096 Dec 20 00:07 ..
+-rw-r--r--  1 runner runner 1537 Dec 20 00:07 novartis-coxd.log
+-rw-r--r--  1 runner runner  190 Dec 20 00:07 submission.csv
+[{"stream_name":"stdout","time":12.729248648,"data":"data root /kaggle/input/novartis-breastcancer\n"}
+,{"stream_name":"stdout","time":15.011537559,"data":"n cols 75 train C (in-sample) 0.6841\n"}
+,{"stream_name":"stdout","time":15.029393334,"data":"            USUBJID  prediction\n"}
+,{"stream_name":"stdout","time":15.029411267,"data":"0  4795cdeb28d919b0    2.500000\n"}
+,{"stream_name":"stdout","time":15.029415552,"data":"1  5cb6a749c9ebbc49    3.000000\n"}
+,{"stream_name":"stdout","time":15.029419021,"data":"2  615ce78eb40c918b    1.833333\n"}
+,{"stream_name":"stdout","time":15.029423215,"data":"3  6ce13da84ac72202    0.833333\n"}
+,{"stream_name":"stdout","time":15.029427838,"data":"4  97cdfc22aa0886ca    1.333333 6\n"}
+,{"stream_name":"stderr","time":18.724768413,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":18.724794448,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":18.962065434,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":18.962089392,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":19.885180233,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":21.132735804,"data":"[NbConvertApp] Writing 5
