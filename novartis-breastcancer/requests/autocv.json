@@ -1,0 +1,10 @@
+{
+ "id": "a1",
+ "memo": "first run: the submitted/draft versions (cox0, coxC, coxD, coxDE, coxF, Fnf) paired vs coxDE + Optuna 20 trials around coxDE",
+ "run": "pending",
+ "reps": 3,
+ "seed0": 100,
+ "nboot": 200,
+ "optuna_trials": 20,
+ "auto": {"enabled": "yes", "run": "pending", "reps": 3, "seed0": 100, "nboot": 200, "optuna_trials": 30}
+}
