@@ -1,0 +1,10 @@
+{
+ "id": "a2",
+ "memo": "replication of a1 on other seeds (500-502), now with the ledger/tsv files kept (a1's csv/log were dropped by .gitignore); Optuna 30 trials",
+ "run": "all",
+ "reps": 3,
+ "seed0": 500,
+ "nboot": 200,
+ "optuna_trials": 30,
+ "auto": {"enabled": "yes", "run": "pending", "reps": 3, "seed0": 100, "nboot": 200, "optuna_trials": 30}
+}

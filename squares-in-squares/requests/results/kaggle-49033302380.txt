@@ -1,0 +1,9 @@
+request: own-v6
+memo: 自前の割合 100%（作図・最適化・検査はすべて自前。記録ページは L の値と構造の説明文だけを読み、座標・公開コードは不使用）。仮説：無駄の大半は大きい n の帯が壁に 45° で当たる切れ目（≈0.29r）と L の段の粗さにあり、自前の新しい族 brect（−0.364）と bandc（−0.323）、小さい n 8 本（−0.027）で、LB も手元どおり 23.6684→22.9452（−0.723）動く。効果量は手元の主催の採点の写しで確定（v1〜v5 は LB と完全一致）。全 1000 本合格。kaggle-notes #46。
+submit: yes  built: yes
+---
+total=22.945212 grid=28.937670 improved_n=438 all_ok=True
+total=22.945212 infeasible=0
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+  0%|          | 0.00/25.0M [00:00<?, ?B/s]  4%|▎         | 944k/25.0M [00:00<00:02, 8.49MB/s] 51%|█████▏    | 12.9M/25.0M [00:00<00:00, 72.6MB/s]100%|██████████| 25.0M/25.0M [00:00<00:00, 43.2MB/s]
+Successfully submitted to Squares in Squares

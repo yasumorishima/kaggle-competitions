@@ -1,0 +1,36 @@
+DE B_ql_late missing: real 0.487 shifted 0.745
+Fs B_ql_late missing: real 0.481 shifted 0.481
+Fnf B_ql_late missing: real 0.487 shifted 0.745
+Fpct B_ql_late missing: real 0.487 shifted 0.745
+F B_ql_late missing: real 0.481 shifted 0.481
+rep 0 71s
+rep 1 164s
+rep 2 235s
+rep 3 300s
+rep 4 365s
+reps=5 seed0=100; paired diffs (t 95% CI over reps)
+DE_real  obs=0.6359 proxy=0.6423 vs DE_real: d_obs=+0.0000 [+0.0000,+0.0000] d_px=+0.0000 [+0.0000,+0.0000]
+DE_sim   obs=0.6340 proxy=0.6390 vs DE_sim: d_obs=+0.0000 [+0.0000,+0.0000] d_px=+0.0000 [+0.0000,+0.0000]
+Fs_real  obs=0.6349 proxy=0.6412 vs DE_real: d_obs=-0.0010 [-0.0020,+0.0001] d_px=-0.0011 [-0.0018,-0.0003]
+Fs_sim   obs=0.6350 proxy=0.6412 vs DE_sim: d_obs=+0.0009 [-0.0005,+0.0024] d_px=+0.0022 [+0.0004,+0.0040]
+Fnf_real obs=0.6370 proxy=0.6426 vs DE_real: d_obs=+0.0011 [+0.0003,+0.0019] d_px=+0.0004 [-0.0019,+0.0026]
+Fnf_sim  obs=0.6362 proxy=0.6419 vs DE_sim: d_obs=+0.0022 [+0.0013,+0.0031] d_px=+0.0030 [+0.0009,+0.0050]
+Fpct_real obs=0.6361 proxy=0.6421 vs DE_real: d_obs=+0.0002 [-0.0010,+0.0014] d_px=-0.0002 [-0.0014,+0.0010]
+Fpct_sim obs=0.6345 proxy=0.6389 vs DE_sim: d_obs=+0.0004 [-0.0007,+0.0015] d_px=-0.0001 [-0.0014,+0.0013]
+F_real   obs=0.6361 proxy=0.6412 vs DE_real: d_obs=+0.0002 [-0.0028,+0.0032] d_px=-0.0011 [-0.0041,+0.0019]
+F_sim    obs=0.6361 proxy=0.6412 vs DE_sim: d_obs=+0.0020 [-0.0006,+0.0047] d_px=+0.0022 [-0.0004,+0.0048]
+DE  schedule cost sim-real: obs -0.0019 [-0.0030,-0.0008] proxy -0.0033 [-0.0046,-0.0020]
+Fs  schedule cost sim-real: obs +0.0000 [-0.0000,+0.0000] proxy -0.0000 [-0.0000,+0.0000]
+Fnf schedule cost sim-real: obs -0.0008 [-0.0017,+0.0002] proxy -0.0007 [-0.0020,+0.0006]
+Fpct schedule cost sim-real: obs -0.0017 [-0.0025,-0.0008] proxy -0.0032 [-0.0041,-0.0023]
+F   schedule cost sim-real: obs +0.0000 [-0.0000,+0.0000] proxy +0.0000 [-0.0000,+0.0000]
+DE_real spearman vs DE_real (last rep): 1.0 | vs DE_sim: 0.9833
+DE_sim spearman vs DE_real (last rep): 0.9833 | vs DE_sim: 1.0
+Fs_real spearman vs DE_real (last rep): 0.9937 | vs DE_sim: 0.9785
+Fs_sim spearman vs DE_real (last rep): 0.9937 | vs DE_sim: 0.9785
+Fnf_real spearman vs DE_real (last rep): 0.9782 | vs DE_sim: 0.9732
+Fnf_sim spearman vs DE_real (last rep): 0.9673 | vs DE_sim: 0.9793
+Fpct_real spearman vs DE_real (last rep): 0.9955 | vs DE_sim: 0.9789
+Fpct_sim spearman vs DE_real (last rep): 0.9798 | vs DE_sim: 0.995
+F_real spearman vs DE_real (last rep): 0.9686 | vs DE_sim: 0.9631
+F_sim spearman vs DE_real (last rep): 0.9686 | vs DE_sim: 0.9631

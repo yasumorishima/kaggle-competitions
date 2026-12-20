@@ -1,0 +1,22 @@
+{
+ "id": "yasunorim/ntl-qlr-train",
+ "title": "ntl-qlr-train",
+ "code_file": "main.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_tpu": false,
+ "machine_shape": "NvidiaTeslaT4",
+ "enable_internet": false,
+ "dataset_sources": [
+  "yasunorim/ntl-pool-v19"
+ ],
+ "competition_sources": [
+  "name-that-llm"
+ ],
+ "kernel_sources": [],
+ "model_sources": [
+  "qwen-lm/qwen-3/Transformers/1.7b-base/1"
+ ]
+}
