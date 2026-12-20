@@ -1,0 +1,19 @@
+{
+ "about": "Candidate table for src/autocv.py. Each recipe overrides autocv.DEFAULT (feat B|core0, late mean57|last29, drop_shift, flags, members cox/wb/gb/rsf, cox_l2, signs, prior_mult, kappa, gb_*, rsf_*, weights, drop=[column prefixes]). A run measures every active candidate whose recipe hash has not yet been measured against the current reference (run: pending). Add a row to test a new component; never edit a measured row (make a new name).",
+ "ref": "coxDE",
+ "candidates": [
+  {"name": "cox0",  "note": "LB 0.70 (12-18). L2-Cox on the clinical core incl. record-timing summaries", "recipe": {"feat": "core0", "members": ["cox"], "signs": false, "prior_mult": 1.0, "drop_shift": false}},
+  {"name": "coxC",  "note": "LB 0.70 (12-19). Cox+Weibull+GBDT rank average, component B features, shift columns dropped", "recipe": {}},
+  {"name": "coxD",  "note": "LB 0.70 (12-20). coxC + published log-HR prior means (kappa 0.5)", "recipe": {"kappa": 0.5}},
+  {"name": "coxDE", "note": "draft. coxD + own log-rank survival forest as a 4th member", "recipe": {"kappa": 0.5, "members": ["cox", "wb", "gb", "rsf"]}},
+  {"name": "coxF",  "note": "draft. coxDE without missing flags, late window = last value in [29,99]", "recipe": {"kappa": 0.5, "members": ["cox", "wb", "gb", "rsf"], "flags": false, "late": "last29"}},
+  {"name": "Fnf",   "note": "coxDE without missing flags only", "recipe": {"kappa": 0.5, "members": ["cox", "wb", "gb", "rsf"], "flags": false}}
+ ],
+ "optuna_space": {
+  "cox_l2": ["float", 0.1, 3.0, "log"],
+  "prior_mult": ["float", 1.0, 10.0, "log"],
+  "kappa": ["float", 0.0, 1.0],
+  "gb_rounds": ["int", 100, 500],
+  "gb_leaves": ["int", 3, 9]
+ }
+}
