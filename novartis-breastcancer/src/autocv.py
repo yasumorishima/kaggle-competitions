@@ -276,7 +276,7 @@ def evaluate(D, cands, ref, seeds, nboot, threads, log):
     return pd.DataFrame(rows), noise, sanity, per
 
 
-def optuna_search(D, base_name, cands, space, trials, threads, log, seed=7):
+def optuna_search(D, base_name, cands, space, trials, threads, log, seed=7, tpe_seed=7):
     """search on 2/3 of the patients (own CV seeds 9000+), confirm on the held-out third (paired vs the base)."""
     import optuna
     optuna.logging.set_verbosity(optuna.logging.WARNING)
@@ -303,7 +303,7 @@ def optuna_search(D, base_name, cands, space, trials, threads, log, seed=7):
             sub = CMat(D.t[pool], D.e[pool])
             vals.append(0.5 * sub.c(a) + 0.5 * sub.c(b))
         return float(np.mean(vals))
-    st = optuna.create_study(direction='maximize', sampler=optuna.samplers.TPESampler(seed=seed))
+    st = optuna.create_study(direction='maximize', sampler=optuna.samplers.TPESampler(seed=tpe_seed))   # pool split fixed (seed), search path varies per run
     st.enqueue_trial({k: base[k] for k in space})       # trial 0 = the base itself
     t0 = time.time()
     st.optimize(objective, n_trials=trials)
@@ -366,7 +366,8 @@ def main():
     if ot > 0:
         space = req.get('optuna_space') or table.get('optuna_space')
         obase = req.get('optuna_base', ref)
-        bestr, opt = optuna_search(D, obase, cands, space, ot, threads, log)
+        bestr, opt = optuna_search(D, obase, cands, space, ot, threads, log,
+                                  tpe_seed=int(hashlib.sha1(rid.encode()).hexdigest()[:6], 16))
         oname = f'opt{rid}'
         cands[oname] = {k: v for k, v in bestr.items()}
         names.append(oname)
