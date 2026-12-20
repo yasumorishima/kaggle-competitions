@@ -1,0 +1,16 @@
+auto cycle run 50620006227  submit: yes allowed: yes sent: yes
+---
+ran 66 n: [5, 30, 45, 57, 74, 101, 102, 145, 146, 227, 228, 229, 334, 336, 339, 369, 374, 401, 406, 421, 447, 458, 461, 466, 468, 486, 497, 505, 507, 539, 581, 584, 586, 590, 630, 631, 637, 642, 655, 684, 690, 691, 732, 738, 742, 745, 746, 747, 749, 753, 787, 793, 810, 814, 818, 865, 875, 915, 923, 930, 979, 986, 989, 991, 992, 999]
+improved n=102: 10.614730 -> 10.612878  score -0.000183
+improved n=810: 28.959000 -> 28.953037  score -0.000210
+improved n=865: 29.926500 -> 29.920557  score -0.000202
+improved n=991: 31.959000 -> 31.953839  score -0.000164
+IMPROVED=4
+total=22.871807 grid=28.937670 improved_n=476 all_ok=True
+total=22.871807 infeasible=0
+# total 22.8718070000 prev 22.873054 all_ok True checker_bad False submits_today 2
+SUBMIT=yes
+TOTAL=22.8718070000
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+  0%|          | 0.00/25.6M [00:00<?, ?B/s]  6%|▌         | 1.56M/25.6M [00:00<00:01, 14.5MB/s] 28%|██▊       | 7.14M/25.6M [00:00<00:00, 38.4MB/s] 55%|█████▌    | 14.1M/25.6M [00:00<00:00, 52.5MB/s] 87%|████████▋ | 22.2M/25.6M [00:00<00:00, 63.7MB/s]100%|██████████| 25.6M/25.6M [00:00<00:00, 30.9MB/s]
+Successfully submitted to Squares in Squares
