@@ -276,7 +276,7 @@ def evaluate(D, cands, ref, seeds, nboot, threads, log):
     return pd.DataFrame(rows), noise, sanity, per
 
 
-def optuna_search(D, base_name, cands, space, trials, threads, log, seed=7):
+def optuna_search(D, base_name, cands, space, trials, threads, log, seed=7, tpe_seed=7):
     """search on 2/3 of the patients (own CV seeds 9000+), confirm on the held-out third (paired vs the base)."""
     import optuna
     optuna.logging.set_verbosity(optuna.logging.WARNING)
@@ -303,7 +303,7 @@ def optuna_search(D, base_name, cands, space, trials, threads, log, seed=7):
             sub = CMat(D.t[pool], D.e[pool])
             vals.append(0.5 * sub.c(a) + 0.5 * sub.c(b))
         return float(np.mean(vals))
-    st = optuna.create_study(direction='maximize', sampler=optuna.samplers.TPESampler(seed=seed))
+    st = optuna.create_study(direction='maximize', sampler=optuna.samplers.TPESampler(seed=tpe_seed))   # pool split fixed (seed), search path varies per run
     st.enqueue_trial({k: base[k] for k in space})       # trial 0 = the base itself
     t0 = time.time()
     st.optimize(objective, n_trials=trials)
@@ -342,10 +342,10 @@ def main():
     best = json.load(open(bestf)) if os.path.exists(bestf) else {'ref': table.get('ref', 'coxDE'), 'history': []}
     ref = req.get('ref') or best['ref']
     run = req.get('run', 'pending')
-    ledger = os.path.join(out, 'ledger.csv')
+    ledger = os.path.join(out, 'ledger.tsv')   # .tsv: the repo ignores *.csv
     done = set()
     if os.path.exists(ledger):
-        L = pd.read_csv(ledger); done = set(L.loc[L['ref_hash'] == rhash(cands[ref]), 'hash'])
+        L = pd.read_csv(ledger, sep='\t'); done = set(L.loc[L['ref_hash'] == rhash(cands[ref]), 'hash'])
     if run == 'pending':
         names = [c['name'] for c in table['candidates'] if c.get('active', True) and rhash(c['recipe']) not in done]
     elif run == 'all':
@@ -366,7 +366,8 @@ def main():
     if ot > 0:
         space = req.get('optuna_space') or table.get('optuna_space')
         obase = req.get('optuna_base', ref)
-        bestr, opt = optuna_search(D, obase, cands, space, ot, threads, log)
+        bestr, opt = optuna_search(D, obase, cands, space, ot, threads, log,
+                                  tpe_seed=int(hashlib.sha1(rid.encode()).hexdigest()[:6], 16))
         oname = f'opt{rid}'
         cands[oname] = {k: v for k, v in bestr.items()}
         names.append(oname)
@@ -394,7 +395,7 @@ def main():
         log(f'PROMOTED: {prom[0]} becomes the reference (d_obs {prom[1]:+.4f})')
     else:
         log('no promotion: nothing passed (gain on obs beyond the noise width, P12 not a loss, no alarm)')
-    df.to_csv(os.path.join(out, f'run-{rid}.csv'), index=False)
+    df.to_csv(os.path.join(out, f'run-{rid}.tsv'), sep='\t', index=False)
     md = [f'# autocv run {rid} ({time.strftime("%Y-%m-%d")}) ref={ref} reps={REPS} seeds={seeds[0]}-{seeds[-1]}', '',
           'd = paired difference vs the reference (mean over repeats) [patient-bootstrap 95% CI] verdict. '
           'P1/P2/P12 are PROXIES of the trial half, not the trial half.', '',
@@ -411,15 +412,15 @@ def main():
     md += ['', 'promotion: ' + (f'{prom[0]} -> reference' if prom and req.get('promote', 'yes') == 'yes' else 'none')]
     open(os.path.join(out, f'run-{rid}.md'), 'w').write('\n'.join(md) + '\n')
     if os.path.exists(ledger):
-        df = pd.concat([pd.read_csv(ledger), df], ignore_index=True)
-    df.to_csv(ledger, index=False)
+        df = pd.concat([pd.read_csv(ledger, sep='\t'), df], ignore_index=True)
+    df.to_csv(ledger, sep='\t', index=False)
     if opt:
         opt['recipe'] = cands[f'opt{rid}']
         json.dump(opt, open(os.path.join(out, f'optuna-{rid}.json'), 'w'), indent=1)
     best['last_run'] = rid; best['noise'] = noise
     json.dump(best, open(bestf, 'w'), indent=1)
     log(f'total {time.time()-t0:.0f}s')
-    open(os.path.join(out, f'run-{rid}.log'), 'w').write('\n'.join(lines) + '\n')
+    open(os.path.join(out, f'run-{rid}.txt'), 'w').write('\n'.join(lines) + '\n')
 
 
 if __name__ == '__main__':

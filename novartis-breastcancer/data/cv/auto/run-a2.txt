@@ -1,0 +1,13 @@
+autocv run a2: ref=coxDE candidates=['cox0', 'coxC', 'coxD', 'coxDE', 'coxF', 'Fnf'] reps=3 seeds=[500, 501, 502] n=1146 events=606 trial-like=742
+optuna: 30 trials in 189s; base 0.6280 best 0.6301 {'cox_l2': 0.3101316812274725, 'prior_mult': 3.6161482872949025, 'kappa': 0.950703058781823, 'gb_rounds': 234, 'gb_leaves': 8}
+optuna confirm on held-out third (382 patients): {'obs': {'d': 0.0019, 'lo': -0.002, 'hi': 0.006}, 'P2': {'d': 0.001, 'lo': -0.0031, 'hi': 0.0047}}
+coxDE          obs=0.6347 P1=0.6404 P2=0.6331 P12=0.6376 alarms exc=0 nonfinite=0 count=0 range=[] 14s
+cox0           obs=0.6224 P1=0.6304 P2=0.6215 P12=0.6292 alarms exc=0 nonfinite=0 count=0 range=[] 1s
+coxC           obs=0.6310 P1=0.6370 P2=0.6292 P12=0.6339 alarms exc=0 nonfinite=0 count=0 range=[] 2s
+coxD           obs=0.6340 P1=0.6394 P2=0.6325 P12=0.6370 alarms exc=0 nonfinite=0 count=0 range=[] 2s
+coxF           obs=0.6369 P1=0.6409 P2=0.6369 P12=0.6409 alarms exc=0 nonfinite=0 count=0 range=[] 15s
+Fnf            obs=0.6359 P1=0.6392 P2=0.6354 P12=0.6392 alarms exc=0 nonfinite=0 count=0 range=[] 14s
+opta2          obs=0.6354 P1=0.6409 P2=0.6341 P12=0.6385 alarms exc=0 nonfinite=0 count=0 range=[] 14s
+noise width (split-to-split SD of the reference C over 3 repeats): {'obs': 0.004093449536039559, 'P1': 0.004952781306887074, 'P2': 0.0034133618539800618, 'P12': 0.0037590960721295167}; sanity {'const': 0.5, 'random': 0.4983130097389221}
+no promotion: nothing passed (gain on obs beyond the noise width, P12 not a loss, no alarm)
+total 258s
