@@ -66,7 +66,7 @@ jobs:
           set -o pipefail
           W=/tmp/santa; mkdir -p $W/comp $W/prev $W/public $W/work
           kaggle competitions download "$COMP" -p $W/comp >/dev/null && (cd $W/comp && unzip -q -o *.zip)
-          kaggle datasets download "$OWNER/santa26-work" -p $W/prev --unzip >/dev/null 2>&1
+          for t in 1 2 3; do sleep $((RANDOM % 15)); rm -rf $W/prev; mkdir -p $W/prev; kaggle datasets download "$OWNER/santa26-work" -p $W/prev --unzip >/dev/null 2>&1; test -f $W/prev/pool.csv && break; echo "santa26-work download try $t failed; retrying"; sleep $((t * 60)); done   # 12-19: a one-off download failure broke the chain
           test -f $W/prev/pool.csv || { echo "no previous pool"; echo "SKIP=yes" >> $GITHUB_ENV; exit 0; }
           grep -v '^#' santa-2026/requests/public_sources.txt | while read kind ref; do
             [ -n "$kind" ] || continue
@@ -135,6 +135,33 @@ jobs:
       # 11-28: the '41 * * * *' cron did not fire once on main in 3 hours (santa-kaggle's 3-hourly cron fires
       # about every 8 hours). So each run on main starts the next one about an hour after its own start.
       # GITHUB_TOKEN may dispatch workflow_dispatch runs. The cron stays as the fallback that restarts the relay.
+      # 12-19 (user: 「今後失敗しても自動で直せる？」→「はい」): the Kaggle cycle <-> GHA search chain only moves on
+      # success, so one failed cycle stopped the search (21:05) until a manual push. Restart it when nothing of it
+      # has been queued or running for an hour; also restart the Squares loop if its relay broke.
+      - name: Watch the Kaggle/search chain and the Squares loop
+        if: always() && github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          R="$GITHUB_REPOSITORY"
+          act() { gh run list -R "$R" -w "$1" -L 20 --json status -q '[.[] | select(.status != "completed")] | length' 2>/dev/null || echo 1; }
+          K=$(act santa-kaggle.yml); S=$(act santa-gha-search.yml)
+          LAST=$(gh run list -R "$R" -w santa-kaggle.yml -L 1 --json updatedAt -q '.[0].updatedAt' 2>/dev/null || echo "")
+          LASTS=$(gh run list -R "$R" -w santa-gha-search.yml -L 1 --json updatedAt -q '.[0].updatedAt' 2>/dev/null || echo "")
+          NOW=$(date +%s); AGE=999999
+          for t in "$LAST" "$LASTS"; do [ -n "$t" ] && { a=$(( NOW - $(date -d "$t" +%s) )); [ "$a" -lt "$AGE" ] && AGE=$a; }; done
+          echo "kaggle active $K, search active $S, last activity ${AGE}s ago"
+          if [ "${K:-1}" = "0" ] && [ "${S:-1}" = "0" ] && [ "$AGE" -gt 3600 ]; then
+            gh workflow run santa-kaggle.yml -R "$R" --ref main && echo "chain idle for over an hour; Kaggle cycle restarted"
+          fi
+          Q=$(act sqsq-auto.yml)
+          LASTQ=$(gh run list -R "$R" -w sqsq-auto.yml -L 1 --json updatedAt -q '.[0].updatedAt' 2>/dev/null || echo "")
+          AQ=999999; [ -n "$LASTQ" ] && AQ=$(( NOW - $(date -d "$LASTQ" +%s) ))
+          echo "squares active $Q, last activity ${AQ}s ago"
+          if [ "${Q:-1}" = "0" ] && [ "$AQ" -gt 1800 ]; then
+            gh workflow run sqsq-auto.yml -R "$R" --ref main && echo "squares loop idle; restarted"
+          fi
+
       - name: Relay to the next hourly run
         if: always() && github.ref_name == 'main'
         env:
