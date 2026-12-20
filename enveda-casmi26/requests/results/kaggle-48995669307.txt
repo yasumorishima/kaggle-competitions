@@ -1,0 +1,33 @@
+request: b5g-1
+run: 48995669307  status: success  action: kernel  dir: enveda-casmi26/kernels/b5g  submit: yes
+kernel: yasunorim/casmi26-b5g-own-gate  version: 1
+memo: Own line only (own share 100% of the decision code: b5 = own COCONUT candidates + own fp2 peak transformer + own fusion; b5x bundle = our ours_frag / ours_ae / ours_aesite; NEW part G = our ours_gate.py features + our LightGBM verifier gate_model.txt fitted by our kernels/b5g/gate_fit.py on our own validation dumps; no public notebook code, no public dataset in the kernel). Base = b5x-1 (LB 0.315 = b5 + F + AE), unchanged; one new part G (kernels/b5g/build.py theta=0.3). Failure analysis of b5x-1 (local, 250 np-examples x 2 conditions + 400 e180-not-in-train): class 3 (e180, truth never in the pool) 400/400 fail except 4 AE hits; class 2 type (np-examples, spectra out, truth in pool, MRR 0.58): 66/250 have a library spectrum of ANOTHER structure at entropy >= 0.8, b5's gate fixes it at rank 1 -> top-1 0/66, truth at rank 2-5 in 47 (sum RR 20.6 of 66 possible); 184 ungated: top-1 105, rank 2-25 70, miss 9; class 1 type (same molecules, only their np-examples rows out, MRR 0.883): 201 gated, hit = truth in 181, 20 gated wrong, 49 ungated (top-1 29). G: for every gated molecule, P(gated hit is the answer) from 13 molecule-level features (match uniqueness libmax/lib2/gap, counts >=0.5/0.7, the gate-free fused score / fp2 / analog rank and gap of the hit vs the best other candidate); P < 0.3 -> hit to rank 2, the gate-free order takes rank 1 and 3..25 (library-spectrum counts left out: np-examples' true hits carry ~180 spectra, an artifact). Hypothesis: on the hidden test the gate is wrong much more often than on class 1 (LB 10-01: removing the gate cost only 0.006 although locally it costs class 1 -0.34 per molecule -> class-2-type gated molecules outnumber class-1 ones about 3-4 : 1). Local pair (molecule-grouped 5-fold OOF, same molecules, theta 0.3): class 2 type MRR +0.0176 [+0.0059, +0.0323] (11 up / 0 down, 19 demoted), class 1 type -0.0134 [-0.0272, -0.0017] (3 up / 7 down, 19 demoted); OOF AUC 0.79; 5 thresholds were tried, 0.3 is the middle, not the max. Upper bound (perfect verifier): class 2 type +0.072 per molecule = about +4 molecule-equivalents on the public LB. Effect estimate on the public LB (~130 molecules, 1 molecule = 0.008): +0.9 molecule-equivalents central (range -0.3..+1.5) = +0.007 (-0.002..+0.012), with the class mix from the gate LB data (class 1 12-16%, gated class 2 type 45-65%). Under 2 molecules alone, so it is read as the bundle F+AE+G (b5x-1 + G); pair = b5x-1 (0.315). Runtime: G adds one LightGBM call per gated molecule (< 1 s in all); any failure leaves the gate as before.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/casmi26-b5g-own-gate
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.csv,2026-12-12 16:19:54.200000,b5g-1: own b5x (F+AE) + own gate verifier G (theta 0.3) [run 48995669307],SubmissionStatus.PENDING,,
+submission.csv,2026-12-12 08:05:29.123000,b5x-1: own b5 + own fragment re-rank (decoy) + own analog-edit insert (F+AE) [run 48949453721],SubmissionStatus.COMPLETE,0.315,
+submission.csv,2026-12-12 07:32:24.330000,"b5pc-1: b5 + own PubChem tier at ranks 2-10 (fp2 order, lib < 0.5) [run 48946536784]",SubmissionStatus.COMPLETE,0.301,
+
+output files:
+total 416
+drwxr-xr-x  3 runner runner   4096 Dec 12 16:19 .
+drwxrwxrwt 12 root   root     4096 Dec 12 16:19 ..
+drwxr-xr-x  4 runner runner   4096 Dec 12 16:19 b5x_mods
+-rw-r--r--  1 runner runner   5389 Dec 12 16:19 casmi26-b5g-own-gate.log
+-rw-r--r--  1 runner runner 403473 Dec 12 16:19 submission.csv
+[{"stream_name":"stdout","time":5.879204873,"data":"[     5s] comp /kaggle/input/competitions/enveda-CASMI26-molecule-id-mass-spectra coco /kaggle/input/datasets/yasunorim/casmi26-own-coconut-candidates wheels /kaggle/input/datasets/yasunorim/casmi26-offline-wheels\n"}
+,{"stream_name":"stdout","time":22.328205103,"data":"[    21s] train 2539608 test 1213 400 molecules\n"}
+,{"stream_name":"stdout","time":26.252548553,"data":"[    25s] pool 723933\n"}
+,{"stream_name":"stdout","time":26.319071491,"data":"[    25s] candidates/molecule median 107.5\n"}
+,{"stream_name":"stdout","time":177.205807946,"data":"[   176s] library spectra 586912\n"}
+,{"stream_name":"stdout","time":231.173225937,"data":"[   230s] indexes {'negative': 112999, 'positive': 258539}\n"}
+,{"stream_name":"stderr","time":232.003680992,"data":"/kaggle/src/script.py:174: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True\n"}
+,{"stream_name":"stderr","time":232.003732241,"data":"  self.enc = nn.TransformerEncoder(layer, 4)\n"}
+,{"stream_name":"stdout","time":232.057913283,"data":"[   231s] fp2 ['/kaggle/input/notebooks/yasunorim/casmi26-fp2-peak-transformer/fp2.pt'] gate 0.8 re-ranker trees 200\n"}
+,{"stream_name":"stdout","time":451.801894616,"data":"[   451s] wrote 400 rows\n"}
+,{"stream_name":"stdout","time":451.801981048,"data":"[   451s] B5G {'gated': 400, 'demoted': 0, 'errors': 0}\n"}
+,{"stream_name":"stdout","time":453.442593275,"data":"[  

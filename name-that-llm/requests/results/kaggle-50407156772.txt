@@ -1,0 +1,9 @@
+request: ntl9-qlr-train-1
+run: 50407156772  status: success  action: kernel  dir: name-that-llm/kernels/ntl9/train  submit: no
+kernel: yasunorim/ntl-qlr-train  version: 1
+memo: ntl9 step 1 (no submission): own Qwen3-1.7B-base LoRA reader (own LoRA r16 on all linear layers, own mean-pool head, own loop; no peft) fine-tuned on the Open Pool v19 prefix only (fingerprinted pin, text+label, rows near train prompts removed, <=6,000/class), T4 fp16 AMP, 1 epoch at most, budget-adaptive (stops at 7.3 h). Base weights: Kaggle Models qwen-lm/qwen-3/Transformers/1.7b-base/1 (part). train.csv not used for fitting -> its scores are out-of-sample for tools/dbt_oof.py. Hypothesis: an LLM-sized reader is the part the own line lacks (every public 0.73 stack is built on LoRA readers). Gate: reader alone >= 0.55 or OOF gain on p18famev >= +0.03. Own decision code 100 % (kernels/ntl9/qlr_train.py). kaggle-notes #26.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/ntl-qlr-train
+
+output files:

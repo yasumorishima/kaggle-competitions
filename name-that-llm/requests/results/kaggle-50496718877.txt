@@ -1,0 +1,71 @@
+request: ntl10-sub-1
+run: 50496718877  status: success  action: kernel  dir: name-that-llm/kernels/ntl10/sub  submit: yes
+kernel: yasunorim/ntl10-qlr4  version: 1
+memo: ntl10-qlr4: own system only. Own decision code ~100 % (stack, rel head, pool readers, famev gate, own LoRA/head/training loop kernels/ntl10/qlr4_train.py, merged-LoRA 2-GPU inference kernels/ntl10/ours_qlr4.py, checked on CPU to reproduce the unmerged reader's logits to 5e-7 with one and two copies). Parts used as parts/data only: Qwen3-4B-base weights (Kaggle Models qwen-lm/qwen-3/Transformers/4b-base/1); Open Pool v19 prefix from crtproduction/name-that-llm-open-pool (CC BY-SA 4.0, credited; read from our private pin yasunorim/ntl-pool-v19, not redistributed); dhruvtibarewal/nlm-matched-clean as extra stack rows. Hypothesis: the reader's scale is what the own line lacks; the same reader at 4B (vs 1.7B in ntl9-qlr, LB 0.538) adds more than the 1.7B did. Base: ntl6-p18famev (LB 0.473), + 8.0 x 4B reader (the 1.7B reader is NOT included). Prompt-grouped OOF on the real ntl9 stack (p18famev 0.510): 4B gain +0.092 [0.075, 0.109] at w8 (1.7B on the same base +0.070 [0.056, 0.086] at w4, LB +0.065); reader alone 4B 0.562 vs 1.7B 0.543; halves chosen/confirm 8/+0.086 and 5/+0.088 (both > 0). Effect estimate vs ntl9-qlr 0.538: +0.019 over the 1.7B on the same OOF (0.092 vs 0.073 at each one's best w), i.e. expected LB ~0.56; this is just under the +0.02 bar set beforehand, sent anyway because the part (reader scale) is new and both halves confirm, 1,600-row LB draw SD ~0.011; read as better only if >= +0.02. Runtime: CPU stack ~55 min + 4B reader ~5 min on T4 x2 (~10 min on one) + load ~3 min, ~1.2 h of 9 h. Also in this build: the rel head now says plainly that it is skipped on the 3-row commit dry run (max_df 0.05 x 3 rows < min_df 2), unchanged on the ~4,000-row rerun. kaggle-notes #26.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/ntl10-qlr4
+[{"stream_name":"stderr","time":7.390214569,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.390260974,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.390267222,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.390271113,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":8.013796783,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.013836107,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.013860865,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.013865383,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":12.576798973,"data":"[      1s] train 2699 test 3 extra 24443 cpus 4\n"}
+,{"stream_name":"stdout","time":19.699639173,"data":"[      8s] extra kept per fold [24129, 24137, 24215, 24206, 24178]\n"}
+,{"stream_name":"stdout","time":3237.942284506,"data":"[   3227s] level 1 done\n"}
+,{"stream_name":"stdout","time":3237.945921341,"data":"[   3227s] L1 svc OOF balanced acc 0.4179\n"}
+,{"stream_name":"stdout","time":3237.947926506,"data":"[   3227s] L1 lr OOF balanced acc 0.4264\n"}
+,{"stream_name":"stdout","time":3237.950128707,"data":"[   3227s] L1 nb OOF balanced acc 0.2508\n"}
+,{"stream_name":"stdout","time":3243.169082674,"data":"[   3232s] L2 stack OOF balanced acc 0.4508  top-1 0.4509\n"}
+,{"stream_name":"stdout","time":3243.224017818,"data":"[   3232s] saved ['oof_ids.csv', 'oof_l1_lr.npy', 'oof_l1_nb.npy', 'oof_l1_svc.npy', 'oof_logp.npy', 'oof_meta.json', 'test_ids.csv', 'test_logp.npy']\n"}
+,{"stream_name":"stdout","time":3243.353009749,"data":"[   3232s] rel head failed, stack kept: AssertionError('dry run with 3 test rows: rel head needs \u003e= 40 (runs on the hidden ~4,000-row rerun)')\n"}
+,{"stream_name":"stdout","time":3249.630208751,"data":"[   3238s] pool v19 rows 238750\n"}
+,{"stream_name":"stdout","time":3297.504234636,"data":"[   3286s] famev reader claude 15000\n"}
+,{"stream_name":"stdout","time":3344.449423806,"data":"[   3333s] famev reader gpt 15000\n"}
+,{"stream_name":"stdout","time":3378.117870052,"data":"[   3367s] famev reader gemini 12000\n"}
+,{"stream_name":"stdout","time":3393.3960112,"data":"[   3382s] famev reader glm 6000\n"}
+,{"stream_name":"stdout","time":3491.022158972,"data":"[   3480s] pool 18-class reader 27000\n"}
+,{"stream_name":"stdout","time":3637.048933767,"data":"[   3626s] qlr4 merged copy on cuda:0 lora layers 252\n"}
+,{"stream_name":"stdout","time":3642.579237507,"data":"[   3631s] qlr4 merged copy on cuda:1 lora layers 252\n"}
+,{"stream_name":"stdout","time":3643.576292451,"data":"[   3632s] qlr4 reader rows 3 copies 2 ['cuda:0', 'cuda:1'] minutes 2.2 train-side report 0.5624 steps 6392\n"}
+,{"stream_name":"stdout","time":3643.635577343,"data":"[   3632s] qlr4 reader: labels changed 2\n"}
+,{"stream_name":"stdout","time":3643.638832939,"data":"[   3632s] famev: close rows 0 labels changed vs rel 3\n"}
+,{"stream_name":"stdout","time":3643.650495032,"data":"[   3632s] wrote submission.parquet 3 {'claude-opus-4-8': 1, 'gpt-5.5': 1, 'gemini-3.1-pro-preview': 1}\n"}
+,{"stream_name":"stderr","time":3648.796988345,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":3648.797015977,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":3648.927445968,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":3648.927470113,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":3650.072424888,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":3650.152240629,"data":"[NbConvertApp] Writing 55272 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":3653.221511266,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":3653.820630496,"data":"[NbConvertApp] Writing 437843 bytes to __results__.html\n"}
+]Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-12-19 15:39:18.783000,ntl10-qlr4: own stack + rel + pool 18-class + within-family + own Qwen3-4B LoRA reader trained on Open Pool v19 (#26) [run 50496718877],SubmissionStatus.PENDING,,
+submission.parquet,2026-12-19 06:52:33.853000,"ntl9-qlr: own stack + own Qwen3-1.7B LoRA reader (w 4, OOF +0.103) on Open Pool v19 (#26) [run 50451181782]",SubmissionStatus.COMPLETE,0.538,
+submission.parquet,2026-12-12 17:04:41.527000,"ntl7-prel: own stack + rel + pool 18-class + within-family + prompt-centred pool readers (style, SVD n-grams), Open Pool v19 as data (#26) [run 48994895077]",SubmissionStatus.COMPLETE,0.471,
+
+output files:
+total 24
+drwxr-xr-x  3 runner runner 4096 Dec 19 15:39 .
+drwxrwxrwt 12 root   root   4096 Dec 19 15:39 ..
+drwxr-xr-x  2 runner runner 4096 Dec 19 15:39 ntl10
+-rw-r--r--  1 runner runner 4599 Dec 19 15:39 ntl10-qlr4.log
+-rw-r--r--  1 runner runner 1743 Dec 19 15:39 submission.parquet
+[{"stream_name":"stderr","time":7.390214569,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.390260974,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.390267222,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.390271113,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":8.013796783,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.013836107,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.013860865,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.013865383,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":12.576798973,"data":"[      1s] train 2699 test 3 extra 24443 cpus 4\n"}
+,{"stream_name":"stdout","time":19.699639173,"data":"[      8s] extra kept per fold [24129, 24137, 24215, 24206, 24178]\n"}
+,{"stream_name":"stdout","time":3237.942284506,"data":"[   3227s] level 1 done\n"}
+,{"stream_name":"stdout","time":3237.945921341,"data":"[   3227s] L1 svc OOF balanced acc 0.4179\n"}
+,{"stream_name":"stdout","t

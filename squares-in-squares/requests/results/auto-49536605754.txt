@@ -1,0 +1,9 @@
+auto cycle run 49536605754  submit: no allowed: yes sent: no
+---
+ran 40 n: [6, 8, 11, 17, 18, 31, 32, 33, 68, 69, 70, 71, 72, 73, 74, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 290, 291, 292, 293, 294, 295, 296, 297, 298]
+IMPROVED=0
+total=22.932884 grid=28.937670 improved_n=438 all_ok=True
+total=22.932884 infeasible=0
+# total 22.9328840000 prev 22.932884 all_ok True checker_bad False submits_today 1
+SUBMIT=no
+TOTAL=22.9328840000

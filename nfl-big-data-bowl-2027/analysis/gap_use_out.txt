@@ -1,0 +1,23 @@
+rookie-season DL get-off plays 19,116; players with a hoop rep 105; pass-rush snaps 14,496; pressure rate 0.093
+
+T1  early gap vs rest-of-season gap
+  first  25 snaps: n 74; gap rho +0.39, 90% [+0.18, +0.56]; adjusted get-off without the hoop removed +0.40
+  first  50 snaps: n 63; gap rho +0.48, 90% [+0.28, +0.64]; adjusted get-off without the hoop removed +0.49
+  first 100 snaps: n 49; gap rho +0.69, 90% [+0.54, +0.80]; adjusted get-off without the hoop removed +0.69
+  T1 pass rule (K=50: rho >= 0.30 and 90% interval above 0): PASS
+
+T2  early gap (first 50 snaps) vs rest-of-season pressure beyond position, situation and hoop
+  n 63 players, 10,241 rest-of-season pass-rush snaps
+  early gap vs pressure surprise: rho +0.01, 90% [-0.22, +0.24]
+  early raw adjusted get-off (hoop not removed) vs pressure surprise: rho +0.03, 90% [-0.20, +0.26]
+  T2 pass rule (rho <= -0.20 and 90% interval below 0): FAIL
+  quicker than expected fifth (n 13): early gap -0.109 s; rest-of-season pressure 0.102 on 1,777 snaps, surprise +0.008
+  slower than expected fifth (n 13): early gap +0.120 s; rest-of-season pressure 0.096 on 2,248 snaps, surprise +0.008
+  quicker minus slower fifth, rest-of-season pressure rate: +0.007, 90% [-0.024, +0.035]
+
+T3  predicting the rest-of-season adjusted mean from the first k plays (empirical Bayes)
+  sigma_e 0.255 s, tau 0.058 s, tau after the hoop 0.057 s; prior worth: position mean 19.4 snaps, hoop expectation 20.2 snaps -> the hoop adds 0.9 snaps
+  k  0: n 63; RMSE toward position mean 0.0577 s, toward hoop 0.0574 s; MSE reduction +1.1%, 90% [-9.0%, +9.1%]
+  k 10: n 63; RMSE toward position mean 0.0634 s, toward hoop 0.0624 s; MSE reduction +3.1%, 90% [-2.9%, +7.9%]
+  k 25: n 63; RMSE toward position mean 0.0669 s, toward hoop 0.0664 s; MSE reduction +1.5%, 90% [-2.6%, +4.7%]
+  k 50: n 63; RMSE toward position mean 0.0602 s, toward hoop 0.0603 s; MSE reduction -0.3%, 90% [-3.6%, +2.3%]
