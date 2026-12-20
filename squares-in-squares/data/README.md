@@ -14,3 +14,5 @@
 - `bandx.json`：bandx 族のレシピ（段数 r・c・c2・各行の (間引き数, 寄せ方)）。座標ではなく自前の作図の引数だけ。build.py が読む。
 - `opt/n*.json`：自前の最適化（`own/opt.py`・`own/fastopt.py`）で見つけ、自前の検証器で確かめた配置（L と各正方形の x, y, 角）。
 - `strip.json`：strip 族（`own/strip.py`）のレシピ（L・ブロックの p×q・左の帯と上の帯の棒の個数 m・位相・端の行数）。引数だけ。`own/strip.py 10 31 OUT` の探索で今の表より良かった n だけ。
+- `gap_1220/gap_by_range_deficit.csv`：12-20 の差の再分解。n の範囲 × d/K の帯（K＝最前線の L の切り上げ・d＝K²−n）ごとの点の差・遅れている本数・1 本あたりの無駄の差（個）。最前線の L の値だけを使った集計で、n ごとの値や座標は入れない。
+- `gap_1220/gap_by_family.csv`：同じ差を当方の族（bandc・strip・grid など）ごとに足したもの。
