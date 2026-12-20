@@ -1,0 +1,144 @@
+{
+ "v0@0.95": {
+  "gated": 20,
+  "truth_in_products": 7,
+  "median_products": 3
+ },
+ "np@0.95": {
+  "gated": 17,
+  "truth_in_products": 4,
+  "median_products": 0
+ },
+ "syn@0.95": {
+  "gated": 19,
+  "truth_in_products": 5,
+  "median_products": 1
+ },
+ "move@0.95": {
+  "gated": 7,
+  "truth_in_products": 2,
+  "median_products": 15
+ },
+ "v0+np@0.95": {
+  "gated": 20,
+  "truth_in_products": 7,
+  "median_products": 3
+ },
+ "v0+np+syn@0.95": {
+  "gated": 25,
+  "truth_in_products": 8,
+  "median_products": 3
+ },
+ "all@0.95": {
+  "gated": 28,
+  "truth_in_products": 10,
+  "median_products": 4
+ },
+ "v0@0.9": {
+  "gated": 32,
+  "truth_in_products": 7,
+  "median_products": 5
+ },
+ "np@0.9": {
+  "gated": 26,
+  "truth_in_products": 4,
+  "median_products": 0
+ },
+ "syn@0.9": {
+  "gated": 38,
+  "truth_in_products": 6,
+  "median_products": 1
+ },
+ "move@0.9": {
+  "gated": 18,
+  "truth_in_products": 2,
+  "median_products": 15
+ },
+ "v0+np@0.9": {
+  "gated": 32,
+  "truth_in_products": 7,
+  "median_products": 5
+ },
+ "v0+np+syn@0.9": {
+  "gated": 46,
+  "truth_in_products": 9,
+  "median_products": 4
+ },
+ "all@0.9": {
+  "gated": 52,
+  "truth_in_products": 11,
+  "median_products": 5
+ },
+ "v0@0.85": {
+  "gated": 49,
+  "truth_in_products": 8,
+  "median_products": 6
+ },
+ "np@0.85": {
+  "gated": 43,
+  "truth_in_products": 5,
+  "median_products": 0
+ },
+ "syn@0.85": {
+  "gated": 55,
+  "truth_in_products": 7,
+  "median_products": 1
+ },
+ "move@0.85": {
+  "gated": 26,
+  "truth_in_products": 3,
+  "median_products": 15
+ },
+ "v0+np@0.85": {
+  "gated": 49,
+  "truth_in_products": 8,
+  "median_products": 6
+ },
+ "v0+np+syn@0.85": {
+  "gated": 64,
+  "truth_in_products": 10,
+  "median_products": 5
+ },
+ "all@0.85": {
+  "gated": 69,
+  "truth_in_products": 13,
+  "median_products": 10
+ },
+ "v0@0.8": {
+  "gated": 67,
+  "truth_in_products": 8,
+  "median_products": 7
+ },
+ "np@0.8": {
+  "gated": 56,
+  "truth_in_products": 5,
+  "median_products": 1
+ },
+ "syn@0.8": {
+  "gated": 68,
+  "truth_in_products": 7,
+  "median_products": 2
+ },
+ "move@0.8": {
+  "gated": 28,
+  "truth_in_products": 3,
+  "median_products": 16
+ },
+ "v0+np@0.8": {
+  "gated": 67,
+  "truth_in_products": 8,
+  "median_products": 7
+ },
+ "v0+np+syn@0.8": {
+  "gated": 82,
+  "truth_in_products": 10,
+  "median_products": 7
+ },
+ "all@0.8": {
+  "gated": 87,
+  "truth_in_products": 13,
+  "median_products": 10
+ },
+ "seconds": 19,
+ "note": "e180-not-in-train 400 (seed 0); truth among single-edit products of library analogs (up to 20 analogs, modcos >= tau). b5x (v0, tau 0.95, 5 analogs, site model) hits 4."
+}

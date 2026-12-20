@@ -1,0 +1,8 @@
+{
+ "id": "ntl10-qlr4-train-1",
+ "action": "kernel",
+ "dir": "kernels/ntl10/train",
+ "wait": "no",
+ "memo": "ntl10 step 1 (no submission): the own Qwen3-1.7B LoRA reader (ntl9) passed the scale-up gate (prompt-grouped OOF +0.103 on p18famev, reader alone 0.543), so the same reader goes to Qwen3-4B-base (Kaggle Models qwen-lm/qwen-3/Transformers/4b-base/1, a pretrained part). Same data (Open Pool v19 via our private pin yasunorim/ntl-pool-v19 [source crtproduction/name-that-llm-open-pool, CC BY-SA 4.0, credited; private, not redistributed], 6,000 rows per model, rows on/near train prompts removed), same LoRA r16 on all projections, maxlen 256, global batch 16, 1 epoch. New own code: data-parallel on the two T4s (torchrun, own grad all-reduce, step agreement so an OOM/non-finite step skips on both ranks, OOM -> halve micro batch + accumulate), step count fitted to an 11 h budget with a deadline, resume.pt every 500 steps (kernels/ntl10/resume continues if needed). Expected ~3.5 s/step x 6,392 steps ~ 6.2 h + ~0.7 h load/predict. TPU not used: torch_xla segfaults and no keras on the Kaggle TPU image (12-12), and a JAX port of Qwen3 does not fit the deadline. train.csv not used for fitting -> train scores are OOF (tools/dbt_oof.py). Own code 100 % (kernels/ntl10/qlr4_train.py). kaggle-notes #26.",
+ "message": "ntl10: own Qwen3-4B LoRA reader, training on T4 x2 (no submission) (#26)"
+}

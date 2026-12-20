@@ -1,0 +1,48 @@
+request: nv-1219-coxB
+run: 50451556876  status: success  action: kernel  dir: novartis-breastcancer/kernels/coxB  submit: yes
+kernel: yasunorim/novartis-coxb  version: 1
+memo: coxB: component B = Day 0-99 on-treatment change in values, in a trial-invariant form. On top of coxA, the record-timing summaries of the longitudinal tables (first/last/max/delta/slope, whose meaning depends on visit timing and record count) are replaced by anchored baseline [-45,14] and late-window [57,99] levels, their change and the worst on-treatment change (ECOG, weight %, HR, QTcF, QLQ-C30 global/functional/symptom, BR23). Hypothesis: value changes on a fixed clock mean the same in the trial (scheduled visits) as in the registry, so the trial half ranks better. Paired CV vs coxA (5 folds x 5 reps, same folds): obs +0.0068 95%CI [+0.0031,+0.0104], trial-like proxy +0.0061 [+0.0024,+0.0098]; fresh seeds obs +0.0044 [+0.0024,+0.0063], proxy +0.0032 [+0.0010,+0.0053]. Tried 4 forms (B1 add changes: -0.0008; B2 +AE/dose flags: -0.0019; B3 AE flags only: -0.0010; B4 this). Ablation (drop timing summaries only): obs +0.0044 [-0.0021,+0.0110], proxy -0.0015. Own code 100%, no sources.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/novartis-coxb
+[{"stream_name":"stdout","time":3.855605321,"data":"data root /kaggle/input/competitions/novartis-breastcancer\n"}
+,{"stream_name":"stdout","time":5.722442523,"data":"n cols 84 train C (in-sample) 0.663\n"}
+,{"stream_name":"stdout","time":5.76573318,"data":"            USUBJID  prediction\n"}
+,{"stream_name":"stdout","time":5.765769437,"data":"0  4795cdeb28d919b0    0.609008\n"}
+,{"stream_name":"stdout","time":5.765774047,"data":"1  5cb6a749c9ebbc49    1.084207\n"}
+,{"stream_name":"stdout","time":5.765778162,"data":"2  615ce78eb40c918b    0.500681\n"}
+,{"stream_name":"stdout","time":5.76578182,"data":"3  6ce13da84ac72202   -0.153524\n"}
+,{"stream_name":"stdout","time":5.766017011,"data":"4  97cdfc22aa0886ca    0.011699 6\n"}
+,{"stream_name":"stderr","time":8.874535641,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":8.874579923,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":9.223845929,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":9.223876418,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":11.29636277,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":12.74219754,"data":"[NbConvertApp] Writing 393547 bytes to __results__.html\n"}
+]Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.csv,2026-12-19 05:58:13.853000,"coxB component B: anchored-window value changes replace record-timing summaries, obs CV +0.006 vs coxA [run 50451556876]",SubmissionStatus.PENDING,,
+submission.csv,2026-12-19 02:03:53.113000,coxA clinical-prior Cox (sign bounds + 3x L2 on no-prior cols) obs CV +0.003 vs cox0 [run 50429068502],SubmissionStatus.COMPLETE,0.70,
+submission.csv,2026-12-18 23:28:42.983000,cox0 own L2-Cox clinical core (obs CV 0.618) [run 50410330605],SubmissionStatus.COMPLETE,0.70,
+
+output files:
+total 16
+drwxr-xr-x  2 runner runner 4096 Dec 19 05:58 .
+drwxrwxrwt 12 root   root   4096 Dec 19 05:58 ..
+-rw-r--r--  1 runner runner 1533 Dec 19 05:58 novartis-coxb.log
+-rw-r--r--  1 runner runner  240 Dec 19 05:58 submission.csv
+[{"stream_name":"stdout","time":3.855605321,"data":"data root /kaggle/input/competitions/novartis-breastcancer\n"}
+,{"stream_name":"stdout","time":5.722442523,"data":"n cols 84 train C (in-sample) 0.663\n"}
+,{"stream_name":"stdout","time":5.76573318,"data":"            USUBJID  prediction\n"}
+,{"stream_name":"stdout","time":5.765769437,"data":"0  4795cdeb28d919b0    0.609008\n"}
+,{"stream_name":"stdout","time":5.765774047,"data":"1  5cb6a749c9ebbc49    1.084207\n"}
+,{"stream_name":"stdout","time":5.765778162,"data":"2  615ce78eb40c918b    0.500681\n"}
+,{"stream_name":"stdout","time":5.76578182,"data":"3  6ce13da84ac72202   -0.153524\n"}
+,{"stream_name":"stdout","time":5.766017011,"data":"4  97cdfc22aa0886ca    0.011699 6\n"}
+,{"stream_name":"stderr","time":8.874535641,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":8.874579923,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":9.223845929,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":9.223876418,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":11.29636277,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":12.74219754,"data":"[NbConvertApp] Writing 39354
