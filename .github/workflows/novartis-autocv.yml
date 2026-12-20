@@ -1,0 +1,104 @@
+name: Novartis auto CV
+
+# Automatic LOCAL validation for novartis-breastcancer (no submission, no Kaggle kernel; the public LB is never used).
+# Each run: download the competition files on the runner (never committed), run our own src/autocv.py on the
+# candidate table novartis-breastcancer/autocv/candidates.json (paired 5-fold x 3 repeats, observational C plus the
+# trial-half proxies, alarms; optional Optuna search on a search pool, confirmed on held-out patients), and commit the
+# numbers-only tables to novartis-breastcancer/data/cv/auto/ on the work branch. Submissions stay a person's decision.
+#
+# Triggers:
+#   push of novartis-breastcancer/requests/autocv.json on a non-main branch: runs that request (id must be new)
+#   schedule (only once this file is on main): a daily run of the "auto" block of the same file on WORK_BRANCH
+# One job at a time (concurrency), ~10-30 min on a standard runner (free on a public repo).
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 4 * * *'
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'novartis-breastcancer/requests/autocv.json'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: novartis-autocv
+  cancel-in-progress: false
+
+env:
+  COMP: novartis-breastcancer
+  WORK_BRANCH: claude/kaggriculture-cloud-check-hbq2ii
+
+jobs:
+  cv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Pick the branch
+        run: |
+          if [ "$GITHUB_REF_NAME" = main ]; then echo "BR=$WORK_BRANCH" >> $GITHUB_ENV; else echo "BR=$GITHUB_REF_NAME" >> $GITHUB_ENV; fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BR }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Read the request
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          python - <<'PY'
+          import json, os
+          r = json.load(open("novartis-breastcancer/requests/autocv.json", encoding="utf-8"))
+          ev = os.environ["EVENT"]
+          if ev != "push":   # schedule / dispatch: the standing "auto" block, a fresh id per run
+              a = dict(r.get("auto", {}))
+              if a.get("enabled", "yes") == "no":
+                  open(os.environ["GITHUB_ENV"], "a").write("SKIP=yes\n"); raise SystemExit("auto disabled")
+              a["id"] = "s" + os.environ["GITHUB_RUN_ID"]
+              r = a
+          rid = str(r.get("id", "")).strip(); assert rid and rid.replace("-", "").replace("_", "").isalnum(), "bad id"
+          if os.path.exists(f"novartis-breastcancer/data/cv/auto/run-{rid}.md"):
+              print(f"request {rid} already ran; skipping"); open(os.environ["GITHUB_ENV"], "a").write("SKIP=yes\n"); raise SystemExit(0)
+          json.dump(r, open("/tmp/req.json", "w"))
+          open(os.environ["GITHUB_ENV"], "a").write(f"RID={rid}\n")
+          print(r)
+          PY
+
+      - name: Install
+        if: env.SKIP != 'yes'
+        run: pip install -q numpy pandas scipy scikit-learn lightgbm optuna joblib six 'kaggle==2.0.0' 'kagglesdk==0.1.15'
+
+      - name: Download the competition files (runner only, never committed)
+        if: env.SKIP != 'yes'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          mkdir -p /tmp/nv/dl /tmp/nv/x
+          kaggle competitions download -c "$COMP" -p /tmp/nv/dl -q
+          unzip -q -o /tmp/nv/dl/*.zip -d /tmp/nv/x
+          ls /tmp/nv/x /tmp/nv/x/train
+
+      - name: Run the paired CV (own src/autocv.py)
+        if: env.SKIP != 'yes'
+        run: |
+          set -o pipefail
+          nproc
+          cd /tmp && python3 -I "$GITHUB_WORKSPACE/novartis-breastcancer/src/autocv.py" /tmp/nv/x /tmp/req.json \
+            "$GITHUB_WORKSPACE/novartis-breastcancer/data/cv/auto" 2>&1 | tee /tmp/out.txt
+
+      - name: Commit the tables
+        if: always() && env.SKIP != 'yes'
+        run: |
+          D=novartis-breastcancer/data/cv/auto; mkdir -p $D
+          test -f $D/run-$RID.md || { echo "run $RID failed"; tail -c 6000 /tmp/out.txt > $D/run-$RID.failed.txt 2>/dev/null || true; }
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $D novartis-breastcancer/autocv/candidates.json
+          git commit -q -m "novartis: auto CV ${RID} (run ${GITHUB_RUN_ID})" || exit 0
+          for i in 1 2 3 4 5; do git pull -q --rebase origin "$BR" && git push -q origin "HEAD:$BR" && exit 0; sleep $((i*7)); done
+          echo "could not push"; exit 1

@@ -1,0 +1,150 @@
+scored_0005 targets 16 len 46 timeout at h=3
+scored_0009 targets 9 len 28 timeout at h=5
+scored_0014 targets 6 len 24 timeout at h=5
+scored_0019 targets 6 len 22 timeout at h=4
+scored_0021 targets 11 len 36 timeout at h=5
+scored_0024 targets 13 len 28 timeout at h=5
+scored_0029 targets 10 len 34 timeout at h=5
+scored_0046 targets 7 len 27 timeout at h=5
+scored_0050 targets 12 len 26 timeout at h=5
+scored_0055 targets 16 len 69 timeout at h=5
+scored_0056 targets 7 len 24 timeout at h=4
+scored_0065 targets 12 len 34 timeout at h=4
+scored_0066 targets 12 len 36 timeout at h=4
+scored_0084 targets 11 len 37 timeout at h=5
+scored_0091 targets 8 len 23 timeout at h=5
+scored_0092 targets 10 len 33 timeout at h=4
+scored_0095 targets 8 len 31 timeout at h=5
+scored_0103 targets 12 len 38 timeout at h=5
+scored_0113 targets 11 len 26 timeout at h=5
+scored_0121 targets 15 len 42 timeout at h=3
+scored_0124 targets 6 len 24 timeout at h=5
+scored_0130 targets 6 len 22 timeout at h=4
+scored_0134 targets 8 len 26 timeout at h=5
+scored_0137 targets 16 len 48 timeout at h=5
+scored_0149 targets 6 len 16 timeout at h=4
+scored_0151 targets 10 len 26 timeout at h=4
+scored_0181 targets 9 len 29 timeout at h=5
+scored_0196 targets 7 len 24 timeout at h=4
+scored_0211 targets 12 len 37 timeout at h=4
+scored_0212 targets 7 len 19 timeout at h=5
+scored_0221 targets 11 len 34 timeout at h=4
+scored_0222 targets 10 len 32 timeout at h=4
+scored_0233 targets 12 len 32 timeout at h=5
+scored_0237 targets 13 len 29 timeout at h=4
+scored_0241 targets 10 len 25 timeout at h=4
+scored_0250 targets 6 len 20 timeout at h=4
+scored_0252 targets 14 len 61 timeout at h=4
+scored_0253 targets 17 len 70 timeout at h=3
+scored_0271 targets 13 len 37 timeout at h=4
+scored_0272 targets 7 len 21 timeout at h=4
+scored_0276 targets 14 len 65 timeout at h=5
+scored_0282 targets 13 len 41 timeout at h=4
+scored_0289 targets 7 len 18 timeout at h=5
+scored_0292 targets 10 len 46 timeout at h=3
+scored_0296 targets 11 len 37 timeout at h=4
+scored_0299 targets 14 len 88 timeout at h=4
+scored_0300 targets 10 len 37 timeout at h=5
+scored_0308 targets 10 len 29 timeout at h=5
+scored_0320 targets 10 len 27 timeout at h=4
+scored_0350 targets 11 len 48 timeout at h=3
+scored_0368 targets 12 len 28 timeout at h=4
+scored_0376 targets 6 len 23 timeout at h=5
+scored_0378 targets 18 len 76 timeout at h=5
+scored_0387 targets 8 len 23 timeout at h=5
+scored_0388 targets 7 len 18 timeout at h=4
+scored_0393 targets 7 len 23 timeout at h=5
+scored_0396 targets 10 len 33 timeout at h=4
+scored_0399 targets 11 len 21 timeout at h=4
+scored_0401 targets 6 len 24 timeout at h=5
+scored_0409 targets 9 len 21 timeout at h=5
+scored_0419 targets 6 len 22 timeout at h=5
+scored_0425 targets 6 len 22 timeout at h=4
+scored_0443 targets 8 len 27 timeout at h=4
+scored_0455 targets 7 len 25 timeout at h=4
+scored_0461 targets 11 len 28 timeout at h=4
+scored_0472 targets 10 len 21 timeout at h=4
+scored_0473 targets 9 len 24 timeout at h=5
+scored_0478 targets 12 len 74 timeout at h=4
+scored_0487 targets 7 len 25 timeout at h=4
+scored_0492 targets 9 len 31 timeout at h=4
+scored_0515 targets 10 len 26 timeout at h=4
+scored_0541 targets 10 len 49 timeout at h=4
+scored_0548 targets 9 len 33 timeout at h=4
+scored_0556 targets 8 len 25 timeout at h=4
+scored_0559 targets 8 len 31 timeout at h=5
+scored_0560 targets 13 len 31 timeout at h=5
+scored_0564 targets 7 len 24 timeout at h=5
+scored_0566 targets 7 len 21 timeout at h=5
+scored_0583 targets 11 len 30 timeout at h=4
+scored_0584 targets 14 len 41 timeout at h=4
+scored_0611 targets 8 len 26 timeout at h=5
+scored_0614 targets 6 len 19 timeout at h=5
+scored_0620 targets 11 len 31 timeout at h=4
+scored_0630 targets 9 len 25 timeout at h=4
+scored_0635 targets 10 len 32 timeout at h=4
+scored_0637 targets 10 len 28 timeout at h=5
+scored_0650 targets 7 len 26 timeout at h=5
+scored_0654 targets 12 len 30 timeout at h=5
+scored_0656 targets 12 len 30 timeout at h=4
+scored_0672 targets 10 len 50 timeout at h=4
+scored_0701 targets 8 len 26 timeout at h=3
+scored_0711 targets 6 len 20 timeout at h=5
+scored_0720 targets 11 len 29 timeout at h=4
+scored_0733 targets 14 len 85 timeout at h=5
+scored_0763 targets 14 len 83 timeout at h=4
+scored_0773 targets 8 len 38 timeout at h=3
+scored_0777 targets 11 len 34 timeout at h=4
+scored_0797 targets 10 len 69 timeout at h=5
+scored_0810 targets 13 len 29 timeout at h=4
+scored_0818 targets 6 len 21 timeout at h=5
+scored_0822 targets 11 len 30 timeout at h=5
+scored_0828 targets 9 len 31 timeout at h=5
+scored_0842 targets 11 len 25 timeout at h=5
+scored_0851 targets 10 len 26 timeout at h=5
+scored_0858 targets 10 len 32 timeout at h=5
+scored_0863 targets 11 len 30 timeout at h=5
+scored_0866 targets 7 len 25 timeout at h=5
+scored_0867 targets 13 len 82 timeout at h=4
+scored_0868 targets 13 len 28 timeout at h=4
+scored_0873 targets 10 len 34 timeout at h=4
+scored_0874 targets 13 len 27 timeout at h=5
+scored_0877 targets 17 len 49 timeout at h=4
+scored_0880 targets 9 len 32 timeout at h=5
+scored_0882 targets 12 len 23 timeout at h=4
+scored_0892 targets 8 len 16 timeout at h=4
+scored_0897 targets 11 len 33 timeout at h=4
+scored_0898 targets 17 len 74 timeout at h=3
+scored_0901 targets 6 len 17 timeout at h=4
+scored_0908 targets 9 len 28 timeout at h=4
+scored_0910 targets 8 len 30 timeout at h=4
+scored_0911 targets 18 len 74 timeout at h=3
+scored_0913 targets 11 len 25 timeout at h=5
+scored_0914 targets 11 len 35 timeout at h=4
+scored_0922 targets 6 len 21 timeout at h=4
+scored_0926 targets 7 len 20 timeout at h=4
+scored_0928 targets 8 len 28 timeout at h=5
+scored_0937 targets 7 len 24 timeout at h=4
+scored_0945 targets 13 len 28 timeout at h=4
+scored_0957 targets 7 len 26 timeout at h=5
+scored_0958 targets 6 len 24 timeout at h=5
+scored_0962 targets 11 len 30 timeout at h=5
+scored_0971 targets 6 len 17 timeout at h=4
+scored_0981 targets 7 len 25 timeout at h=5
+scored_0989 targets 12 len 75 timeout at h=4
+scored_0061 targets 4 len 4 OPTIMAL 4
+scored_0126 targets 4 len 4 OPTIMAL 4
+scored_0301 targets 3 len 4 OPTIMAL 4
+scored_0348 targets 2 len 3 OPTIMAL 3
+scored_0365 targets 2 len 4 OPTIMAL 4
+scored_0485 targets 1 len 2 OPTIMAL 2
+scored_0490 targets 3 len 4 OPTIMAL 4
+scored_0537 targets 2 len 2 OPTIMAL 2
+scored_0597 targets 3 len 3 OPTIMAL 3
+scored_0600 targets 2 len 3 OPTIMAL 3
+scored_0676 targets 4 len 6 OPTIMAL 6
+scored_0721 targets 3 len 4 OPTIMAL 4
+scored_0798 targets 2 len 2 OPTIMAL 2
+scored_0883 targets 4 len 7 OPTIMAL 7
+scored_0887 targets 1 len 3 OPTIMAL 3
+scored_0931 targets 1 len 2 OPTIMAL 2
