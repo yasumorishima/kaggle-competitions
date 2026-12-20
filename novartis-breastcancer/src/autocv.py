@@ -342,10 +342,10 @@ def main():
     best = json.load(open(bestf)) if os.path.exists(bestf) else {'ref': table.get('ref', 'coxDE'), 'history': []}
     ref = req.get('ref') or best['ref']
     run = req.get('run', 'pending')
-    ledger = os.path.join(out, 'ledger.csv')
+    ledger = os.path.join(out, 'ledger.tsv')   # .tsv: the repo ignores *.csv
     done = set()
     if os.path.exists(ledger):
-        L = pd.read_csv(ledger); done = set(L.loc[L['ref_hash'] == rhash(cands[ref]), 'hash'])
+        L = pd.read_csv(ledger, sep='\t'); done = set(L.loc[L['ref_hash'] == rhash(cands[ref]), 'hash'])
     if run == 'pending':
         names = [c['name'] for c in table['candidates'] if c.get('active', True) and rhash(c['recipe']) not in done]
     elif run == 'all':
@@ -394,7 +394,7 @@ def main():
         log(f'PROMOTED: {prom[0]} becomes the reference (d_obs {prom[1]:+.4f})')
     else:
         log('no promotion: nothing passed (gain on obs beyond the noise width, P12 not a loss, no alarm)')
-    df.to_csv(os.path.join(out, f'run-{rid}.csv'), index=False)
+    df.to_csv(os.path.join(out, f'run-{rid}.tsv'), sep='\t', index=False)
     md = [f'# autocv run {rid} ({time.strftime("%Y-%m-%d")}) ref={ref} reps={REPS} seeds={seeds[0]}-{seeds[-1]}', '',
           'd = paired difference vs the reference (mean over repeats) [patient-bootstrap 95% CI] verdict. '
           'P1/P2/P12 are PROXIES of the trial half, not the trial half.', '',
@@ -411,15 +411,15 @@ def main():
     md += ['', 'promotion: ' + (f'{prom[0]} -> reference' if prom and req.get('promote', 'yes') == 'yes' else 'none')]
     open(os.path.join(out, f'run-{rid}.md'), 'w').write('\n'.join(md) + '\n')
     if os.path.exists(ledger):
-        df = pd.concat([pd.read_csv(ledger), df], ignore_index=True)
-    df.to_csv(ledger, index=False)
+        df = pd.concat([pd.read_csv(ledger, sep='\t'), df], ignore_index=True)
+    df.to_csv(ledger, sep='\t', index=False)
     if opt:
         opt['recipe'] = cands[f'opt{rid}']
         json.dump(opt, open(os.path.join(out, f'optuna-{rid}.json'), 'w'), indent=1)
     best['last_run'] = rid; best['noise'] = noise
     json.dump(best, open(bestf, 'w'), indent=1)
     log(f'total {time.time()-t0:.0f}s')
-    open(os.path.join(out, f'run-{rid}.log'), 'w').write('\n'.join(lines) + '\n')
+    open(os.path.join(out, f'run-{rid}.txt'), 'w').write('\n'.join(lines) + '\n')
 
 
 if __name__ == '__main__':
