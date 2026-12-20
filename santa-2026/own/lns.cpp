@@ -221,8 +221,21 @@ struct St {
         for (int t : R) desc[t] = 0;
         int C = 0; for (int x = ns; x < N; x++) C += inX[x]; return C;
     }
+    // cut a helper h: h, all its descendants, and every helper used only inside; targets inside must regrow (R out)
+    int removalCut(int h, vector<char>& inX, vector<char>& desc, vector<int>& R) const {
+        inX.assign(N, 0); desc.assign(N, 0); inX[h] = 1;
+        for (int x = h + 1; x < N; x++) if (nodes[x].op && (inX[nodes[x].a] || inX[nodes[x].b])) inX[x] = 1;
+        for (int x = N - 1; x >= ns; x--) {
+            if (inX[x] || isT[x]) continue;
+            if (cons[x].empty()) { inX[x] = 1; continue; }
+            bool all = true; for (int z : cons[x]) if (!inX[z]) { all = false; break; }
+            if (all) inX[x] = 1;
+        }
+        R.clear(); for (int x = ns; x < N; x++) if (inX[x] && isT[x]) R.push_back(x);
+        int C = 0; for (int x = ns; x < N; x++) C += inX[x]; return C;
+    }
 };
-static long ST_TRY = 0, ST_ACC = 0, ST_EQ = 0, ST_RA = 0, ST_NOD = 0; static long HIST[8] = {0};
+static long ST_TRY = 0, ST_ACC = 0, ST_EQ = 0, ST_RA = 0, ST_NOD = 0; static long HIST[8] = {0}; static long NCUT = 0;
 
 // rebuild: remove inX, add new steps (pre + per-target), re-point kept consumers of removed values. false if not schedulable.
 static bool rebuild(const St& S, const Puz& P, const vector<char>& inX, const vector<Step>& steps, vector<Node>& nn) {
@@ -320,7 +333,7 @@ static Step stepOf(VS& S, ll h) { int i = S.QM.get(h); return S.qs[i]; }
 int main(int argc, char** argv) {
     double SEC = argc > 1 ? atof(argv[1]) : 30; int KMAX = argc > 2 ? atoi(argv[2]) : 3;
     double T0 = argc > 3 ? atof(argv[3]) : 0.3; rng.seed(argc > 4 ? atoll(argv[4]) : 1); if (argc > 5) DMAX = atoi(argv[5]); if (argc > 6) KNB = atoi(argv[6]);
-    double PSHARE = argc > 7 ? atof(argv[7]) : 0.0; bool DIAG = PSHARE >= 2; if (DIAG) PSHARE = 0.3; int SCAN1 = argc > 8 ? atoi(argv[8]) : 0; int CONSTRUCT = argc > 9 ? atoi(argv[9]) : 0;
+    double PSHARE = argc > 7 ? atof(argv[7]) : 0.0; double PCUT = getenv("PCUT") ? atof(getenv("PCUT")) : 0.0; int KCUT = getenv("KCUT") ? atoi(getenv("KCUT")) : 4; bool DIAG = PSHARE >= 2; if (DIAG) PSHARE = 0.3; int SCAN1 = argc > 8 ? atoi(argv[8]) : 0; int CONSTRUCT = argc > 9 ? atoi(argv[9]) : 0;
     string id;
     while (cin >> id) {
         Puz P; P.id = id; int ns, nt, np; cin >> P.L >> ns >> nt >> np; LIM = P.L;
@@ -416,7 +429,16 @@ int main(int argc, char** argv) {
             vector<int> R; vector<Step> pre; vector<char> inX, desc;
             int t0n = S.tnodes[rng() % S.tnodes.size()];
             bool share = (rng() % 1000) < PSHARE * 1000;
-            if (share) {
+            bool cut = !share && (rng() % 1000) < PCUT * 1000;
+            int Ccut = -1;
+            if (cut) {
+                vector<int> hs; for (int x = ns; x < S.N; x++) if (!S.isT[x] && S.cons[x].size() >= 2) hs.push_back(x);
+                if (hs.empty()) continue;
+                int h = hs[rng() % hs.size()];
+                Ccut = S.removalCut(h, inX, desc, R);
+                if (R.empty() || (int)R.size() > KCUT) continue;
+                NCUT++;
+            } else if (share) {
                 // shared-helper move: helpers h that give t0 an equal-cost derivation; find other targets that also use h
                 vector<int> R0 = {t0n}; int C0 = S.removal(R0, inX, desc);
                 vector<ll> vals; unordered_set<ll> seen;
@@ -458,7 +480,7 @@ int main(int argc, char** argv) {
                     for (int i = 0; i < k - 1 && i < (int)pick.size(); i++) R.push_back(pick[i]);
                 }
             }
-            int C = S.removal(R, inX, desc);
+            int C = cut ? Ccut : S.removal(R, inX, desc);
             vector<Step> steps;
             int cost = rederiveGroup(S, R, inX, desc, pre, C + 1, R.size() <= 2 ? 2 : 3, steps);
             ST_TRY++;
@@ -473,12 +495,12 @@ int main(int argc, char** argv) {
             if (curLen < bestLen) {
                 vector<array<ll, 4>> prog; regalloc(ns, S.nodes, &prog);
                 if (replay(P, prog) && (int)prog.size() == curLen) { best = S.nodes; bestLen = curLen;
-                    fprintf(stderr, "%s %.1fs len %d (orig %d)%s\n", P.id.c_str(), el(), bestLen, orig, share ? " [share]" : ""); }
+                    fprintf(stderr, "%s %.1fs len %d (orig %d)%s\n", P.id.c_str(), el(), bestLen, orig, share ? " [share]" : cut ? " [cut]" : ""); }
                 else { fprintf(stderr, "%s replay failed\n", P.id.c_str()); S.nodes = best; curLen = bestLen; }
             }
         }
-        fprintf(stderr, "%s done best %d orig %d  tries %ld acc %ld eq %ld ra_fail %ld noderiv %ld share %ld/%ld hist(-3..+4) %ld %ld %ld %ld %ld %ld %ld %ld\n", P.id.c_str(), bestLen, orig, ST_TRY, ST_ACC, ST_EQ, ST_RA, ST_NOD, nShare, nShareCand, HIST[0],HIST[1],HIST[2],HIST[3],HIST[4],HIST[5],HIST[6],HIST[7]);
-        ST_TRY = ST_ACC = ST_EQ = ST_RA = ST_NOD = 0; for (auto& h : HIST) h = 0;
+        fprintf(stderr, "%s done best %d orig %d  tries %ld acc %ld eq %ld ra_fail %ld noderiv %ld share %ld/%ld cut %ld hist(-3..+4) %ld %ld %ld %ld %ld %ld %ld %ld\n", P.id.c_str(), bestLen, orig, ST_TRY, ST_ACC, ST_EQ, ST_RA, ST_NOD, nShare, nShareCand, NCUT, HIST[0],HIST[1],HIST[2],HIST[3],HIST[4],HIST[5],HIST[6],HIST[7]);
+        ST_TRY = ST_ACC = ST_EQ = ST_RA = ST_NOD = NCUT = 0; for (auto& h : HIST) h = 0;
         if (bestLen < orig) {
             vector<array<ll, 4>> prog; regalloc(ns, best, &prog);
             if (replay(P, prog)) {
