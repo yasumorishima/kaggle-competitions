@@ -1,0 +1,69 @@
+name: Santa 2026 deep rebuild kernel
+
+# Pushes our own deep-rebuild kernel yasunorim/santa26-deep (TPU VM, used for its CPU cores) from a cloud session:
+# push santa-2026/requests/deep.json on any branch but main. The kernel is built from santa-2026/own (our code only)
+# by santa-2026/kernels/deep/build.py. The search output (improved.csv) is collected by the normal cycle
+# (santa-kaggle.yml reads the output of santa26-deep next to the shard outputs). The push outcome is committed back as
+# santa-2026/requests/results/deep-<run id>.txt.
+# Request file: id (new per request; a replayed id is skipped), memo, minutes (search minutes), procs (processes).
+
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'santa-2026/requests/deep.json'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: santa-deep
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install kaggle CLI
+        run: pip install -q six 'kaggle==2.0.0' 'kagglesdk==0.1.15'
+      - name: Read the request
+        run: |
+          python - <<'PY'
+          import json, os, glob
+          r = json.load(open("santa-2026/requests/deep.json"))
+          rid = str(r["id"]); done = any(rid in open(f).read() for f in glob.glob("santa-2026/requests/results/deep-*.txt"))
+          with open(os.environ["GITHUB_ENV"], "a") as g:
+              g.write(f"RID={rid}\nSKIP={'yes' if done else 'no'}\nMINUTES={int(r.get('minutes', 500))}\nPROCS={int(r.get('procs', 8))}\n")
+          print(rid, "skip" if done else "run", "|", r.get("memo", ""))
+          PY
+      - name: Build and push the kernel
+        if: env.SKIP != 'yes'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          python santa-2026/kernels/deep/build.py /tmp/kdeep "$MINUTES" "$PROCS"
+          python -c "import py_compile; py_compile.compile('/tmp/kdeep/main.py', doraise=True)"
+          S=$(kaggle kernels status yasunorim/santa26-deep 2>&1 || true); echo "before: $S" | tee /tmp/out.txt
+          case "$S" in *RUNNING*|*QUEUED*) echo "still running, not pushed" | tee -a /tmp/out.txt; exit 0 ;; esac
+          OUT=$(kaggle kernels push -p /tmp/kdeep 2>&1) || true
+          echo "$OUT" | tee -a /tmp/out.txt
+          echo "$OUT" | grep -q "successfully pushed" || { echo "::error::push not confirmed"; exit 1; }
+          sleep 45; echo "after: $(kaggle kernels status yasunorim/santa26-deep 2>&1 | tail -1)" | tee -a /tmp/out.txt
+      - name: Commit the outcome
+        if: always() && env.SKIP != 'yes'
+        env:
+          RUN_ID: ${{ github.run_id }}
+          OUTCOME: ${{ job.status }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          out="santa-2026/requests/results/deep-${RUN_ID}.txt"
+          mkdir -p "$(dirname "$out")"
+          { echo "request: $RID  status: $OUTCOME  minutes: $MINUTES  procs: $PROCS"; cat /tmp/out.txt 2>/dev/null; } > "$out"
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "$out"; git commit -q -m "santa-2026: deep kernel push ${RUN_ID}"
+          for t in 1 2 3 4 5; do git pull -q --no-rebase origin "$BRANCH" && git push -q origin "HEAD:$BRANCH" && break; sleep $((t * 10)); done

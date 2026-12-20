@@ -98,6 +98,10 @@ jobs:
             echo "shard $i: $S" | tee -a /tmp/out.txt
             case "$S" in *COMPLETE*|*ERROR*|*CANCEL*) kaggle kernels output "$OWNER/santa26-shard-$i" -p $W/shards/$i >/dev/null 2>&1 || true ;; esac
           done
+          # our own deep-rebuild kernel (santa-deep.yml): its improved.csv joins the merge like a shard output
+          S=$(kaggle kernels status "$OWNER/santa26-deep" 2>&1 || true); echo "deep: $S" | tee -a /tmp/out.txt
+          case "$S" in *COMPLETE*) mkdir -p $W/deep_raw && kaggle kernels output "$OWNER/santa26-deep" -p $W/deep_raw >/dev/null 2>&1 || true
+            [ -f $W/deep_raw/improved.csv ] && mkdir -p $W/shards/deep && cp $W/deep_raw/improved.csv $W/shards/deep/ && echo "deep improved rows: $(grep -vc '^id,' $W/shards/deep/improved.csv)" | tee -a /tmp/out.txt || true ;; esac
           # what each shard's search did (its log shows ids and lengths only)
           for i in $(seq 0 9); do
             [ -d $W/shards/$i ] && grep -h -o -E "fresh ids in this shard: [0-9]+|done: jobs [0-9]+, improved [0-9]+ puzzles, gain [0-9]+" $W/shards/$i/*.log 2>/dev/null | tail -2 | sed "s/^/shard $i log: /" | tee -a /tmp/out.txt || true
