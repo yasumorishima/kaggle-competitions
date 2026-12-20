@@ -27,7 +27,7 @@ DATA = os.path.join(HERE, '..', 'data')
 OPT = os.path.join(DATA, 'opt')
 STATE = os.path.join(DATA, 'auto', 'state.json')
 NMIN, NMAX = 5, 300
-BIG_MIN, BIG_MAX = 325, 1000   # own/bign.py (edge strips + insert-and-relax), 2026-12-19
+BIG_MIN, BIG_MAX = 325, 1000   # own/globn.py (edge strips + GLOBAL relax), 2026-12-20 (was bign.py)
 BIG_SHARE = 0.75               # share of worker slots given to the large n
 
 
@@ -54,10 +54,11 @@ def pick(st, k, big=False):
     # small n move the score most (a gain e costs e/sqrt(n)), so weight tries by sqrt(n)
     tr = st['tries']
     if big:
-        # large n: the gap to the best known sits in the upper half of each
-        # k^2..(k+1)^2 block, where the edge strips work; least tried first
+        # large n: 12-20 gap table -- the gap sits at n = K^2 - d with d/K in
+        # [0.75, 2) (K = next integer side), i.e. block positions 0.0-0.63;
+        # least tried first
         c = [n for n in range(BIG_MIN, BIG_MAX + 1) if math.isqrt(n) ** 2 != n
-             and 0.15 <= (n - math.isqrt(n) ** 2) / (2 * math.isqrt(n) + 1) <= 0.75]
+             and 0.0 < (n - math.isqrt(n) ** 2) / (2 * math.isqrt(n) + 1) <= 0.70]
         random.shuffle(c)
         c.sort(key=lambda n: tr.get(str(n), 0))
         return c[:k]
@@ -102,7 +103,7 @@ def run(minutes, workers, sec_per_n):
                 if not qbig:
                     qbig = [n for n in pick(st, workers * 4, big=True) if n not in busy]
                 n = qbig.pop(0)
-                cmd = [sys.executable, os.path.join(HERE, 'bign.py'), out, str(n), str(sec_per_n),
+                cmd = [sys.executable, os.path.join(HERE, 'globn.py'), out, str(n), str(sec_per_n),
                        str(random.randrange(1 << 30)), repr(cur_L(n))]
             else:
                 if not queue:
