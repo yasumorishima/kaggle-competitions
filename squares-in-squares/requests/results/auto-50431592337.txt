@@ -1,0 +1,10 @@
+auto cycle run 50431592337  submit: no allowed: yes sent: no
+---
+ran 53 n: [7, 8, 10, 11, 13, 15, 18, 21, 31, 32, 39, 40, 50, 51, 52, 53, 69, 70, 71, 72, 98, 99, 101, 102, 103, 104, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288]
+improved n=39: 6.822876 -> 6.822876  score -0.000000
+IMPROVED=1
+total=22.931278 grid=28.937670 improved_n=438 all_ok=True
+total=22.931278 infeasible=0
+# total 22.9312780000 prev 22.931278 all_ok True checker_bad False submits_today 1
+SUBMIT=no
+TOTAL=22.9312780000

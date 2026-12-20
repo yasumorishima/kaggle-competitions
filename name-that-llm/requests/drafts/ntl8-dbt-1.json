@@ -1,0 +1,8 @@
+{
+ "id": "ntl8-dbt-1",
+ "action": "kernel",
+ "dir": "kernels/ntl8/dbt",
+ "submit": "submit",
+ "memo": "ntl8-dbt [DRAFT - push only after ntl-dbt-train has finished and tools/dbt_oof.py passes the gate; rebuild with python3 kernels/ntl8/build.py sub DW using the OOF-chosen DW and fill the OOF numbers here]: own system only (no public notebook code; own code share ~100 % of the decision code; Open Pool v19 and nlm-matched-clean as data only; pretrained deberta-v3-base weights as a part). ntl6-p18famev (LB 0.473) + DW * z-scored logits of our DeBERTa-v3-base reader fine-tuned on the Open Pool v19 only (weights from our TPU session yasunorim/ntl-dbt-train, kernels/ntl8/dbt_train.py; CPU inference kernels/ntl8/ours_dbt.py, bf16 autocast, checked to reproduce the training-side logits), added before the famev gate. ntl7's prompt-centred readers are dropped (LB -0.002; tools/prel_transfer.py: they lose -0.007 when test groups hold ~2 rows, and gemini-3.7 has 160 rows in their groups). Hypothesis: a transformer reader learned on ~100k pool rows reads model habits the TF-IDF/style stack misses, row by row (no prompt grouping, so no group-recovery risk). Prompt-grouped OOF (tools/dbt_oof.py): p18famev 0.513 -> [TBD], +[TBD] [CI TBD]; half confirms [TBD]/[TBD]; reader alone [TBD]; 1,600-row LB-like draw SD [TBD]. Expected LB [TBD]. CPU kernel (inference ~20-35 min). kaggle-notes #26.",
+ "message": "ntl8-dbt: own stack + rel + pool 18-class + within-family + own DeBERTa-v3 reader trained on Open Pool v19 (#26)"
+}

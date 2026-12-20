@@ -1,0 +1,24 @@
+request: own-games-2
+run: 48956329921  status: success  action: dataset  dir: gga/datasets/practicegames  submit: no
+kernel:   version: 
+memo: 12-12：user の条件（MIT・Apache・BSD・CC0 の明示の license）から外れていた GPL-3.0 の 1 本（National Accident Day）を外した版。古い版（4 本）は --delete-old-versions で消す。dataset は private のまま。出典の一覧は kaggle-private/gga/practice_games_sources.md。
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Starting upload for file prepare.sh
+  0%|          | 0.00/852 [00:00<?, ?B/s]100%|██████████| 852/852 [00:00<00:00, 2.36kB/s]
+Upload successful: prepare.sh (852B)
+Starting upload for file bee-b-13.zip
+  0%|          | 0.00/3.90k [00:00<?, ?B/s]100%|██████████| 3.90k/3.90k [00:00<00:00, 11.0kB/s]
+Upload successful: bee-b-13.zip (4KB)
+Starting upload for file xiii-days-to-save-the-kingdom.zip
+  0%|          | 0.00/13.2k [00:00<?, ?B/s]100%|██████████| 13.2k/13.2k [00:00<00:00, 36.9kB/s]
+Upload successful: xiii-days-to-save-the-kingdom.zip (13KB)
+Starting upload for file PRACTICE_GAMES.txt
+  0%|          | 0.00/52.0 [00:00<?, ?B/s]100%|██████████| 52.0/52.0 [00:00<00:00, 146B/s]
+Upload successful: PRACTICE_GAMES.txt (52B)
+Starting upload for file 13c-gauntlet.zip
+  0%|          | 0.00/13.2k [00:00<?, ?B/s]100%|██████████| 13.2k/13.2k [00:00<00:00, 37.5kB/s]
+Upload successful: 13c-gauntlet.zip (13KB)
+Dataset version is being created. Please check progress at https://www.kaggle.com/datasets/yasunorim/gga-practice-games
+
+output files:

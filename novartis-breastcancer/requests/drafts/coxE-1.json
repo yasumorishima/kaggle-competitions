@@ -1,0 +1,8 @@
+{
+ "id": "nv-1220-coxE",
+ "memo": "coxE: component E = own random survival forest. coxC with ONE change: an own numpy random survival forest (Ishwaran et al., Ann Appl Stat 2008 design: bootstrap, mtry=sqrt(p), 10 random thresholds per column, log-rank split statistic, Nelson-Aalen leaves, ensemble mortality as risk; 300 trees, min leaf 50) is added as a 4th member of the rank average (Cox + Weibull AFT + GBDT + RSF), same columns. Hypothesis: a non-parametric family with interactions makes different errors on the unseen trial stratum. Paired CV vs coxC (5x5, same folds): obs +0.0007 95%CI [-0.0006,+0.0020], proxy +0.0006 [-0.0008,+0.0019]; fresh seeds obs +0.0006 [-0.0003,+0.0014], proxy +0.0005 [-0.0007,+0.0017]. RSF alone obs 0.623 (coxC 0.633). Spearman vs coxC 0.993: within noise, near the current version. Tried 4 forms (add/replace GBDT x min leaf 20/50; all within +-0.0007). Own code 100% (algorithm from the cited paper, no code copied). Source: Ishwaran H, Kogalur UB, Blackstone EH, Lauer MS, Random survival forests, Ann Appl Stat 2008.",
+ "action": "kernel",
+ "dir": "kernels/coxE",
+ "submit": "submit",
+ "message": "coxE component E: own log-rank random survival forest added to coxC rank average, obs CV +0.001 vs coxC"
+}

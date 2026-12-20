@@ -1,0 +1,9 @@
+request: own-v1
+memo: 最初の提出。自前の割合 100%（作図・最適化・検査はすべて自前。公開の座標表・ノートブックは不使用）。仮説：手元の主催の採点 23.9241 が LB でも同じになる（採点の写しの確認）。格子 28.938 から −5.01。全 1000 本合格・格子より良い 388 本。kaggle-notes #46。
+submit: yes  built: yes
+---
+total=23.924078 grid=28.937670 improved_n=388 all_ok=True
+total=23.924078 infeasible=0
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+  0%|          | 0.00/24.2M [00:00<?, ?B/s]  1%|          | 160k/24.2M [00:00<00:16, 1.52MB/s] 15%|█▍        | 3.61M/24.2M [00:00<00:01, 20.4MB/s] 78%|███████▊  | 18.9M/24.2M [00:00<00:00, 79.0MB/s]100%|██████████| 24.2M/24.2M [00:00<00:00, 36.5MB/s]
+Successfully submitted to Squares in Squares

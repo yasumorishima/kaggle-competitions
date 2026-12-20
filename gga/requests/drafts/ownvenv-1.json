@@ -1,0 +1,7 @@
+{
+ "id": "ownvenv-1",
+ "action": "kernel",
+ "dir": "kernels/ownvenv",
+ "message": "our prebuilt venv for the own agent's SGLang server: our serve.py installs the pennyroyal wheelhouse into /tmp/own-llm/venv and packs it as own-venv.tar.zst (+ uv default vs our settings timing). CPU, no submission. Own share 100%.",
+ "memo": "own3 の前段（CPU・提出なし・GPU を使わない）。自前の venv を一度だけ作って kernel の出力に固める：gga/own/build.py venv が自前の serve.py の install で pennyroyal の wheelhouse と requirements.lock から /tmp/own-llm/venv（GPU の kernel と同じ path）を作り、own-venv.tar.zst（zstandard・wheelhouse の wheel）と own-venv.json（lock の sha256・大きさ・秒数）を出す。診断も兼ねる：uv の既定（own2-1 と同じ・~/.cache の cache）と自前の設定（cache を venv と同じ filesystem に置いて hard link・bytecode なし・CPU 数の並列）の install 秒を A/B で測り、固めた archive を別の場所に展開して秒数と import を確かめる。own2-1 の GPU の install は 645 秒（wheel は 6.7 GB しかなく、読みの速さでは説明できない）。部品は wheelhouse だけ（ライブラリとして）、公開の cache-builder の tar は使わない。自前の割合 100%（serve.py・build.py）。成功の基準：own-venv.json の unpack_check_ok が true・tar が 19 GB 未満。kaggle-notes #4。"
+}

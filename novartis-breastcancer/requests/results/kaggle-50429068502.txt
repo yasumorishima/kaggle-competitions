@@ -1,0 +1,47 @@
+request: nv-1219-coxA
+run: 50429068502  status: success  action: kernel  dir: novartis-breastcancer/kernels/coxA  submit: yes
+kernel: yasunorim/novartis-coxa  version: 1
+memo: coxA: component A = clinical-prior Cox. Columns with a clinical sign prior (38) are sign-bounded and keep L2=0.5; columns without a prior get 3x L2. Hypothesis: leaning on clinically known prognostic directions transfers better to the unseen trial stratum. Paired CV vs cox0 (5 folds x 5 reps, same folds): obs +0.0026 [+0.0015,+0.0049], trial-like proxy +0.0019; reproduced on fresh seeds obs +0.0030 [+0.0013,+0.0046]. 2 multipliers tried (x3, x10). Own code 100%.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/novartis-coxa
+[{"stream_name":"stdout","time":7.353319659,"data":"data root /kaggle/input/competitions/novartis-breastcancer\n"}
+,{"stream_name":"stdout","time":9.457594515,"data":"train C (in-sample) 0.6647\n"}
+,{"stream_name":"stdout","time":9.504275812,"data":"            USUBJID  prediction\n"}
+,{"stream_name":"stdout","time":9.504335979,"data":"0  4795cdeb28d919b0    0.660375\n"}
+,{"stream_name":"stdout","time":9.504342928,"data":"1  5cb6a749c9ebbc49    0.983601\n"}
+,{"stream_name":"stdout","time":9.504347646,"data":"2  615ce78eb40c918b    0.534897\n"}
+,{"stream_name":"stdout","time":9.504352056,"data":"3  6ce13da84ac72202    0.028332\n"}
+,{"stream_name":"stdout","time":9.504356408,"data":"4  97cdfc22aa0886ca    0.083358 6\n"}
+,{"stream_name":"stderr","time":13.327738916,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":13.327773303,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":13.81521618,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":13.815264609,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":16.997599362,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":19.09328549,"data":"[NbConvertApp] Writing 360562 bytes to __results__.html\n"}
+]Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.csv,2026-12-19 02:03:53.113000,coxA clinical-prior Cox (sign bounds + 3x L2 on no-prior cols) obs CV +0.003 vs cox0 [run 50429068502],SubmissionStatus.COMPLETE,0.70,
+submission.csv,2026-12-18 23:28:42.983000,cox0 own L2-Cox clinical core (obs CV 0.618) [run 50410330605],SubmissionStatus.COMPLETE,0.70,
+
+output files:
+total 16
+drwxr-xr-x  2 runner runner 4096 Dec 19 02:03 .
+drwxrwxrwt 12 root   root   4096 Dec 19 02:03 ..
+-rw-r--r--  1 runner runner 1530 Dec 19 02:03 novartis-coxa.log
+-rw-r--r--  1 runner runner  238 Dec 19 02:03 submission.csv
+[{"stream_name":"stdout","time":7.353319659,"data":"data root /kaggle/input/competitions/novartis-breastcancer\n"}
+,{"stream_name":"stdout","time":9.457594515,"data":"train C (in-sample) 0.6647\n"}
+,{"stream_name":"stdout","time":9.504275812,"data":"            USUBJID  prediction\n"}
+,{"stream_name":"stdout","time":9.504335979,"data":"0  4795cdeb28d919b0    0.660375\n"}
+,{"stream_name":"stdout","time":9.504342928,"data":"1  5cb6a749c9ebbc49    0.983601\n"}
+,{"stream_name":"stdout","time":9.504347646,"data":"2  615ce78eb40c918b    0.534897\n"}
+,{"stream_name":"stdout","time":9.504352056,"data":"3  6ce13da84ac72202    0.028332\n"}
+,{"stream_name":"stdout","time":9.504356408,"data":"4  97cdfc22aa0886ca    0.083358 6\n"}
+,{"stream_name":"stderr","time":13.327738916,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":13.327773303,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":13.81521618,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":13.815264609,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":16.997599362,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":19.09328549,"data":"[NbConvertApp] Writing 360562 b
