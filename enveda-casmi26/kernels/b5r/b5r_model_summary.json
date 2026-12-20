@@ -1,0 +1,62 @@
+{
+ "mode": "slot",
+ "grid": {
+  "num_leaves": 7,
+  "rounds": 600,
+  "learning_rate": 0.03
+ },
+ "grid_tried": 4,
+ "train_molecules": 4566,
+ "cv": {
+  "base": 0.7131,
+  "ranker": 0.7238
+ },
+ "c4": {
+  "n": 250,
+  "base": 0.5805,
+  "ranker": 0.5949,
+  "diff": 0.0143,
+  "ci95": [
+   0.001,
+   0.0293
+  ],
+  "top1_base": 105,
+  "top1_ranker": 109,
+  "top1_up": 6,
+  "top1_down": 2,
+  "up": 26,
+  "down": 18
+ },
+ "c1np": {
+  "n": 250,
+  "base": 0.998,
+  "ranker": 0.998,
+  "diff": 0.0,
+  "ci95": [
+   0.0,
+   0.0
+  ],
+  "top1_base": 249,
+  "top1_ranker": 249,
+  "top1_up": 0,
+  "top1_down": 0,
+  "up": 0,
+  "down": 0
+ },
+ "c1o": {
+  "n": 250,
+  "base": 0.8834,
+  "ranker": 0.8834,
+  "diff": 0.0,
+  "ci95": [
+   0.0,
+   0.0
+  ],
+  "top1_base": 208,
+  "top1_ranker": 208,
+  "top1_up": 0,
+  "top1_down": 0,
+  "up": 0,
+  "down": 0
+ }
+}

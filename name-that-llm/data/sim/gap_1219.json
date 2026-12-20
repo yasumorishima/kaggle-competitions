@@ -1,0 +1,80 @@
+{
+ "date": "2026-12-19",
+ "what": "gap decomposition of the current best (ntl10-qlr4: p18famev + 8 x Qwen3-4B LoRA) on the prompt-grouped OOF, and two rejected candidates",
+ "cur_oof_bacc": 0.6016,
+ "lb": 0.555,
+ "bronze": 0.745,
+ "bacc_loss_by_class": {
+  "glm-5.3": 0.048,
+  "claude-fable-5": 0.035,
+  "glm-5.3-flash": 0.034,
+  "gemini-3.7-flash": 0.031,
+  "gpt-5.6-sol": 0.031,
+  "kimi-k3": 0.029,
+  "gpt-5.6-luna": 0.024,
+  "gpt-5.6-terra": 0.023,
+  "gpt-5.5": 0.023,
+  "gemini-3.8-flash": 0.021,
+  "claude-opus-4-8": 0.02,
+  "claude-sonnet-5": 0.018,
+  "gemini-3.6-flash": 0.016,
+  "claude-opus-5": 0.011,
+  "gpt-6-astra": 0.011,
+  "claude-opus-4-6": 0.009,
+  "qwen3.8-max": 0.008,
+  "gemini-3.1-pro-preview": 0.007
+ },
+ "groups": {
+  "glm_fable_triangle": 0.117,
+  "gpt_5x": 0.101,
+  "gemini_flash": 0.068,
+  "kimi": 0.029
+ },
+ "errors": {
+  "within_family": 620,
+  "cross_family": 455
+ },
+ "top_confusions": {
+  "gemini-3.7->3.8": 63,
+  "glm-5.3->glm-5.3-flash": 47,
+  "glm-5.3->claude-fable-5": 39,
+  "gemini-3.8->3.7": 38,
+  "gpt-5.6-sol->terra": 33,
+  "fable->glm-flash": 27,
+  "luna->terra": 27,
+  "flash->fable": 26
+ },
+ "rejected": {
+  "in_domain_calibration_on_train_labels (tools/gap1219/calib.py, nested prompt 5-fold)": {
+   "bias_vector": [
+    -0.0048,
+    [
+     -0.0119,
+     0.0022
+    ]
+   ],
+   "LR_stacker_C0.03": [
+    -0.0093,
+    [
+     -0.0256,
+     0.0066
+    ]
+   ],
+   "LR_stacker_C0.003": [
+    -0.0345,
+    [
+     -0.0527,
+     -0.0178
+    ]
+   ]
+  },
+  "pool_row_selection_for_the_readers (tools/gap1219/domsel.py, TF-IDF LinearSVC fit on 1,200/class, scored on train)": {
+   "random": 0.3571,
+   "match_weight": 0.3641,
+   "kb_proxy_preferred": 0.3489,
+   "no_kb_proxy": 0.3567,
+   "reasoning_default_only": 0.3474
+  },
+  "lab_proxy_likelihood (kernels/ntl11, tools/lik_oof.py)": "see lik_oof_1219.json; GLM-4-9B minus Qwen3-8B mean log-prob d-prime glm-5.3 vs claude-fable-5 0.12 (prompt-centred 0.14), glm-5.3 vs flash -0.02, kimi vs gpt-5.5 -0.08; random-feature null on the same tool: chosen +0.006/+0.008, confirm -0.001/-0.002, full best +0.003"
+ }
+}
