@@ -1,0 +1,15 @@
+"""python3 build.py OUTDIR MINUTES PROCS -> OUTDIR/main.py + kernel-metadata.json for yasunorim/santa26-deep (TPU VM, CPU cores only).
+Embeds our own sources own/lns.cpp and own/deep.cpp into main.py (no third-party code)."""
+import base64, json, os, sys, zlib
+here = os.path.dirname(os.path.abspath(__file__)); own = os.path.join(here, "..", "..", "own")
+out, minutes, procs = sys.argv[1], sys.argv[2], sys.argv[3]
+os.makedirs(out, exist_ok=True)
+src = {n: open(os.path.join(own, n)).read() for n in ("lns.cpp", "deep.cpp")}
+b = base64.b64encode(zlib.compress(json.dumps(src).encode(), 9)).decode()
+m = open(os.path.join(here, "main.py")).read().replace("__SRC__", b).replace("__MINUTES__", minutes).replace("__PROCS__", procs)
+open(os.path.join(out, "main.py"), "w").write(m)
+json.dump({"id": "yasunorim/santa26-deep", "title": "santa26-deep", "code_file": "main.py", "language": "python",
+           "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_tpu": "true", "enable_internet": "false",
+           "dataset_sources": ["yasunorim/santa26-work"], "competition_sources": ["santa-2026"], "kernel_sources": [],
+           "model_sources": [], "machine_shape": "TpuV5E8"}, open(os.path.join(out, "kernel-metadata.json"), "w"), indent=1)
+print("built", out)

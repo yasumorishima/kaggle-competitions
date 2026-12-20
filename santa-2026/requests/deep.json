@@ -1,0 +1,1 @@
+{"id": "deep-1220a", "memo": "own deep single-value rebuild, one level deeper than the public (2,2)/Horner: (3,1),(4,0),(2,2) on cones>=6, (3,2),(4,1) on cones of 7; own code only (own/deep.cpp)", "minutes": 500, "procs": 8}
