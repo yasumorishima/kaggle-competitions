@@ -413,6 +413,9 @@ def build_recipe(n, rec, best):
     if kind == 'brect':
         _, r, c, c2, e, p = rec
         return brect_build(r, c, c2, e, p)
+    if kind == 'strip':
+        import strip  # noqa: E402  (own edge-strip family, numba)
+        return strip.build(rec)
     if kind == 'lift':
         _, n0, k = rec
         L0, small = build_recipe(n0, best[n0][1], best)
@@ -507,6 +510,16 @@ def make_table(opt_dir=None, log=print):
             for r, c, c2, e, e2 in json.load(f):
                 L, sqs = bandc_build(r, c, c2, e, e2)
                 offer(min(len(sqs), NMAX), L, ('bandc', r, c, c2, e, e2))
+    # edge strips of tilted bars (own/strip.py; recipes from its search, parameters only)
+    sp = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'strip.json')
+    if os.path.exists(sp):
+        import strip  # noqa: E402
+        with open(sp) as f:
+            for key, (L, rec) in json.load(f).items():
+                if L < best[min(int(key), NMAX)][0] - 1e-12:
+                    rec = tuple(rec)
+                    L2, sqs = strip.build(rec)
+                    offer(min(len(sqs), NMAX), L2, rec)
     # optimizer results
     if opt_dir and os.path.isdir(opt_dir):
         for fn in os.listdir(opt_dir):

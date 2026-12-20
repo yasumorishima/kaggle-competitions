@@ -27,6 +27,8 @@ DATA = os.path.join(HERE, '..', 'data')
 OPT = os.path.join(DATA, 'opt')
 STATE = os.path.join(DATA, 'auto', 'state.json')
 NMIN, NMAX = 5, 300
+BIG_MIN, BIG_MAX = 325, 1000   # own/bign.py (edge strips + insert-and-relax), 2026-12-19
+BIG_SHARE = 0.75               # share of worker slots given to the large n
 
 
 def load_state():
@@ -48,20 +50,33 @@ def candidates():
     return [n for n in range(NMIN, NMAX + 1) if math.isqrt(n) ** 2 != n]
 
 
-def pick(st, k):
+def pick(st, k, big=False):
     # small n move the score most (a gain e costs e/sqrt(n)), so weight tries by sqrt(n)
     tr = st['tries']
+    if big:
+        # large n: the gap to the best known sits in the upper half of each
+        # k^2..(k+1)^2 block, where the edge strips work; least tried first
+        c = [n for n in range(BIG_MIN, BIG_MAX + 1) if math.isqrt(n) ** 2 != n
+             and 0.15 <= (n - math.isqrt(n) ** 2) / (2 * math.isqrt(n) + 1) <= 0.75]
+        random.shuffle(c)
+        c.sort(key=lambda n: tr.get(str(n), 0))
+        return c[:k]
     c = candidates()
     random.shuffle(c)
     c.sort(key=lambda n: tr.get(str(n), 0) * math.sqrt(n))
     return c[:k]
 
 
+_TABLE = {}
+
+
 def cur_L(n):
     sys.path.insert(0, HERE)
     import build  # noqa: E402
-    best, _ = build.make_table(OPT, log=lambda *a: None)
-    return build.build_recipe(n, best[n][1], best)[0]
+    if not _TABLE:
+        best, _ = build.make_table(OPT, log=lambda *a: None)
+        _TABLE.update({m: best[m][0] for m in best})
+    return _TABLE[n]
 
 
 def run(minutes, workers, sec_per_n):
@@ -74,18 +89,29 @@ def run(minutes, workers, sec_per_n):
                NUMBA_NUM_THREADS='1')
     running = {}
     queue = []
+    qbig = []
     done = []
+    nbig = max(0, min(workers, round(workers * BIG_SHARE)))
+    cur_L(BIG_MIN)  # build the table of current sides once (before the workers start)
     while True:
         now = time.time()
         while len(running) < workers and now + sec_per_n + 60 < deadline:
-            if not queue:
-                busy = set(running.values())
-                queue = [n for n in pick(st, workers * 4) if n not in busy]
-            n = queue.pop(0)
+            busy = set(running.values())
+            big = sum(1 for m in busy if m >= BIG_MIN) < nbig
+            if big:
+                if not qbig:
+                    qbig = [n for n in pick(st, workers * 4, big=True) if n not in busy]
+                n = qbig.pop(0)
+                cmd = [sys.executable, os.path.join(HERE, 'bign.py'), out, str(n), str(sec_per_n),
+                       str(random.randrange(1 << 30)), repr(cur_L(n))]
+            else:
+                if not queue:
+                    queue = [n for n in pick(st, workers * 4) if n not in busy]
+                n = queue.pop(0)
+                cmd = [sys.executable, os.path.join(HERE, 'smalln.py'), out, str(n),
+                       str(sec_per_n), str(random.randrange(1 << 30))]
             log = open(os.path.join(out, f'log_n{n}.txt'), 'w')
-            p = subprocess.Popen([sys.executable, os.path.join(HERE, 'smalln.py'), out, str(n),
-                                  str(sec_per_n), str(random.randrange(1 << 30))],
-                                 stdout=log, stderr=subprocess.STDOUT, env=env)
+            p = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env)
             running[p] = n
             st['tries'][str(n)] = st['tries'].get(str(n), 0) + 1
             now = time.time()
