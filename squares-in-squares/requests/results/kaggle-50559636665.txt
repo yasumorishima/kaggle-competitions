@@ -1,0 +1,9 @@
+request: own-v7-strip
+memo: 自前の割合 100%（帯の族 own/strip.py・挿入 own/insert.py・bign.py・検査はすべて自前。公開の最前線は n ごとの L の値と構造の観察だけ、座標・公開コードは不使用）。仮説：n>324 の差 0.74 は段の上半分の「L 字の傾いた棒の帯」の不在にあり、自前の帯の族（74 本）と挿入（n=641・646）で LB も手元どおり 22.9312→22.8788（−0.0525）動く。効果量は手元の主催の採点の写しで確定（変わった 75 本は全部合格）。kaggle-notes #46。
+submit: yes  built: yes
+---
+total=22.878774 grid=28.937670 improved_n=473 all_ok=True
+total=22.878774 infeasible=0
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+  0%|          | 0.00/25.4M [00:00<?, ?B/s]  4%|▍         | 0.98M/25.4M [00:00<00:02, 9.49MB/s] 37%|███▋      | 9.48M/25.4M [00:00<00:00, 51.3MB/s] 79%|███████▉  | 20.2M/25.4M [00:00<00:00, 70.5MB/s]100%|██████████| 25.4M/25.4M [00:00<00:00, 33.0MB/s]
+Successfully submitted to Squares in Squares

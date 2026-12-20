@@ -1,0 +1,8 @@
+{
+ "id": "ntl9-qlr-1",
+ "action": "kernel",
+ "dir": "kernels/ntl9/qlr",
+ "submit": "submit",
+ "memo": "ntl9-qlr [DRAFT - push after yasunorim/ntl-qlr-train has finished; rebuild with (cd kernels/ntl9 && python3 build_sub.py DW) using the DW chosen by tools/dbt_oof.py on the qlr output, and fill the numbers]: own system only (own decision code ~100 %; Open Pool v19 via our private pin yasunorim/ntl-pool-v19 and nlm-matched-clean as data only; Qwen3-1.7B-base weights from Kaggle Models as a part). ntl6-p18famev (LB 0.473) + DW * z-scored logits of our Qwen3-1.7B LoRA reader fine-tuned on the pool only (own LoRA/head/loop, kernels/ntl9/qlr_train.py; merged-LoRA inference kernels/ntl9/ours_qlr.py, checked to reproduce training logits to 1e-6). Hypothesis: an LLM-sized reader, reading row by row, is the part the own line lacks vs the public 0.73 stacks. Prompt-grouped OOF: p18famev 0.513 -> [TBD]; reader alone [TBD]; half confirms [TBD]. Expected LB [TBD]. GPU T4 kernel (reader ~5-10 min + CPU stack). kaggle-notes #26.",
+ "message": "ntl9-qlr: own stack + rel + pool 18-class + within-family + own Qwen3-1.7B LoRA reader trained on Open Pool v19 (#26)"
+}

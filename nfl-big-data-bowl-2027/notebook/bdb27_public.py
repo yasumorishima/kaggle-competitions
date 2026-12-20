@@ -19,6 +19,7 @@
 # 8. Result 4: the in-sample map (Figure 7) and the forward check on the 2025 class (Figure 8)
 # 8b. How a team would use it: the player card for the 2025 class (Figure 9)
 # 8c. Does the gap persist from season 1 to season 2?
+# 8d. When can a coach read the gap, and does it move pressure?
 # 9. Every number in one table
 #
 # Every number goes into a results table with the value printed in the write-up (its text or a figure subtitle) next
@@ -633,27 +634,69 @@ ax.tick_params(axis="y", length=0)
 headline(fig, 4, "Faster through the hoop, quicker off the ball, inside every situation",
          f"{len(ids)} DL / edge rookies, 2023–25 drafts. Blue rows compare players on the same kind of play only "
          "(get-off averaged within the situation, players with 10+ such plays, position-adjusted); grey rows split by "
-         "draft class. All five situations stay above zero, so usage does not explain the link. "
-         "Bars: player bootstrap 95% intervals; dotted line: pooled ρ. Play-level mixed model with the situation of "
-         f"each play added: {m_ctx.fe_params['z_hoop']:+.3f} s quicker get-off per SD of hoop time "
-         f"[{CI_CTX[0]:+.3f}, {CI_CTX[1]:+.3f}], p {m_ctx.pvalues['z_hoop']:.2f}; {BOOT_POS_CTX:.0f}% of "
-         "whole-player resamples stay positive.".replace("-0", "−0"))
+         "draft class. Bars: player bootstrap 95% intervals; dotted line: pooled ρ. Play-level mixed model, get-off per "
+         f"SD of hoop time: {m_base.fe_params['z_hoop']:+.3f} s [{CI_BASE[0]:+.3f}, {CI_BASE[1]:+.3f}], p "
+         f"{P_BASE:.2f}, with position and the stopwatch base; {m_ctx.fe_params['z_hoop']:+.3f} s "
+         f"[{CI_CTX[0]:+.3f}, {CI_CTX[1]:+.3f}], p {m_ctx.pvalues['z_hoop']:.2f}, with each play's situation added "
+         f"({BOOT_POS_CTX:.0f}% of whole-player resamples positive).".replace("-0", "−0"))
 save(fig, "fig4_within_forest.png")
 
+# %% [markdown]
+# **Figure 1, redrawn 2026-12-12 so the claim reads at a glance.** The 106-point cloud is wide (ρ +0.37), so the left
+# panel now adds the mean get-off of each fifth of hoop time with a player-bootstrap 95% interval (players resampled
+# within each fifth, 4,000 resamples). Pass rule, fixed before the run: the slowest fifth minus the fastest fifth is
+# above zero and its 95% interval excludes zero. Beside it (reported, no rule): the same contrast with fifths taken
+# within position, since hoop time differs by position (edge rushers are faster). The subtitle is cut to two lines;
+# the play-level interval moves to Figure 4 (the usage figure) and the new-class numbers move into the right panel.
+
+# %%
+def fifths(groups, y, B=4000, seed=1212):
+    """Mean of y per fifth, bootstrap 95% CI per fifth, and slowest-minus-fastest contrast with its 95% CI."""
+    g = pd.Series(groups, index=y.index)
+    rng_ = np.random.default_rng(seed)
+    mean = y.groupby(g).mean()
+    bs = np.empty((B, 5))
+    vals = [y[g == k].values for k in range(5)]
+    for b_ in range(B):
+        bs[b_] = [rng_.choice(v, len(v)).mean() for v in vals]
+    ci_k = np.percentile(bs, [2.5, 97.5], axis=0)
+    d_bs = bs[:, 4] - bs[:, 0]
+    return mean, ci_k, mean[4] - mean[0], np.percentile(d_bs, [2.5, 97.5]), [len(v) for v in vals]
+
+
+q_raw = pd.qcut(x_hoop.rank(method="first"), 5, labels=False).values
+F_mean, F_ci, F_d, F_dci, F_n = fifths(q_raw, blup)
+F_x = x_hoop.groupby(q_raw).mean().values
+q_pos = pd.qcut(x_hoop.groupby(pos).rank(pct=True, method="first").rank(method="first"), 5, labels=False).values
+_, _, FP_d, FP_dci, _ = fifths(q_pos, blup)
+print("Figure 1: fifths of hoop time")
+print("  fifth sizes", F_n, " hoop means", np.round(F_x, 2), " get-off means", np.round(F_mean.values, 3))
+rep("Fig1", "slowest minus fastest fifth of hoop time, get-off (s)", "+0.06", f"{F_d:+.2f}")
+rep("Fig1", "its 95% interval", "[+0.02, +0.09]", f"[{F_dci[0]:+.2f}, {F_dci[1]:+.2f}]")
+rep("Fig1", "pass rule met (interval above zero)", "yes", "yes" if F_dci[0] > 0 else "no")
+rep("Fig1", "same, fifths within position (s)", "+0.07", f"{FP_d:+.2f}")
+rep("Fig1", "its 95% interval", "[+0.04, +0.10]", f"[{FP_dci[0]:+.2f}, {FP_dci[1]:+.2f}]")
+
 # Figure 1: the claim in one picture (shrunken target, n=106, the same set as the R² on its right)
-fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 5.4), gridspec_kw={"width_ratios": [3, 2]})
+fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 5.6), gridspec_kw={"width_ratios": [3, 2]})
 for v in (2023, 2024, 2025):
     k = yr == v
-    ax[0].scatter(x_hoop[k], blup[k], s=26, color=YEAR_COL[v], alpha=0.85, edgecolor="white", lw=0.5,
-                  label=f"{v} draft class: ρ {spearmanr(x_hoop[k], blup[k])[0]:+.2f} (n={int(k.sum())})")
-b = np.polyfit(x_hoop, blup, 1)
-xs = np.linspace(x_hoop.min(), x_hoop.max(), 50)
-ax[0].plot(xs, np.polyval(b, xs), color=INK, lw=1.4)
-ax[0].set_xlabel("run-the-hoop time at the Combine (s)")
-ax[0].set_ylabel("game get-off vs position peers (s)\nlower = quicker off the ball")
+    ax[0].scatter(x_hoop[k], blup[k], s=18, color=YEAR_COL[v], alpha=0.45, edgecolor="none",
+                  label=f"{v} class: ρ {spearmanr(x_hoop[k], blup[k])[0]:+.2f} (n={int(k.sum())})")
+ax[0].plot(F_x, F_mean.values, color=INK, lw=1.6, zorder=4)
+ax[0].errorbar(F_x, F_mean.values, yerr=[F_mean.values - F_ci[0], F_ci[1] - F_mean.values], fmt="D", ms=7,
+               color=INK, mfc=INK, mec="white", ecolor=INK, elinewidth=1.6, capsize=3, zorder=5,
+               label="mean of each fifth of hoop time, 95% CI")
+ax[0].axhline(0, color=GREY, lw=0.7, ls=":", zorder=0)
+ax[0].set_xlabel("run-the-hoop time at the Combine (s)   ← faster")
+ax[0].set_ylabel("game get-off vs position peers (s)\n← quicker off the ball")
 lo_, hi_ = blup.min(), blup.max()
-ax[0].set_ylim(lo_ - 0.01, hi_ + 0.35 * (hi_ - lo_))
-ax[0].legend(frameon=False, fontsize=8.5, loc="upper left")
+ax[0].set_ylim(lo_ - 0.01, hi_ + 0.40 * (hi_ - lo_))
+ax[0].legend(frameon=False, fontsize=8.3, loc="upper left", handletextpad=0.3)
+ax[0].annotate(f"fastest fifth gets off {F_d:.2f} s\nquicker than the slowest fifth,\n"
+               f"95% [{F_dci[0]:.2f}, {F_dci[1]:.2f}]; fifths within\nposition: {FP_d:.2f} s".replace("-0", "−0"),
+               xy=(F_x[0], F_mean.values[0]), xytext=(F_x[0] + 1.05, lo_ + 0.005), fontsize=8.8, color=INK,
+               ha="left", va="bottom", arrowprops=dict(arrowstyle="->", color=INK, lw=0.9))
 r1 = [("stopwatch drills\n+ draft slot", shr["base"], GREY), ("hoop time\nalone", shr["alone"], BLUE),
       ("stopwatch + draft\nslot + hoop time", shr["both"], "#1b4f91")]
 yb = np.arange(len(r1))[::-1]
@@ -667,21 +710,23 @@ ax[1].set_xticks([0, 0.05, 0.10])
 ax[1].set_xlabel("out-of-sample R² for game get-off")
 ax[1].annotate("", xy=(shr["both"], yb[2] - 0.45), xytext=(shr["base"], yb[2] - 0.45),
                arrowprops=dict(arrowstyle="->", color=INK, lw=1.2))
-ax[1].text((shr["both"] + shr["base"]) / 2, yb[2] - 0.55, f"hoop adds {shr['up']:+.3f}\n"
-           f"90% [{shr['ci90'][0]:+.3f}, {shr['ci90'][1]:+.3f}]\n95% [{shr['ci95'][0]:+.3f}, {shr['ci95'][1]:+.3f}]",
-           ha="center", va="top", fontsize=9)
-ax[1].set_ylim(yb[2] - 1.55, yb[0] + 0.5)
+FIG1_RIGHT = (f"hoop adds {shr['up']:+.3f}\n90% [{shr['ci90'][0]:+.3f}, {shr['ci90'][1]:+.3f}]\n"
+              f"95% [{shr['ci95'][0]:+.3f}, {shr['ci95'][1]:+.3f}]")
+FIG1_NEW = (f"Unseen 2025 class (fit on {len(tr_fw)}, scored on {len(te_fw)}):\nranks it at ρ {r_fw:+.2f}, "
+            f"90% [{ci_fw[0]:+.2f}, {ci_fw[1]:+.2f}]\nadds {g_fw:+.3f} R², 90% [{ci_g[0]:+.3f}, {ci_g[1]:+.3f}]")
+ax[1].text(0.004, yb[2] - 0.55, FIG1_RIGHT, ha="left", va="top", fontsize=8.8)
+ax[1].text(0.0, yb[2] - 1.65, FIG1_NEW, ha="left", va="top", fontsize=8.8, color="#1b4f91",
+           bbox=dict(boxstyle="round,pad=0.35", fc="#eef4fb", ec="none"))
+ax[1].set_ylim(yb[2] - 2.75, yb[0] + 0.5)
 ax[1].tick_params(axis="y", length=0)
 r_ = FR.loc["All plays (pooled)"]
+FIG1_SUB = (f"{len(ids)} DL / edge rookies, 2023–25 drafts. Left: Combine hoop time against shrunken game get-off, "
+            f"ρ {r_.rho:+.2f} [{r_.lo:+.2f}, {r_.hi:+.2f}]. Right: ridge, 20 × 5-fold cross-validation over players. "
+            "Intervals: player bootstrap.").replace("-0", "−0")
 headline(fig, 1, "Rookies who run the hoop faster get off the ball faster, and the stopwatch drills miss it",
-         f"Left: {len(ids)} DL / edge rookies of the 2023–25 drafts; Combine hoop time against shrunken game get-off; "
-         f"Spearman ρ {r_.rho:+.2f} [{r_.lo:+.2f}, {r_.hi:+.2f}], positive in all three classes. Right: ridge "
-         "regression, 20 × 5-fold cross-validation over players; the eight stopwatch measurements and draft slot "
-         "predict almost nothing, the one tracked hoop number does. Intervals: player bootstrap. Play level (mixed "
-         f"model, same base): {m_base.fe_params['z_hoop']:+.3f} s quicker per SD of hoop time "
-         f"[{CI_BASE[0]:+.3f}, {CI_BASE[1]:+.3f}], p {P_BASE:.2f}. New class (fit on {len(tr_fw)} rookies of "
-         f"2023–24, scored on {len(te_fw)} of 2025): ρ {r_fw:+.2f}, 90% [{ci_fw[0]:+.2f}, {ci_fw[1]:+.2f}]; R² gain "
-         f"over the base {g_fw:+.3f}, 90% [{ci_g[0]:+.3f}, {ci_g[1]:+.3f}].".replace("-0", "−0"))
+         FIG1_SUB)
+CAPTIONS[-1] += ("In figure: " + FIG1_RIGHT + " " + FIG1_NEW + " slowest fifth vs fastest fifth "
+                 f"{F_d:+.2f} [{F_dci[0]:+.2f}, {F_dci[1]:+.2f}], within position {FP_d:+.2f}\n").replace("\n", " ")
 save(fig, "fig1_hoop_getoff.png")
 print(f"  Figure 1 reading: shrunken base {shr['base']:+.3f}, hoop alone {shr['alone']:+.3f}, base + hoop "
       f"{shr['both']:+.3f}")
@@ -1614,14 +1659,14 @@ ax.legend(frameon=False, fontsize=9.5, loc="lower left", bbox_to_anchor=(0.0, 1.
           handletextpad=0.3, columnspacing=1.5)
 ax.text(-0.01, 1.0, "2025 rookie (position), hoop time", transform=ax.transAxes, fontsize=9.3, color="#555555",
         ha="right", va="bottom")
-headline(fig, 9, "Each rookie's hoop sets a get-off expectation; the gap is the coaching question",
+headline(fig, 9, "Each rookie's hoop sets a get-off expectation before his first snap",
          f"The {n_c} DL / edge rookies of the 2025 draft, a class the model never saw. Open blue: get-off expected "
          f"from hoop time alone, fitted on the {len(tr_fw)} rookies of 2023–24; black: his game get-off (shrunken, "
-         f"vs position peers). Rows sorted by expectation. The expectation ranks the class at ρ {r_card:+.2f} "
+         f"vs position peers). The expectation ranks the class at ρ {r_card:+.2f} "
          f"(stopwatch drills + draft slot fitted the same way: {r_card_b:+.2f}). Expectations span {span_e:.2f} s, "
          f"players {span_a:.2f} s: the drill is a prior, not a verdict. The class as a whole sits {shift:+.2f} s "
-         "slower than expected (a class-level shift; ranks are unaffected). A long bar that persists inside the same "
-         "situations points to technique or assignment.".replace("-0", "−0"))
+         "slower than expected (ranks unaffected). After about 50 snaps, his own get-off "
+         "says more than the drill (section 8d).".replace("-0", "−0"))
 save(fig, "fig9_player_card.png")
 lap("Figure 9")
 
@@ -1678,6 +1723,96 @@ rep("Gap", "pass rule met (rho >= 0.30, interval > 0)", "yes", "yes" if rA >= 0.
 rep("Gap", "pass plays only: rho (players)", "+0.58 (52)", f"{rP:+.2f} ({nP})")
 rep("Gap", "rookie season, weeks 1-9 vs 10+: rho (players)", "+0.43 (63)", f"{rB:+.2f} ({nB})")
 lap("gap persistence")
+
+# %% [markdown]
+# ## 8d. When can a coach read the gap, and does it move pressure?
+#
+# Added 2026-12-18 (questions and pass rules fixed before the run in `analysis/gap_use.py`). A coach meets the gap week
+# by week, so it is tested the way he meets it: a rookie's first 50 get-off plays of his rookie season (game order)
+# against the rest of that season. Players qualify with 50+ further get-off plays and 30+ further pass-rush snaps.
+# Get-off is the residual of a play-level OLS on position + situation; the expectation is a hoop line fitted leaving the
+# player out. Gap = early adjusted mean − expectation.
+#
+# * T1 (when to read it): Spearman of the early gap with the rest-of-season gap. Pass: >= 0.30, 90% interval above 0.
+# * T2 (does it move an outcome): Spearman of the early gap with the rest-of-season pressure surprise (mean residual of
+#   a linear probability model of pressure on position + situation + hoop). Pass: <= −0.20, 90% interval below 0.
+# * T3 (what the hoop is worth once snaps exist): the empirical-Bayes prior in snaps, σ²_e / τ², toward the position
+#   mean against toward the hoop expectation.
+
+# %%
+gu = pp_all.dropna(subset=["player_get_off"]).copy()
+gu["pos"] = pl.nfl_position.reindex(gu.nfl_id).values
+gu = gu[gu.pos.isin(DL_POS) & gu.nfl_id.isin(hoop.index)].merge(_gm, on="game_id")
+gu = gu[gu.season == pl.draft_year.reindex(gu.nfl_id).values].copy()          # rookie season
+gu["pass_play"] = gu.pass_result.notna().astype(float)
+gu["shotgun"] = (gu.offense_formation == "SHOTGUN").astype(float)
+gu["ytg"] = gu.yards_to_go.clip(upper=20).astype(float)
+gu["edge"] = (gu.lined_up_position == "EDGE").astype(float)
+gu["down"] = gu.down.fillna(1).astype(int)
+gu["rush"] = gu.blitzing.astype(str).str.upper().isin(["TRUE", "1", "1.0"])
+gu["pr"] = (gu.time_to_pressure.notna() | gu.time_to_qb_hurry.notna() | (gu.sack.fillna(0) > 0)).astype(float)
+gu = gu.sort_values(["nfl_id", "week", "game_id", "play_id"]).reset_index(drop=True)
+gu["k"] = gu.groupby("nfl_id").cumcount()
+
+
+def gu_design(d, extra):
+    X = pd.get_dummies(d[["pos"]].assign(down=d.down.astype(str)), drop_first=True).astype(float)
+    X = X.assign(shotgun=d.shotgun, ytg=d.ytg, edge=d.edge, const=1.0)
+    for c in extra:
+        X[c] = d[c].values
+    return X.values
+
+
+_X = gu_design(gu, ["pass_play"])
+gu["res"] = gu.player_get_off.values - _X @ np.linalg.lstsq(_X, gu.player_get_off.values, rcond=None)[0]
+gu_full = gu.groupby("nfl_id").res.mean()
+_hf = hoop.reindex(gu_full.index)
+
+
+def gu_expect(ids):
+    return pd.Series({i: np.polyval(np.polyfit(_hf.values[gu_full.index != i], gu_full.values[gu_full.index != i], 1),
+                                    hoop[i]) for i in ids})
+
+
+_e = gu[gu.k < 50].groupby("nfl_id").res.agg(["mean", "size"])
+_r = gu[gu.k >= 50]
+_rm = _r.groupby("nfl_id").res.agg(["mean", "size"])
+_rn = _r[_r.rush].groupby("nfl_id").size()
+gu_ids = _e.index[_e["size"] == 50].intersection(_rm.index[_rm["size"] >= 50]).intersection(_rn.index[_rn >= 30])
+gu_ex = gu_expect(gu_ids)
+gu_g1 = (_e.loc[gu_ids, "mean"] - gu_ex).values
+gu_g2 = (_rm.loc[gu_ids, "mean"] - gu_ex).values
+_rng = np.random.default_rng(1268)
+_bs = [rho(gu_g1[j], gu_g2[j]) for j in (_rng.integers(0, len(gu_ids), len(gu_ids)) for _ in range(4000))]
+gu_r1, gu_c1 = rho(gu_g1, gu_g2), np.nanpercentile(_bs, [5, 95])
+
+_rr = _r[_r.rush & _r.nfl_id.isin(gu_ids)].copy()
+_rr["zh"] = ((hoop - hoop[gu_ids].mean()) / hoop[gu_ids].std()).reindex(_rr.nfl_id).values
+_Xp = gu_design(_rr, ["zh"])
+_rr["pres"] = _rr.pr.values - _Xp @ np.linalg.lstsq(_Xp, _rr.pr.values, rcond=None)[0]
+gu_s = _rr.groupby("nfl_id").pres.mean().reindex(gu_ids).values
+_rng = np.random.default_rng(1219)
+_bs = [rho(gu_g1[j], gu_s[j]) for j in (_rng.integers(0, len(gu_ids), len(gu_ids)) for _ in range(4000))]
+gu_r2, gu_c2 = rho(gu_g1, gu_s), np.nanpercentile(_bs, [5, 95])
+
+_n = gu.groupby("nfl_id").size()
+gu_sig2 = gu.groupby("nfl_id").res.var().mean()
+gu_tau2 = gu_full.var() - (gu_sig2 / _n).mean()
+_ef = gu_expect(gu_full.index)
+gu_tau2r = ((gu_full - _ef) ** 2).mean() - (gu_sig2 / _n).mean()
+gu_snaps = gu_sig2 / gu_tau2r - gu_sig2 / gu_tau2
+
+print("Gap use")
+rep("GapUse", "first 50 snaps vs rest of season: players", "63", f"{len(gu_ids)}")
+rep("GapUse", "early gap vs rest-of-season gap: rho", "+0.48", f"{gu_r1:+.2f}")
+rep("GapUse", "its 90% interval", "[+0.28, +0.64]", f"[{gu_c1[0]:+.2f}, {gu_c1[1]:+.2f}]")
+rep("GapUse", "T1 pass rule met", "yes", "yes" if gu_r1 >= 0.30 and gu_c1[0] > 0 else "no")
+rep("GapUse", "early gap vs later pressure surprise: rho", "+0.01", f"{gu_r2:+.2f}")
+rep("GapUse", "its 90% interval", "[−0.22, +0.24]", f"[{gu_c2[0]:+.2f}, {gu_c2[1]:+.2f}]".replace("-", "−"))
+rep("GapUse", "T2 pass rule met", "no", "yes" if gu_r2 <= -0.20 and gu_c2[1] < 0 else "no")
+rep("GapUse", "prior worth in snaps: position mean / hoop", "19 / 20", f"{gu_sig2 / gu_tau2:.0f} / {gu_sig2 / gu_tau2r:.0f}")
+rep("GapUse", "snaps the hoop adds once the season starts", "about one", "about one" if 0.5 <= gu_snaps < 1.5 else f"{gu_snaps:.1f}")
+lap("gap use")
 
 # %% [markdown]
 # ## 9. Every number in one table
