@@ -16,11 +16,12 @@ if MODE == "probe":
     oth = pd.concat([d.sample(10, random_state=3) for m, d in tr.groupby("model") if m not in ("glm-5.3", "glm-5.3-flash", "claude-fable-5")])
     rows = pd.concat([tri, oth]); orders = (0, 1); mpt = 200_000
 else:   # "train": every train row, one nibble order (ORDER)
-    rows = tr; orders = (int(os.environ.get("NTL12_ORDER", "ORDER_PLACEHOLDER")),); mpt = 300_000
+    rows = tr; orders = (int(os.environ.get("NTL12_ORDER", "ORDER_PLACEHOLDER")),); mpt = 10**7
 MAXT = 384 if MODE == "probe" else 160   # 160 text tokens keep the gain on the public sizing scores (+0.043 vs +0.046 at 384)
 log("mode", MODE, "rows", len(rows), "orders", orders)
 import torch; log("torch", torch.__version__, "gpus", torch.cuda.device_count())
-out, npre = score_rows(list(rows.text.values), IN, log=log, orders=orders, max_pass_tokens=mpt, max_text=MAXT, key=STORE_KEY[TAG])
+out, npre = score_rows(list(rows.text.values), IN, log=log, orders=orders, max_pass_tokens=mpt, max_text=MAXT, key=STORE_KEY[TAG],
+                       group_tok={"flash": 24000, "glm53": 0}[TAG], deadline=T0 + 11 * 3600)
 rep = dict(mode=MODE, tag=TAG, max_text=MAXT, ids=rows.id.tolist(), models=rows.model.tolist(), feats=FEATS, n_prefix=npre, orders={})
 for o, (F, tok, off) in out.items():
     np.savez_compressed(f"{OUT}/{TAG}_o{o}.npz", F=F, tok=tok, off=off)

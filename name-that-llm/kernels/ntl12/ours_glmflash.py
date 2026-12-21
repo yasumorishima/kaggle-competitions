@@ -300,9 +300,10 @@ def _read_layer(path):
     return d
 
 
-def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=6144, max_pass_tokens=300_000, ngpu=None, key=None, group_tok=0, max_layers=None):
+def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=6144, max_pass_tokens=300_000, ngpu=None, key=None, group_tok=0, max_layers=None, deadline=None):
     """group_tok > 0: the ffn of several batches (<= group_tok tokens) runs in one call, so every routed expert is
-    dequantised once per group instead of once per batch. max_layers: stop early (timing only, scores are meaningless)."""
+    dequantised once per group instead of once per batch. max_layers: stop early (timing only, scores are meaningless).
+    deadline: time.time() value; once 4 layers are timed, raises TimeoutError as soon as the projected end is later."""
     global torch
     import torch
     from tokenizers import Tokenizer
@@ -335,6 +336,7 @@ def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=614
         cur.append(int(i)); tsum += int(lens[i])
     passes.append(cur)
     res = {o: dict(lp=[None] * len(seqs), ent=[None] * len(seqs), rk=[None] * len(seqs), ev2=[None] * len(seqs)) for o in orders}
+    tstart = time.time()
     for pi, rows in enumerate(passes):
         batches, cur = [], []
         for i in rows:
@@ -349,12 +351,18 @@ def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=614
                 H[(o, bi)] = emb[ids].unsqueeze(2).expand(-1, -1, C["hc"], -1).contiguous()   # bf16 on the CPU
         log(f"pass {pi+1}/{len(passes)}: {len(rows)} rows, {len(batches)} batches, {sum(int(lens[i]) for i in rows)} tokens")
         qd = queue.Queue(); sem = threading.Semaphore(2)    # at most the current and the next layer in RAM
+        stop = threading.Event()
         def loader():
-            for li in range(C["L"]): sem.acquire(); qd.put((li, _read_layer(lay[li])))
+            for li in range(C["L"]):
+                sem.acquire()
+                if stop.is_set(): return
+                try: qd.put((li, _read_layer(lay[li])))
+                except BaseException as e: qd.put((li, e)); return      # hand a read error to the main thread (no silent hang)
         th = threading.Thread(target=loader, daemon=True); th.start()
         seen = set()
         for li in range(C["L"]):
             tl = time.time(); _, P = qd.get(); tr = time.time() - tl
+            if isinstance(P, BaseException): raise P
             prof = np.zeros((ng, 3))   # seconds in attention+upload / ffn / download per GPU
             def work(gi):
                 dev = devs[gi]
@@ -388,6 +396,10 @@ def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=614
                 for gi in range(ng): work(gi)
                 seen.add(kind)
             del P; sem.release()
+            if deadline and pi * C["L"] + li >= 4:
+                done = pi * C["L"] + li + 1; eta = time.time() + (time.time() - tstart) / done * (len(passes) * C["L"] - done)
+                if eta > deadline:
+                    stop.set(); sem.release(); raise TimeoutError(f"projected end {eta - deadline:.0f}s after the deadline at layer {li}")
             if li % 5 == 0 or li == C["L"] - 1:
                 log(f"  layer {li:2d} {C['types'][li][:6]} {C['mlp'][li]} wait-io {tr:.0f}s layer {time.time()-tl:.0f}s total {time.time()-t0:.0f}s attn/ffn/down {np.round(prof.max(0), 1).tolist()}")
         th.join()
