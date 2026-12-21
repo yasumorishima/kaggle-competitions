@@ -325,9 +325,9 @@ ax.set_xscale("log")
 ax.set_xlabel("plays with a recorded get-off (log scale)")
 ax.set_ylabel("get-off vs position peers (s)\nlower = quicker")
 ax.legend(frameon=False, fontsize=9, loc="upper right")
-headline(fig, 3, "Shrinkage only bites below about 30 plays, so low-play rookies cannot drive the result",
+headline(fig, 3, "Shrinkage bites hardest below 30 plays, so low-play rookies cannot drive the result",
          f"All {len(g5)} DL / edge rookies with a recorded get-off. Grey: raw mean get-off minus the position mean; "
-         f"blue: the same after empirical-Bayes shrinkage. Median shrink factor "
+         f"blue: the same after mixed-model shrinkage. Median shrink factor "
          f"{g5.k.median():.2f} overall, {g5.k[g5['size'] < 30].median():.2f} below 30 plays (shaded).")
 save(fig, "fig3_getoff_shrink.png")
 
@@ -854,6 +854,9 @@ BK = [(-9, -0.15, "0.15 s+\nquicker"), (-0.15, -0.05, "0.05–0.15\nquicker"), (
 left = [(lab, *boot_rate(rr[(rr.dev >= a) & (rr.dev < b)])) for a, b, lab in BK]
 m_pos = gee_b(f"pr ~ {CTX_P}", dhp)
 dhp = dhp.assign(exp=m_pos.fittedvalues.values)
+# the GEE weights players, not snaps, so its fitted total is 7% below the observed one; rescale so that 1.00 is the average
+EXP_SCALE = dhp.pr.sum() / dhp.exp.sum()
+dhp["exp"] *= EXP_SCALE
 zpos = Zh.z_fast.groupby(pl.nfl_position.reindex(ids_hp)).transform(lambda v: (v - v.mean()) / v.std())
 terc = pd.qcut(zpos, 3, labels=["slowest third", "middle third", "fastest third"])
 right = []
@@ -866,8 +869,31 @@ for k_, lab in enumerate(["slowest third", "middle third", "fastest third"]):
     right.append((lab, g_.pr.sum() / g_.exp.sum(), *np.percentile(v, [2.5, 97.5]), len(g_)))
 rep("R3g", "Fig 5: pressure, 0.15 s+ quicker vs 0.15 s+ slower", "0.131 vs 0.073",
     f"{left[0][1]:.3f} vs {left[-1][1]:.3f}")
-rep("R3g", "Fig 5: hoop thirds vs expected, slowest / fastest", "1.00 / 1.15",
+rep("R3g", "Fig 5: hoop thirds vs expected, slowest / fastest", "0.93 / 1.08",
     f"{right[0][1]:.2f} / {right[-1][1]:.2f}")
+rep("R3g", "fastest third / slowest third", "1.15", f"{right[-1][1] / right[0][1]:.2f}")
+
+# --- checks added 2026-12-21 (questions fixed before the run in `analysis/judge2.py`): quick throws; path length; interior vs edge
+_k = ["game_id", "play_id"]
+_db = pd.read_csv(os.path.join(DATA, "player_play.csv"), usecols=_k + ["dropback_duration"]).dropna().groupby(_k).dropback_duration.median()
+_q = rr.join(_db, on=_k)
+_q = _q[_q.dropback_duration >= 2.5]
+m_q = gee_b(f"pr ~ {CTX_P} + z_w + z_b", _q)
+rep("R3g", "within-player OR, ball held 2.5 s or longer", "1.29", f"{np.exp(-m_q.params['z_w']):.2f}")
+_len = {}
+for _p, (_d, _x, _y) in hoop_tracks.items():
+    _mv = np.nonzero(np.hypot(np.gradient(_x), np.gradient(_y)) * HZ > 0.5)[0]
+    _len[_p] = np.hypot(np.diff(_x[_mv[0]:_mv[-1] + 1]), np.diff(_y[_mv[0]:_mv[-1] + 1])).sum()
+_P = pd.DataFrame({"t": blup, "dur": hoop.reindex(blup.index), "len": pd.Series(_len).reindex(blup.index),
+                   "pos": pl.nfl_position.reindex(blup.index)}).dropna()
+_rk = _P[["t", "dur", "len"]].rank()
+_res = lambda c_: _rk[c_] - np.polyval(np.polyfit(_rk.len, _rk[c_], 1), _rk.len)  # noqa: E731
+rep("R1", "partial rho, get-off vs hoop time given path length", "+0.23", f"{np.corrcoef(_res('t'), _res('dur'))[0, 1]:+.2f}")
+rep("R1", "rho, get-off vs mean speed through the hoop", "−0.17", f"{spearmanr(_P.t, _P.len / _P.dur)[0]:+.2f}".replace("-", "−"))
+_P["dr"] = _P.dur - _P.groupby("pos").dur.transform("mean")
+for _n, _ps, _w in (("interior", ["DT", "NT"], "+0.56"), ("edge", ["DE", "OLB"], "+0.30")):
+    _s = _P[_P.pos.isin(_ps)]
+    rep("R1", f"rho within {_n} linemen (n {len(_s)})", _w, f"{spearmanr(_s.t, _s.dr)[0]:+.2f}")
 
 fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 5.0), gridspec_kw={"width_ratios": [1.25, 1]})
 xs_ = np.arange(len(left))
@@ -899,7 +925,7 @@ headline(fig, 5, "Quicker get-off wins snaps, and fast-hoop rookies pressure mor
          f"get-off sits from the player's own average; logistic GEE odds ratio "
          f"{np.exp(-m_w.params['z_w']):.2f} [{np.exp(-ci_w[1]):.2f}, {np.exp(-ci_w[0]):.2f}] per {SD_W:.2f} s quicker. "
          f"Right: {dhp.nfl_id.nunique()} rookies with a hoop rep, "
-         f"pressures divided by the number expected from position and situation; odds ratio "
+         f"pressures divided by the number expected from position and situation (1 = average); odds ratio "
          f"{np.exp(m_hp.params['z_fast']):.2f} [{np.exp(ci_hp[0]):.2f}, {np.exp(ci_hp[1]):.2f}] per SD faster hoop "
          f"after the stopwatch drills and draft slot (p {m_hp.pvalues['z_fast']:.4f}; "
          f"{100 * np.mean(bs_hp > 0):.0f}% of whole-player resamples positive). "
@@ -1201,8 +1227,8 @@ headline(fig, 6, "Same 10-yard split, different first second, and the first seco
          "tracked speed 1.0 s into the 40 differs most; thin lines are single reps, thick the mean. Right: tracked "
          f"speed at 1.0 s against the same quantity measured after the snap in games (cornerbacks n={V10N['CB']}, "
          f"defensive tackles n={V10N['DT']}). For cornerbacks the stopwatch split alone barely tracks game burst "
-         f"(ρ {SPLIT_R['CB']:+.2f}); the tracked first second adds {PART['CB']:+.2f} (CB) and {PART['DT']:+.2f} (DT) "
-         "beyond the split and weight.".replace("-0", "−0"))
+         f"(ρ {SPLIT_R['CB']:+.2f}); the tracked first second still correlates {PART['CB']:+.2f} (CB) and {PART['DT']:+.2f} (DT) "
+         "after removing the split and weight.".replace("-0", "−0"))
 save(fig, "fig6_forty_curve.png")
 lap("Figure 6")
 
@@ -1601,7 +1627,7 @@ ax.plot([], [], "D", mfc="white", mec=ORANGE, mew=2, ms=7, label="stopwatch + we
 ax.set_ylim(ys[-1] - 0.6, ys[0] + 1.7)
 ax.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="none", framealpha=1, fontsize=9)
 GAIN_TXT = (f"{abs(dd):+.2f}" if abs(dd) < 0.005 else f"{dd:+.2f}") + f" [{ciD[0]:+.2f}, {ciD[1]:+.2f}]".replace("-", "−")
-headline(fig, 8, f"The drill predicts the next class (ρ {rF:+.2f}), but not yet beyond the stopwatch ({rS:+.2f})",
+headline(fig, 8, f"Next class: the tracked 40 (ρ {rF:+.2f}) does not yet beat the stopwatch alone ({rS:+.2f})",
          "Fitted on the 2023–24 draft classes only, then scored on the 2025 class the fit never saw. One drill-to-game "
          "pair per position, fixed before the run. Blue: the model with the tracked drill; orange: the same model "
          f"without it. Bars: 90% player bootstrap intervals. Pooled over {len(PP)} rookies: ρ {rF:+.2f} "
@@ -1666,7 +1692,7 @@ headline(fig, 9, "Each rookie's hoop sets a get-off expectation before his first
          f"(stopwatch drills + draft slot fitted the same way: {r_card_b:+.2f}). Expectations span {span_e:.2f} s, "
          f"players {span_a:.2f} s: the drill is a prior, not a verdict. The class as a whole sits {shift:+.2f} s "
          "slower than expected (ranks unaffected). After about 50 snaps, his own get-off "
-         "says more than the drill (section 8d).".replace("-0", "−0"))
+         "says more than the drill. Position averages come from 2023–24, so values sit slightly off Figure 1.".replace("-0", "−0"))
 save(fig, "fig9_player_card.png")
 lap("Figure 9")
 
