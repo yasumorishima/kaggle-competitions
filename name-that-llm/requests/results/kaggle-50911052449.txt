@@ -1,0 +1,9 @@
+request: ntl12-timing-1
+run: 50911052449  status: success  action: kernel  dir: name-that-llm/kernels/ntl12/timing  submit: no
+kernel: yasunorim/ntl12-timing  version: 1
+memo: ntl12 timing probe (no submission, own code 100 %): seconds per layer of the own streaming scorer with experts dequantised per batch vs. per group of batches, 7 layers of Flash and GLM-5.3, 600 rows at 160 tokens. Needed because the 12-19 form would take about 9 h (Flash) and 20 h (GLM-5.3) for the 4,000 test rows and the limit is 9 h. kaggle-notes #26.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/ntl12-timing
+
+output files:
