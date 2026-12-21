@@ -1,0 +1,28 @@
+{
+ "id": "yasunorim/ntl12-timing",
+ "title": "ntl12-timing",
+ "code_file": "main.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_tpu": false,
+ "machine_shape": "NvidiaTeslaT4",
+ "enable_internet": false,
+ "dataset_sources": [
+  "l1ghtsource/glm53-flash-int4-g64-p1",
+  "l1ghtsource/glm53-flash-int4-g64-p2",
+  "l1ghtsource/glm53-flash-int4-g64-p3",
+  "l1ghtsource/glm53-int4-g64-p1",
+  "l1ghtsource/glm53-int4-g64-p2",
+  "l1ghtsource/glm53-int4-g64-p3",
+  "l1ghtsource/glm53-int4-g64-p4",
+  "l1ghtsource/glm53-int4-g64-p5",
+  "l1ghtsource/glm53-int4-g64-p6"
+ ],
+ "competition_sources": [
+  "name-that-llm"
+ ],
+ "kernel_sources": [],
+ "model_sources": []
+}

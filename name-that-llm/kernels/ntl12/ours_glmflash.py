@@ -218,25 +218,34 @@ def moe(x, p, C, order):
     return out + mlp(x, p, m + "shared_experts", lim).float()
 
 
-def layer_fwd(h, p, li, C, order):
-    """h (B, L, hc, D) fp32 -> same (hc = 1 for GLM-5.3: plain pre-norm residual)."""
+def attn_half(h, p, li, C):
+    """h (B, L, hc, D) fp32 -> (state after attention (T, hc, D) fp32, ffn input (T, D), context for ffn_finish)"""
     B, L, n, D = h.shape
     if not C["flash"]:
         hf = h.view(B * L, D)
-        y = mla_attn(rms(hf, p["input_layernorm.weight"], C["eps"]).view(B, L, D), p, C).reshape(B * L, D).float()
-        hf = hf + y
-        xn = rms(hf, p["post_attention_layernorm.weight"], C["eps"])
-        y = moe(xn, p, C, order) if C["mlp"][li] == "sparse" else mlp(xn, p, "mlp", C["lim"]).float()
-        return (hf + y).view(B, L, n, D)
+        hf = hf + mla_attn(rms(hf, p["input_layernorm.weight"], C["eps"]).view(B, L, D), p, C).reshape(B * L, D).float()
+        return hf, rms(hf, p["post_attention_layernorm.weight"], C["eps"]), None
     hf = h.view(B * L, n, D)
     post, comb, xc = hc_pre(hf, p, "attn_hc", C)
     xn = rms(xc, p["input_layernorm.weight"], C["eps"]).view(B, L, D)
     y = linear_attn(xn, p, C) if C["types"][li] == "linear_attention" else mla_attn(xn, p, C)
     hf = hc_post(y.reshape(B * L, D), post, comb, hf)
     post, comb, xc = hc_pre(hf, p, "ffn_hc", C)
-    xn = rms(xc, p["post_attention_layernorm.weight"], C["eps"])
-    y = moe(xn, p, C, order) if C["mlp"][li] == "sparse" else mlp(xn, p, "mlp", C["lim"])
-    return hc_post(y, post, comb, hf).view(B, L, n, D)
+    return hf, rms(xc, p["post_attention_layernorm.weight"], C["eps"]), (post, comb)
+
+
+def ffn(xn, p, li, C, order):
+    return moe(xn, p, C, order) if C["mlp"][li] == "sparse" else mlp(xn, p, "mlp", C["lim"]).float()
+
+
+def ffn_finish(hf, y, ctx, shape):
+    return (hf + y if ctx is None else hc_post(y, ctx[0], ctx[1], hf)).view(*shape)
+
+
+def layer_fwd(h, p, li, C, order):
+    """h (B, L, hc, D) fp32 -> same (hc = 1 for GLM-5.3: plain pre-norm residual)."""
+    hf, xn, ctx = attn_half(h, p, li, C)
+    return ffn_finish(hf, ffn(xn, p, li, C, order), ctx, h.shape)
 
 
 def summarise(lp, ent, rk, ev2):
@@ -268,13 +277,16 @@ def _read_layer(path):
     return d
 
 
-def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=6144, max_pass_tokens=300_000, ngpu=None, key=None):
+def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=6144, max_pass_tokens=300_000, ngpu=None, key=None, group_tok=0, max_layers=None):
+    """group_tok > 0: the ffn of several batches (<= group_tok tokens) runs in one call, so every routed expert is
+    dequantised once per group instead of once per batch. max_layers: stop early (timing only, scores are meaningless)."""
     global torch
     import torch
     from tokenizers import Tokenizer
     t0 = time.time()
     lay, topf, cfgf, tokf = find_store(root, key); C = load_cfg(cfgf)
     assert sorted(lay) == list(range(C["L"])), f"layers found {len(lay)} of {C['L']}"
+    if max_layers: C["L"] = min(C["L"], max_layers)
     tk = Tokenizer.from_file(tokf)
     if hasattr(tk, "encode"): enc = lambda s: tk.encode(s, add_special_tokens=False).ids
     else:   # tokenizers >= 1.0 dropped Tokenizer.encode; the transformers fast tokenizer reads the same file
@@ -319,22 +331,37 @@ def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=614
         th = threading.Thread(target=loader, daemon=True); th.start()
         for li in range(C["L"]):
             tl = time.time(); _, P = qd.get(); tr = time.time() - tl
+            prof = np.zeros((ng, 3))   # seconds in attention+upload / ffn / download per GPU
             def work(gi):
                 dev = devs[gi]
                 p = {k: (v.half() if v.dtype in (torch.float16, torch.bfloat16) else v).to(dev, non_blocking=True) for k, v in P.items()}
                 with torch.no_grad():
-                    for key in sorted(H):
-                        if key[1] % ng != gi: continue
-                        h = H[key].to(dev, non_blocking=True).float()
-                        h = layer_fwd(h, p, li, C, key[0])
-                        if not torch.isfinite(h).all(): log(f"  non-finite hidden at layer {li} batch {key}")
-                        H[key] = h.to(torch.bfloat16).cpu()
+                    sync = (lambda: torch.cuda.synchronize(dev)) if dev.type == "cuda" else (lambda: None)
+                    groups, tg = [], 0
+                    for key in sorted(k for k in H if k[1] % ng == gi):
+                        nt = H[key].shape[0] * H[key].shape[1]
+                        if not groups or not group_tok or tg + nt > group_tok or groups[-1][0][0] != key[0]: groups.append([]); tg = 0
+                        groups[-1].append(key); tg += nt
+                    for grp in groups:
+                        t1 = time.time(); st = []
+                        for key in grp:
+                            h = H[key].to(dev, non_blocking=True).float(); hf, xn, ctx = attn_half(h, p, li, C)
+                            st.append((key, h.shape, hf, xn, ctx)); del h
+                        sync(); t2 = time.time()
+                        y = ffn(torch.cat([q[3] for q in st]) if len(st) > 1 else st[0][3], p, li, C, grp[0][0])
+                        sync(); t3 = time.time(); k0 = 0
+                        for q in range(len(st)):
+                            key, shp, hf, xn, ctx = st[q]; st[q] = None; k1 = k0 + xn.shape[0]
+                            h = ffn_finish(hf, y[k0:k1], ctx, shp); k0 = k1
+                            if not torch.isfinite(h).all(): log(f"  non-finite hidden at layer {li} batch {key}")
+                            H[key] = h.to(torch.bfloat16).cpu()
+                        prof[gi] += np.array([t2 - t1, t3 - t2, time.time() - t3])
                 del p
                 if dev.type == "cuda": torch.cuda.synchronize(dev); torch.cuda.empty_cache()
             _run_threads(work, ng)
             del P; sem.release()
             if li % 5 == 0 or li == C["L"] - 1:
-                log(f"  layer {li:2d} {C['types'][li][:6]} {C['mlp'][li]} wait-io {tr:.0f}s layer {time.time()-tl:.0f}s total {time.time()-t0:.0f}s")
+                log(f"  layer {li:2d} {C['types'][li][:6]} {C['mlp'][li]} wait-io {tr:.0f}s layer {time.time()-tl:.0f}s total {time.time()-t0:.0f}s attn/ffn/down {np.round(prof.max(0), 1).tolist()}")
         th.join()
         # head: mean of the streams, final norm, lm_head, per-token log-probabilities of the text tokens
         def head_work(gi):
