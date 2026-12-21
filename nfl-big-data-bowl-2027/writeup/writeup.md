@@ -81,18 +81,6 @@ Opponents are not tracked, so get-off measures the player's own first movement; 
 - **Which drill to trust.** Trust the tracked 40 as a game-speed prior for receivers, corners, edge rushers and tackles, not composite, safety or offensive-line drill scores (Figure 7).
 - **Interior rushers.** For defensive tackles, the tracked first second of the 40 is a tentative pressure prior (top third 1.35 times the bottom third) that the 2025 class did not repeat.
 
-## Figures
-
-1. Rookies who run the hoop faster get off the ball faster, and the stopwatch drills miss it. (`figs/fig1_hoop_getoff.png`)
-2. The hoop rewards keeping speed through the bend. (`figs/fig2_hoop_paths.png`)
-3. Shrinkage only bites below about 30 plays. (`figs/fig3_getoff_shrink.png`)
-4. Faster through the hoop, quicker off the ball, inside every situation. (`figs/fig4_within_forest.png`)
-5. Quicker get-off wins snaps, and fast-hoop rookies pressure more. (`figs/fig5_getoff_pressure.png`)
-6. Same 10-yard split, different first second, and the first second shows up in games. (`figs/fig6_forty_curve.png`)
-7. What carries into games is 40-yard speed. (`figs/fig7_translation_map.png`)
-8. The drill predicts the next class, but not yet beyond the stopwatch. (`figs/fig8_forward_check.png`)
-9. Each rookie's hoop sets a get-off expectation before his first snap. (`figs/fig9_player_card.png`)
-
 ## Code
 
 A public notebook reproduces every number above from the competition files.
