@@ -1,0 +1,8 @@
+{
+ "id": "ntl13-fam4b-train-1",
+ "action": "kernel",
+ "dir": "kernels/ntl13/train",
+ "wait": "no",
+ "memo": "ntl13: own Qwen3-4B LoRA reader fit on every usable pool row of gpt-5.x and gemini-flash (109,792), loss inside the family only, started from our ntl10 adapter; training only, no submission. Estimate +0.01 on top of ntl12; own code 100%.",
+ "message": "ntl13: own Qwen3-4B LoRA reader fit on every usable pool row of gpt-5.x and gemini-flash (109,792), loss inside the family only, started from our ntl10 adapter; training only, no submission. Estimate +0.01 on top of ntl12; own code 100%."
+}
