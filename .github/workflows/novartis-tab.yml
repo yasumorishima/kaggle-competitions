@@ -1,0 +1,82 @@
+name: Novartis TabPFN CV
+
+# Paired CV of the TabPFN member variants (own src/tabmember.py + src/cv_tab.py). Runs on a push of
+# novartis-breastcancer/requests/tabcv.json ({"id", "seeds", "variants"}) on a work branch; only the summary tables are
+# committed (no patient rows, no predictions).
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['novartis-breastcancer/requests/tabcv.json']
+
+permissions:
+  contents: write
+
+env:
+  COMP: novartis-breastcancer
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      variants: ${{ steps.r.outputs.variants }}
+      seeds: ${{ steps.r.outputs.seeds }}
+      id: ${{ steps.r.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          r = json.load(open("novartis-breastcancer/requests/tabcv.json"))
+          assert re.fullmatch(r"[A-Za-z0-9_-]+", r["id"]) and re.fullmatch(r"[0-9,]+", r["seeds"])
+          assert all(re.fullmatch(r"[a-z0-9]+", v) for v in r["variants"])
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"variants={json.dumps(r['variants'])}\nseeds={r['seeds']}\nid={r['id']}\n")
+          PY
+  cv:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.plan.outputs.variants) }}
+    env:
+      V: ${{ matrix.variant }}
+      SEEDS: ${{ needs.plan.outputs.seeds }}
+      RID: ${{ needs.plan.outputs.id }}
+      TABPFN_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q tabpfn==2.2.1 lightgbm optuna joblib six 'kaggle==2.0.0' 'kagglesdk==0.1.15'
+      - name: Download data and weights (runner only, never committed)
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          mkdir -p /tmp/nv/dl /tmp/nv/x /tmp/nv/w
+          kaggle competitions download -c "$COMP" -p /tmp/nv/dl -q
+          unzip -q -o /tmp/nv/dl/*.zip -d /tmp/nv/x
+          curl -sSfL --retry 5 -o /tmp/nv/w/tabpfn-v2-regressor.ckpt https://huggingface.co/Prior-Labs/TabPFN-v2-reg/resolve/main/tabpfn-v2-regressor.ckpt
+          echo "$(cat novartis-breastcancer/datasets/nv-tabpfn/SHA256)  /tmp/nv/w/tabpfn-v2-regressor.ckpt" | sha256sum -c -
+      - name: Fit and score
+        run: |
+          set -eo pipefail
+          S="$GITHUB_WORKSPACE/novartis-breastcancer"; mkdir -p "$S/data/cv/tab"
+          cd "$S/src"
+          python tabmember.py /tmp/nv/x /tmp/nv/w /tmp/tab.npz "$SEEDS" "$V"
+          python -I cv_tab.py /tmp/nv/x /tmp/tab.npz "$S/data/cv/tab/$RID-$V.json"
+      - name: Commit the table
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add novartis-breastcancer/data/cv/tab
+          git commit -q -m "novartis: TabPFN CV ${RID} ${V}"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep $((i*7)); done
+          echo "could not push"; exit 1

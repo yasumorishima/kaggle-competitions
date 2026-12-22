@@ -1,0 +1,1 @@
+{"id": "t1222a", "seeds": "500,501,502", "variants": ["g", "multi3", "wide", "lite"], "memo": "Fresh seeds: does coxG reproduce (g), and does one of three other forms of the member beat it (multi3, wide, lite)? Fixed before looking: a form replaces g only if its obs difference to coxDE is at least 0.003 larger than g on these seeds and no proxy is lower."}
