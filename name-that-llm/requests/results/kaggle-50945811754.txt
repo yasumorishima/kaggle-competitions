@@ -1,0 +1,9 @@
+request: ntl12-glm53-train-1
+run: 50945811754  status: success  action: kernel  dir: name-that-llm/kernels/ntl12/train_glm53  submit: no
+kernel: yasunorim/ntl12-glm53-train  version: 1
+memo: ntl12 train scoring, GLM-5.3 (no submission, own code 100 %; weights l1ghtsource/glm53-int4-g64-p1..6, MIT, as a part): token log-probabilities of all 2,699 train rows, nibble order 0, 160 text tokens. New reader: 16 file handles, each in order (read test: about 900 MB/s against 3 MB/s for the shared-handle reader). First full-size check of memory and time per layer for GLM-5.3. Input of the own likelihood reader; expected OOF gain with both models +0.043 to +0.046 over ntl10-qlr4 (LB 0.555).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/ntl12-glm53-train
+
+output files:
