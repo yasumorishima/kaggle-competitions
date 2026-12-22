@@ -8,6 +8,8 @@
 import json, sys, pathlib
 LW, OF, OG = float(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]); FLASH_ONLY = "flash_only" in sys.argv[4:]
 here = pathlib.Path(__file__).parent
+GT = {"flash": 24000, "glm53": 0}      # tokens per ffn group (memory measured by ntl12-timing)
+DEADLINE_H = 8.3                       # hours after the notebook start; a later projected end keeps ntl10 as it was (limit 9 h)
 nb = json.loads((here.parent / "ntl10" / "sub" / "main.ipynb").read_text())
 fin = nb["cells"][-1]; src = fin["source"] if isinstance(fin["source"], str) else "".join(fin["source"])
 anchor = "    S2, nclose = apply_famev("; assert src.count(anchor) == 1 and "ntl10: our Qwen3-4B LoRA reader" in src
@@ -22,11 +24,11 @@ blk = f'''    try:   # ntl12: own exact-model likelihood reader (GLM-5.3-Flash{"
             assert int(list(_R["orders"])[0]) == order and _R["max_text"] == 160
             return np.load(_os.path.join(_os.path.dirname(_rp[0]), f"{{tag}}_o{{order}}.npz"))["F"]
         _Ftr = _train_feats("flash", {OF}); _Gtr = None if {FLASH_ONLY} else _train_feats("glm53", {OG})
-        _o, _ = score_rows(list(te.text.values), "/kaggle/input", log=log, orders=({OF},), max_text=160, key=STORE_KEY["flash"])
+        _o, _ = score_rows(list(te.text.values), "/kaggle/input", log=log, orders=({OF},), max_text=160, key=STORE_KEY["flash"], group_tok={GT["flash"]}, max_pass_tokens=10**7, deadline=_NB_T0 + {DEADLINE_H} * 3600)
         _Fte = _o[{OF}][0]; gc.collect(); _torch.cuda.empty_cache(); log("flash test scored", round(_time.time() - _t0))
         _Gte = None
         if not {FLASH_ONLY}:
-            _o, _ = score_rows(list(te.text.values), "/kaggle/input", log=log, orders=({OG},), max_text=160, key=STORE_KEY["glm53"])
+            _o, _ = score_rows(list(te.text.values), "/kaggle/input", log=log, orders=({OG},), max_text=160, key=STORE_KEY["glm53"], group_tok={GT["glm53"]}, max_pass_tokens=10**7, deadline=_NB_T0 + {DEADLINE_H} * 3600)
             _Gte = _o[{OG}][0]; gc.collect(); _torch.cuda.empty_cache(); log("glm53 test scored", round(_time.time() - _t0))
         assert np.isfinite(_Fte[:, 1]).mean() > 0.99
         _ytr = np.searchsorted(cls, tr.model.values)
@@ -43,6 +45,8 @@ cell = ("# ntl12: own exact-model likelihood scorer (kernels/ntl12/ours_glmflash
         f"_NTL12 = {{'__name__': 'ntl12'}}\nexec({lib!r}, _NTL12)\n"
         "score_rows, STORE_KEY, reader_X, reader_fit_predict = (_NTL12[k] for k in ('score_rows', 'STORE_KEY', 'reader_X', 'reader_fit_predict'))\n")
 nb["cells"].insert(len(nb["cells"]) - 1, {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": cell})
+fc = next(c for c in nb["cells"] if c["cell_type"] == "code"); fs = fc["source"] if isinstance(fc["source"], str) else "".join(fc["source"])
+fc["source"] = "import time as _t0m; _NB_T0 = _t0m.time()   # ntl12: start of the notebook, for the deadline\n" + fs
 md = nb["cells"][0]; ms = md["source"] if isinstance(md["source"], str) else "".join(md["source"])
 md["source"] = ms.replace("# ntl10-qlr4", "# ntl12-glmlik", 1) + (
     f"\n\nntl12: + own exact-model likelihood reader (`kernels/ntl12/ours_glmflash.py`, `kernels/ntl12/build_sub.py`): the test rows are "

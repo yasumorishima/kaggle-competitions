@@ -269,17 +269,41 @@ def _run_threads(fn, n):
     if errs: raise errs[0]
 
 
+READ_THREADS, READ_CHUNK = 32, 16 << 20
+
+
 def _read_layer(path):
-    from safetensors import safe_open
+    """One safetensors file into RAM with parallel large reads. (safe_open maps the file and pages it in 4 kB at a time when
+    the tensor is first touched: on a cold Kaggle input that took 160 of the 172 s per layer, timing probe of 12-21.)"""
+    import struct
+    from concurrent.futures import ThreadPoolExecutor
+    size = os.path.getsize(path); buf = torch.empty(size, dtype=torch.uint8); mv = memoryview(buf.numpy())
+    fd = os.open(path, os.O_RDONLY)
+    def part(o):
+        end = min(o + READ_CHUNK, size)
+        while o < end:
+            n = os.preadv(fd, [mv[o:end]], o)
+            if n <= 0: raise IOError(f"short read {path} at {o}")
+            o += n
+    try:
+        with ThreadPoolExecutor(READ_THREADS) as ex: list(ex.map(part, range(0, size, READ_CHUNK)))
+    finally: os.close(fd)
+    hl = struct.unpack("<Q", bytes(mv[:8]))[0]; hdr = json.loads(bytes(mv[8:8 + hl])); base = 8 + hl
+    DT = {"F64": torch.float64, "F32": torch.float32, "F16": torch.float16, "BF16": torch.bfloat16, "U8": torch.uint8, "I8": torch.int8,
+          "I16": torch.int16, "I32": torch.int32, "I64": torch.int64, "BOOL": torch.bool}
     d = {}
-    with safe_open(path, framework="pt") as f:
-        for k in f.keys(): d[k] = f.get_tensor(k)
+    for k, v in hdr.items():
+        if k == "__metadata__": continue
+        x, y = v["data_offsets"]; t = buf[base + x:base + y]
+        if t.numel() and t.data_ptr() % DT[v["dtype"]].itemsize: t = t.clone()
+        d[k] = t.view(DT[v["dtype"]]).view(v["shape"])
     return d
 
 
-def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=6144, max_pass_tokens=300_000, ngpu=None, key=None, group_tok=0, max_layers=None):
+def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=6144, max_pass_tokens=300_000, ngpu=None, key=None, group_tok=0, max_layers=None, deadline=None):
     """group_tok > 0: the ffn of several batches (<= group_tok tokens) runs in one call, so every routed expert is
-    dequantised once per group instead of once per batch. max_layers: stop early (timing only, scores are meaningless)."""
+    dequantised once per group instead of once per batch. max_layers: stop early (timing only, scores are meaningless).
+    deadline: time.time() value; once 4 layers are timed, raises TimeoutError as soon as the projected end is later."""
     global torch
     import torch
     from tokenizers import Tokenizer
@@ -312,6 +336,7 @@ def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=614
         cur.append(int(i)); tsum += int(lens[i])
     passes.append(cur)
     res = {o: dict(lp=[None] * len(seqs), ent=[None] * len(seqs), rk=[None] * len(seqs), ev2=[None] * len(seqs)) for o in orders}
+    tstart = time.time()
     for pi, rows in enumerate(passes):
         batches, cur = [], []
         for i in rows:
@@ -326,11 +351,18 @@ def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=614
                 H[(o, bi)] = emb[ids].unsqueeze(2).expand(-1, -1, C["hc"], -1).contiguous()   # bf16 on the CPU
         log(f"pass {pi+1}/{len(passes)}: {len(rows)} rows, {len(batches)} batches, {sum(int(lens[i]) for i in rows)} tokens")
         qd = queue.Queue(); sem = threading.Semaphore(2)    # at most the current and the next layer in RAM
+        stop = threading.Event()
         def loader():
-            for li in range(C["L"]): sem.acquire(); qd.put((li, _read_layer(lay[li])))
+            for li in range(C["L"]):
+                sem.acquire()
+                if stop.is_set(): return
+                try: qd.put((li, _read_layer(lay[li])))
+                except BaseException as e: qd.put((li, e)); return      # hand a read error to the main thread (no silent hang)
         th = threading.Thread(target=loader, daemon=True); th.start()
+        seen = set()
         for li in range(C["L"]):
             tl = time.time(); _, P = qd.get(); tr = time.time() - tl
+            if isinstance(P, BaseException): raise P
             prof = np.zeros((ng, 3))   # seconds in attention+upload / ffn / download per GPU
             def work(gi):
                 dev = devs[gi]
@@ -358,8 +390,16 @@ def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=614
                         prof[gi] += np.array([t2 - t1, t3 - t2, time.time() - t3])
                 del p
                 if dev.type == "cuda": torch.cuda.synchronize(dev); torch.cuda.empty_cache()
-            _run_threads(work, ng)
+            kind = (C["types"][li], C["mlp"][li])
+            if kind in seen: _run_threads(work, ng)
+            else:            # first layer of a kind: one GPU after the other (torch loads linalg lazily and two threads race on it)
+                for gi in range(ng): work(gi)
+                seen.add(kind)
             del P; sem.release()
+            if deadline and pi * C["L"] + li >= 4:
+                done = pi * C["L"] + li + 1; eta = time.time() + (time.time() - tstart) / done * (len(passes) * C["L"] - done)
+                if eta > deadline:
+                    stop.set(); sem.release(); raise TimeoutError(f"projected end {eta - deadline:.0f}s after the deadline at layer {li}")
             if li % 5 == 0 or li == C["L"] - 1:
                 log(f"  layer {li:2d} {C['types'][li][:6]} {C['mlp'][li]} wait-io {tr:.0f}s layer {time.time()-tl:.0f}s total {time.time()-t0:.0f}s attn/ffn/down {np.round(prof.max(0), 1).tolist()}")
         th.join()
