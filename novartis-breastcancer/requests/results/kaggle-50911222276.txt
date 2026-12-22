@@ -1,0 +1,48 @@
+request: nv-1220-coxF
+run: 50911222276  status: success  action: kernel  dir: novartis-breastcancer/kernels/coxF  submit: yes
+kernel: yasunorim/novartis-coxf  version: 1
+memo: coxF: component F = protocol-invariant inputs, on top of coxDE (same 4 own members: prior-centred Cox, prior-centred Weibull AFT, LightGBM with own Cox gradient, own log-rank RSF). Hypothesis (trial half, no labels): record availability and record timing are registry habits, not patient traits. coxDE learns from them through (1) missing-value indicators (registry missingness = follow-up intensity; protocol records are complete) and (2) a fixed late window [57,99] (registry questionnaires at day 85-99; MONALEESA-type protocols fill QoL every 8 weeks, about day 56, so about half of trial patients lose the on-treatment QoL value). F removes the indicators (median imputation only) and takes the latest assessment in [29,99]. Paired CV vs coxDE (5 folds x 5 reps, same folds, t 95% CI), seeds 100/500: obs +0.0008 [-0.0009,+0.0026] / +0.0019 [-0.0007,+0.0044]; trial-like proxy -0.0001 [-0.0016,+0.0014] / -0.0000 [-0.0029,+0.0029]. Simulated trial questionnaire schedule (validation patients' QS records in [57,99] moved to day 56+U{-7..7}, models trained on real days): obs +0.0027 [+0.0013,+0.0042] / +0.0011 [-0.0011,+0.0033], proxy +0.0032 [+0.0016,+0.0048] / -0.0002 [-0.0024,+0.0020]; F is invariant to that shift by construction (cost 0.0000), coxDE's cost was -0.0019/-0.0033 (seed 100) and +0.0007/+0.0002 (seed 500), so the questionnaire part is weak. Spearman vs coxDE: 0.972 on real days, 0.964-0.967 under the trial schedule, 0.978 on the train-as-test run. Effect estimate on the score: 0 to +0.0015 (trial half only), far below the public-LB SD 0.02-0.03; this tests whether the trial half moves when registry record habits are removed. Tried 10 forms: Harrell/Gehan event weights x3 (+-0.0004, Spearman 0.996: status quo), transductive importance weights toward the target (proxy -0.008, ESS 41%: negative), late window only (real proxy -0.0011/-0.0008), no flags only (obs +0.0011 [+0.0003,+0.0019] / +0.0015 [-0.0007,+0.0037], proxy +0.0004/-0.0009, Spearman 0.977), counts as within-study percentiles (0.0000), bundle of all three (no gain over this). Own code 100% (idea of dropping missing flags also discussed in the public notebook malyshevdanil 'Novartis | Compact Clinical Cox, No Missing Flags', read only, no code used). Prior log-HR sources as in coxD (Largillier 2008, Lobbezoo 2015, ABC5 2020, Rakha 2010, Bae 2015, Quinten 2009, Dewys 1980, Partridge 2016, Slamon 2018, Burris 2021); RSF: Ishwaran 2008.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/novartis-coxf
+[{"stream_name":"stdout","time":12.184800175,"data":"data root /kaggle/input/competitions/novartis-breastcancer\n"}
+,{"stream_name":"stdout","time":19.119389841,"data":"n cols 75 n inputs 72 train C (in-sample) 0.6872\n"}
+,{"stream_name":"stdout","time":19.16869522,"data":"            USUBJID  prediction\n"}
+,{"stream_name":"stdout","time":19.168728681,"data":"0  4795cdeb28d919b0    3.166667\n"}
+,{"stream_name":"stdout","time":19.168734482,"data":"1  5cb6a749c9ebbc49    4.000000\n"}
+,{"stream_name":"stdout","time":19.1687382,"data":"2  615ce78eb40c918b    2.500000\n"}
+,{"stream_name":"stdout","time":19.168742034,"data":"3  6ce13da84ac72202    1.166667\n"}
+,{"stream_name":"stdout","time":19.168745968,"data":"4  97cdfc22aa0886ca    1.500000 6\n"}
+,{"stream_name":"stderr","time":22.686306552,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":22.686343437,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":23.042826264,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":23.042859884,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":24.230490254,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":25.922800408,"data":"[NbConvertApp] Writing 520828 bytes to __results__.html\n"}
+]Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.csv,2026-12-21 22:11:36.980000,"coxF component F: protocol-invariant inputs (no missing flags, schedule-free late window) on coxDE [run 50911222276]",SubmissionStatus.PENDING,,
+submission.csv,2026-12-20 00:07:07.713000,"coxD component D: published prognostic log-HRs as prior means of Cox/Weibull members, obs CV +0.002 vs coxC [run 50557353959]",SubmissionStatus.COMPLETE,0.70,
+submission.csv,2026-12-19 06:04:17.867000,"coxC component C: rank avg Cox+Weibull AFT+GBDT-Cox, trial-fragile cols dropped, obs CV +0.002 vs coxB [run 50452111268]",SubmissionStatus.COMPLETE,0.70,
+
+output files:
+total 16
+drwxr-xr-x  2 runner runner 4096 Dec 21 22:11 .
+drwxrwxrwt 12 root   root   4096 Dec 21 22:11 ..
+-rw-r--r--  1 runner runner 1559 Dec 21 22:11 novartis-coxf.log
+-rw-r--r--  1 runner runner  189 Dec 21 22:11 submission.csv
+[{"stream_name":"stdout","time":12.184800175,"data":"data root /kaggle/input/competitions/novartis-breastcancer\n"}
+,{"stream_name":"stdout","time":19.119389841,"data":"n cols 75 n inputs 72 train C (in-sample) 0.6872\n"}
+,{"stream_name":"stdout","time":19.16869522,"data":"            USUBJID  prediction\n"}
+,{"stream_name":"stdout","time":19.168728681,"data":"0  4795cdeb28d919b0    3.166667\n"}
+,{"stream_name":"stdout","time":19.168734482,"data":"1  5cb6a749c9ebbc49    4.000000\n"}
+,{"stream_name":"stdout","time":19.1687382,"data":"2  615ce78eb40c918b    2.500000\n"}
+,{"stream_name":"stdout","time":19.168742034,"data":"3  6ce13da84ac72202    1.166667\n"}
+,{"stream_name":"stdout","time":19.168745968,"data":"4  97cdfc22aa0886ca    1.500000 6\n"}
+,{"stream_name":"stderr","time":22.686306552,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":22.686343437,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":23.042826264,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":23.042859884,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":24.230490254,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":25.922800408,"data":"[N
