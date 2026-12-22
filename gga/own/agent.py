@@ -931,6 +931,32 @@ def probe(backend, n: int = 12, frames=None, info=None) -> dict:
     return st
 
 
+def trace(game, before, frame, user, text, plan, dt):
+    """Practice only (OWN_TRACE=dir, unset in the submission): every request with its answer, and the frame it was
+    about for the first 12 and then every 5th, so that wrong readings can be told from wrong execution."""
+    d = os.environ.get("OWN_TRACE")
+    if not d:
+        return
+    try:
+        os.makedirs(d, exist_ok=True)
+        n = TRACE_N[game] = TRACE_N.get(game, 0) + 1
+        name = f"g{game:02d}_{n:04d}"
+        if n <= 12 or n % 5 == 0:
+            for tag, jpg in (("a", before), ("b", frame)):
+                if jpg:
+                    with open(os.path.join(d, f"{name}{tag}.jpg"), "wb") as f:
+                        f.write(jpg)
+        row = {"n": name, "dt": round(dt, 2), "text": text, "phase": plan.phase if plan else None,
+               "score": plan.score if plan else None, "user": user if n <= 3 or n % 25 == 0 else None}
+        with open(os.path.join(d, "trace.jsonl"), "a") as f:
+            f.write(json.dumps(row) + "\n")
+    except Exception:
+        pass
+
+
+TRACE_N: dict = {}
+
+
 class Planner:
     """The slow layer: one background thread, at most one request in flight. step() hands it the newest frame and
     notes (never waits); the thread asks the backend when PLAN_EVERY_S has passed or an urgent event came (a new
@@ -1033,6 +1059,7 @@ class Planner:
             except Exception as e:  # a dead server or a timeout: the fast layer plays on
                 text = f"error {type(e).__name__}"
             dt = time.monotonic() - t0
+            trace(game, before, frame, user, text, plan, dt)
             with self.lock:
                 self.inflight = False
                 if plan is None:                   # a dead server refuses at once; a bad answer is asked again soon

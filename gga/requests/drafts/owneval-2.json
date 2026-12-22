@@ -1,0 +1,7 @@
+{
+ "id": "owneval-2",
+ "action": "kernel",
+ "dir": "kernels/owneval",
+ "wait": "no",
+ "memo": "GPU の対（提出なし・約 2.5 時間）：自作のゲーム 8 本＋MIT の js13k 3 本を 5 分ずつ、own7（直接の actor）と own6 で。変えるのは OWN_DIRECT だけ。問い：(1) 実際の LLM で own7 は own6 より良いか、(2) 点を落としているのは画面の読み違いか、打ち方か（trace_own7・trace_own6 の答えと画面で見る）。判定：対の差の平均が 2×SE を超えたら採る。超えなければ LB 0.113 と合わせて own7 は雑音の内のまま。自前 100%。"
+}
