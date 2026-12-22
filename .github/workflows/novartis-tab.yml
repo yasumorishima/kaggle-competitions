@@ -56,7 +56,7 @@ jobs:
       - name: Install
         run: |
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -q tabpfn==2.2.1 lightgbm optuna joblib six 'kaggle==2.0.0' 'kagglesdk==0.1.15'
+          pip install -q tabpfn==2.2.1 tabicl==2.2.1 lightgbm optuna joblib six 'kaggle==2.0.0' 'kagglesdk==0.1.15'
       - name: Download data and weights (runner only, never committed)
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
@@ -66,13 +66,19 @@ jobs:
           unzip -q -o /tmp/nv/dl/*.zip -d /tmp/nv/x
           curl -sSfL --retry 5 -o /tmp/nv/w/tabpfn-v2-regressor.ckpt https://huggingface.co/Prior-Labs/TabPFN-v2-reg/resolve/main/tabpfn-v2-regressor.ckpt
           echo "$(cat novartis-breastcancer/datasets/nv-tabpfn/SHA256)  /tmp/nv/w/tabpfn-v2-regressor.ckpt" | sha256sum -c -
+          curl -sSfL --retry 5 -o /tmp/nv/w/tabicl-regressor-v2-20260212.ckpt https://huggingface.co/jingang/TabICL/resolve/main/tabicl-regressor-v2-20260212.ckpt
       - name: Fit and score
         run: |
           set -eo pipefail
           S="$GITHUB_WORKSPACE/novartis-breastcancer"; mkdir -p "$S/data/cv/tab"
           cd "$S/src"
           python tabmember.py /tmp/nv/x /tmp/nv/w /tmp/tab.npz "$SEEDS" "$V"
-          python -I cv_tab.py /tmp/nv/x /tmp/tab.npz "$S/data/cv/tab/$RID-$V.json"
+          if [ "$V" = icl ]; then        # a new member is tested on top of coxG, so its TabPFN member is needed on the same seeds
+            python tabmember.py /tmp/nv/x /tmp/nv/w /tmp/g.npz "$SEEDS" g
+            python -I cv_tab.py /tmp/nv/x /tmp/tab.npz "$S/data/cv/tab/$RID-$V.json" /tmp/g.npz
+          else
+            python -I cv_tab.py /tmp/nv/x /tmp/tab.npz "$S/data/cv/tab/$RID-$V.json"
+          fi
       - name: Commit the table
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
