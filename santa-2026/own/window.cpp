@@ -64,6 +64,25 @@ static double evalW(const vector<HV>& H, const vector<ll>& keptV, const vector<l
     return feas ? tot : tot + 1000;
 }
 
+// guided move (12-22): pick a target t and a value A of kept+H, aim at q = t / A, and add the B = x*y (+- z), x,y,z in
+// kept+H, that leaves the smallest |t - A*B|. Adds B (one or two values); derive() then closes t = A*B +- r.
+static bool guided(ll t, const vector<ll>& pool, vector<HV>& H2) {
+    vector<ll> so(pool); sort(so.begin(), so.end()); so.erase(unique(so.begin(), so.end()), so.end());
+    double br = 1e300; ll X = 0, Y = 0, Z = 0; char zo = 0;
+    auto near = [&](ll w, auto&& f) { int k = lower_bound(so.begin(), so.end(), w) - so.begin(); for (int i = max(0, k - 1); i < min((int)so.size(), k + 1); i++) f(so[i]); };
+    for (int tr = 0; tr < 6; tr++) {
+        ll A = so[rng() % so.size()]; if (A < 2 || t / A < 4) continue; ll q = t / A;
+        auto tryB = [&](LL B, ll x, ll y, ll z, char o) { if (B < 1 || B > LIM) return; double r = fabs((double)((LL)t - (LL)A * B)) * (1 + (rng() % 1000) / 200.0); if (r < br) { br = r; X = x; Y = y; Z = z; zo = o; } };
+        for (ll x : so) { if (x < 2 || (LL)x * x > (LL)q * 4) continue;
+            near(q / x, [&](ll y) { LL B = (LL)x * y; if (B > LIM) return; tryB(B, x, y, 0, 0); ll d = q - (ll)B;
+                if (d > 0) near(d, [&](ll z) { tryB(B + z, x, y, z, '+'); }); else if (d < 0) near(-d, [&](ll z) { if (B > z) tryB(B - z, x, y, z, '-'); }); }); }
+    }
+    if (br > 1e299) return false;
+    ll P = X * Y; H2.push_back({P, {X, Y, '*'}});
+    if (zo) H2.push_back({zo == '+' ? P + Z : P - Z, {P, Z, zo}});
+    return true;
+}
+
 int main(int argc, char** argv) {
     double SEC = argc > 1 ? atof(argv[1]) : 60; int WMAX = argc > 2 ? atoi(argv[2]) : 6;
     double WSEC = argc > 3 ? atof(argv[3]) : 2.0; double T0 = argc > 4 ? atof(argv[4]) : 0.5;
@@ -105,9 +124,10 @@ int main(int argc, char** argv) {
             double start = cur;
             double bestW = 1e9; vector<HV> bestH; vector<vector<Step>> bestSt;
             auto w0 = chrono::steady_clock::now(); auto wel = [&]() { return chrono::duration<double>(chrono::steady_clock::now() - w0).count(); };
+            static int NMV = getenv("NOGUIDE") ? 4 : 7;  // 4..6 = guided
             while (wel() < WSEC) {
                 double temp = T0 * (1 - wel() / WSEC);
-                vector<HV> H2 = H; int mv = rng() % 4;
+                vector<HV> H2 = H; int mv = rng() % NMV;
                 if (mv == 0 && !H2.empty()) { H2.erase(H2.begin() + rng() % H2.size()); repair(H2, keptV); }
                 else if (mv == 1) {  // promote an intermediate of a private derivation into H (sharable)
                     vector<pair<int,int>> c; for (size_t i = 0; i < st.size(); i++) for (size_t j = 0; j < st[i].size(); j++) c.push_back({i, j});
@@ -115,6 +135,11 @@ int main(int argc, char** argv) {
                     for (int j = 0; j <= pr.second; j++) { Step s = st[pr.first][j]; ll v = apply((char)s[2], s[0], s[1]);
                         bool dup = KEEP.count(v); for (auto& h : H2) if (h.v == v) dup = true; if (!dup) H2.push_back({v, s}); }
                     repair(H2, keptV);
+                } else if (mv >= 4) {
+                    vector<ll> pool(keptV); for (auto& h : H2) pool.push_back(h.v);
+                    if (!guided(tg[rng() % tg.size()], pool, H2)) continue;
+                    repair(H2, keptV);
+                    if (rng() % 2 && H2.size() > 2) { H2.erase(H2.begin() + rng() % (H2.size() - 1)); repair(H2, keptV); }  // swap
                 } else {  // add a random value one step from kept + H (prefer recent / H values as one operand)
                     vector<ll> pool(keptV); for (auto& h : H2) pool.push_back(h.v);
                     ll a = (!H2.empty() && rng() % 2) ? H2[rng() % H2.size()].v : pool[rng() % pool.size()]; ll b = pool[rng() % pool.size()];
