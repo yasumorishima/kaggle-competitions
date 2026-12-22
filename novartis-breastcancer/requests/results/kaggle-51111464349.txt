@@ -1,0 +1,9 @@
+request: nv-1222-coxG
+run: 51111464349  status: failure  action: kernel  dir: novartis-breastcancer/kernels/coxG  submit: yes
+kernel: yasunorim/novartis-coxg  version: 
+memo: coxG: component G on top of coxDE. A 5th rank-average member (weight 2): TabPFN v2 regressing our own jackknife pseudo-values of the restricted mean PFS (censoring handled in the target). Hypothesis: a pretrained small-table model finds interactions the linear/GBDT/forest members miss. Paired 5-fold x 3 seeds vs coxDE: obs +0.0075 [0.0023, 0.0127] (each seed +0.007..0.008), trial proxies P1 +0.0081, P2 +0.0078, P12 +0.0088; weight 1 +0.0052 [0.0021, 0.0083]; shuffled control -0.004; ridge on the same target +0.0018 (noise). Two weights tried. Expected LB: 0.70-0.71 (2 decimals, cannot resolve +0.007). All decision code own (about 95%); component used: TabPFN v2 weights and package (Built with PriorLabs-TabPFN, Prior Labs License 1.1).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+Kernel push error: Maximum batch CPU session count of 5 reached.
+
+output files:
