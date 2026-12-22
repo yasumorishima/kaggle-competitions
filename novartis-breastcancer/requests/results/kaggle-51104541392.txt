@@ -1,0 +1,39 @@
+request: nv-1222-tabpfn-ds
+run: 51104541392  status: success  action: dataset  dir: novartis-breastcancer/datasets/nv-tabpfn  submit: no
+kernel:   version: 
+memo: Private dataset for component G: TabPFN v2 regressor weights (Prior Labs License 1.1, Apache 2.0 + attribution) and pure-python wheels, for an offline CPU kernel. No competition data.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Starting upload for file LICENSE.txt
+  0%|          | 0.00/11.2k [00:00<?, ?B/s]100%|██████████| 11.2k/11.2k [00:00<00:00, 28.7kB/s]
+Upload successful: LICENSE.txt (11KB)
+Starting upload for file tabpfn-2.2.1-py3-none-any.whl
+  0%|          | 0.00/170k [00:00<?, ?B/s] 94%|█████████▍| 160k/170k [00:00<00:00, 1.54MB/s]100%|██████████| 170k/170k [00:00<00:00, 438kB/s] 
+Upload successful: tabpfn-2.2.1-py3-none-any.whl (170KB)
+Starting upload for file distro-1.9.0-py3-none-any.whl
+  0%|          | 0.00/19.8k [00:00<?, ?B/s]100%|██████████| 19.8k/19.8k [00:00<00:00, 51.9kB/s]
+Upload successful: distro-1.9.0-py3-none-any.whl (20KB)
+Starting upload for file nvidia_ml_py-13.620.70-py3-none-any.whl
+  0%|          | 0.00/57.1k [00:00<?, ?B/s]100%|██████████| 57.1k/57.1k [00:00<00:00, 145kB/s]
+Upload successful: nvidia_ml_py-13.620.70-py3-none-any.whl (57KB)
+Starting upload for file tabpfn-v2-regressor.ckpt
+  0%|          | 0.00/42.3M [00:00<?, ?B/s]  1%|          | 480k/42.3M [00:00<00:08, 4.91MB/s] 25%|██▍       | 10.4M/42.3M [00:00<00:00, 59.9MB/s] 48%|████▊     | 20.4M/42.3M [00:00<00:00, 72.6MB/s] 65%|██████▍   | 27.3M/42.3M [00:00<00:00, 68.2MB/s] 81%|████████▏ | 34.4M/42.3M [00:00<00:00, 66.2MB/s] 98%|█████████▊| 41.5M/42.3M [00:00<00:00, 64.9MB/s]100%|██████████| 42.3M/42.3M [00:01<00:00, 40.2MB/s]
+Upload successful: tabpfn-v2-regressor.ckpt (42MB)
+Starting upload for file posthog-8.20.1-py3-none-any.whl
+  0%|          | 0.00/689k [00:00<?, ?B/s]100%|██████████| 689k/689k [00:00<00:00, 1.58MB/s]
+Upload successful: posthog-8.20.1-py3-none-any.whl (689KB)
+Starting upload for file tabpfn_common_utils-0.2.23-py3-none-any.whl
+  0%|          | 0.00/39.4k [00:00<?, ?B/s]100%|██████████| 39.4k/39.4k [00:00<00:00, 83.0kB/s]
+Upload successful: tabpfn_common_utils-0.2.23-py3-none-any.whl (39KB)
+Starting upload for file eval_type_backport-0.4.0-py3-none-any.whl
+  0%|          | 0.00/6.28k [00:00<?, ?B/s]100%|██████████| 6.28k/6.28k [00:00<00:00, 14.6kB/s]
+Upload successful: eval_type_backport-0.4.0-py3-none-any.whl (6KB)
+Starting upload for file prepare.sh
+  0%|          | 0.00/727 [00:00<?, ?B/s]100%|██████████| 727/727 [00:00<00:00, 1.75kB/s]
+Upload successful: prepare.sh (727B)
+Starting upload for file SHA256
+  0%|          | 0.00/65.0 [00:00<?, ?B/s]100%|██████████| 65.0/65.0 [00:00<00:00, 144B/s]
+Upload successful: SHA256 (65B)
+Your private Dataset is being created. Please check progress at https://www.kaggle.com/datasets/yasunorim/nv-tabpfn
+
+output files:
