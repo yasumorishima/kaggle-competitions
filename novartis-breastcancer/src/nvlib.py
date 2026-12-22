@@ -720,3 +720,6 @@ def within_pct(F, cols, groups):
             r[m] = (pd.Series(x[m]).rank(method='average').values - 0.5) / m.sum()
         out['P_' + c] = r
     return out
+
+
+# ---------------------------------------------------------------- component J: removed (guessed meaning of masked columns; withdrawn after the host answer t771591)

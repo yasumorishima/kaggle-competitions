@@ -9,6 +9,7 @@ restricted mean survival, censored patients included. Risk = -prediction.
       multi3  mean rank of three members, tau at the 0.4, 0.7 and 0.95 quantiles (early, middle, late progression)
       wide    g plus every adverse-event / history / co-medication column that varies in training
       icl     TabICL v2 instead of TabPFN, same target and columns as g
+      gj      g plus component J (prior-treatment course)
       lite    g on the columns with a published prognostic sign only
 """
 import os
@@ -69,7 +70,9 @@ if __name__ == '__main__':
     seeds = [int(s) for s in (sys.argv[4] if len(sys.argv) > 4 else '100,101,102').split(',')]
     D = Data(root); r = recipe({'kappa': 0.5, 'members': ['cox', 'wb', 'gb', 'rsf']})
     FR, FS = D.frames(r['late']); cols = columns(FR, r)
-    if var == 'wide':
+    if var == 'gj':
+        cols = columns(FR, dict(r, extra=['J_']))
+    elif var == 'wide':
         cols = cols + [c for c in FR.columns if c not in cols and c.startswith(('SAESOC_', 'CTCSOC_', 'MHSOC_', 'CMATC_'))
                        and FR[c].nunique() > 1]
     elif var == 'lite':

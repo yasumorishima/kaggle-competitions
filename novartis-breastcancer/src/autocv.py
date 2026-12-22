@@ -37,14 +37,14 @@ import pandas as pd
 from sklearn.model_selection import StratifiedKFold, train_test_split
 from scipy.stats import rankdata, spearmanr
 import lightgbm as lgb
-from nvlib import (load_split, build_features, partB_features, Prep, CoxL2, CoxPrior, WeibullAFT, WeibullPrior,
+from nvlib import (load_split, build_features, partB_features, partJ_features, Prep, CoxL2, CoxPrior, WeibullAFT, WeibullPrior,
                    prior_penalty, pub_prior_mean, LogRankForest, lgb_cox_obj, B_VALUE, B_LEVEL, LONG_PREF)
 
 AE_PREF = ('SAESOC_', 'CTCSOC_', 'MHSOC_', 'CMATC_')
 COUNTS = ('SAECOUNT', 'CTCCOUNT', 'MHCOUNT', 'CMCOUNT', 'pm_n', 'rad_n', 'sur_n')
 DEFAULT = dict(feat='B', late='mean57', drop_shift=True, flags=True, members=['cox', 'wb', 'gb'], cox_l2=0.5,
                signs=True, prior_mult=3.0, kappa=0.0, gb_rounds=250, gb_leaves=5, gb_lr=0.02, gb_minleaf=40,
-               rsf_trees=300, rsf_leaf=50, weights=None)
+               rsf_trees=300, rsf_leaf=50, weights=None, extra=())
 
 
 def recipe(r):
@@ -52,7 +52,9 @@ def recipe(r):
 
 
 def rhash(r):
-    return hashlib.sha1(json.dumps(recipe(r), sort_keys=True).encode()).hexdigest()[:10]
+    x = recipe(r)
+    if not x['extra']: del x['extra']        # keeps the hashes of the versions measured before component J
+    return hashlib.sha1(json.dumps(x, sort_keys=True).encode()).hexdigest()[:10]
 
 # ---------------------------------------------------------------- fast weighted Harrell C (matrix form)
 
@@ -95,6 +97,8 @@ class Data:
         self.PX = ((F0['ecog_ECOG_first'] <= 1) & (F0['THERAPY4'] == 0) & F0['ecog_n'].notna() & F0['qs_n'].notna()
                    & F0['vs_n'].notna()).values
         self.F0s = build_features(base, stabs)
+        J = partJ_features(base, tabs, F0.index)      # history before Day 0: the same frame under both schedules
+        self.F0, self.F0s = self.F0.join(J), self.F0s.join(J)
 
     def frames(self, late):
         """(real, simulated-schedule) feature frames for a late-window mode; None = no component-B features."""
@@ -110,12 +114,13 @@ class Data:
 def columns(F, r):
     if r['feat'] == 'core0':   # cox0: clinical core incl. the record-timing summaries, no component B
         return [c for c in F.columns if not c.startswith(AE_PREF) and not c.endswith(('_n', 'lastday'))
-                and c not in COUNTS[:4] + COUNTS[4:] and not c.startswith('B_')]
-    core = [c for c in F.columns if not c.startswith(AE_PREF) and not c.startswith('B_') and not c.endswith(('_n', 'lastday'))
+                and c not in COUNTS[:4] + COUNTS[4:] and not c.startswith(('B_', 'J_'))]
+    core = [c for c in F.columns if not c.startswith(AE_PREF) and not c.startswith(('B_', 'J_')) and not c.endswith(('_n', 'lastday'))
             and c not in COUNTS]
     cols = [c for c in core if not c.startswith(LONG_PREF)] + B_VALUE + B_LEVEL
     if r['drop_shift']:
         cols = [c for c in cols if not c.startswith(('B_qtc_', 'B_hr_')) and c not in ('AEACNRIB',)]
+    cols += [c for p in (r.get('extra') or ()) for c in F.columns if c.startswith(p) and F[c].nunique() > 1]
     for c in r.get('drop', []) or []:
         cols = [x for x in cols if not x.startswith(c)]
     return [c for c in cols if c in F.columns]
