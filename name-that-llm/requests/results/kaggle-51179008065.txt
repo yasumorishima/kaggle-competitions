@@ -1,0 +1,9 @@
+request: ntl13-tpu-1
+run: 51179008065  status: success  action: kernel  dir: name-that-llm/kernels/ntl13tpu  submit: no
+kernel: yasunorim/ntl13-tpu  version: 1
+memo: ntl13 on TPU (GPU quota is used up until 12-26; user 12-22: use the TPU). Own JAX port of our Qwen3-4B LoRA reader, forward and gradients equal to the torch version on a tiny model (4e-7 / 1e-6). Two trainings from the ntl10 adapter, no submission: (fam) gpt-5.x and gemini-flash rows only, loss inside the family, 109,792 rows; (all18) every usable pool row of all 18 models, plain 18-way loss. Port check on the real weights: BEFORE must give train gpt 0.612 and gemini 0.560. Gate: OOF gain on top of ntl12 of +0.01 or more. Own code 100%.
+
+21:51 Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/ntl13-tpu
+
+output files:
