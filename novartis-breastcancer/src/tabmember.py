@@ -4,7 +4,11 @@ TabPFN has no survival loss, so each training patient gets the jackknife pseudo-
 tau (Andersen 2004): n*RMST(all) - (n-1)*RMST(without i). It is a plain regression target whose conditional mean is the
 restricted mean survival, censored patients included. Risk = -prediction.
 
-    python cv: OMP_NUM_THREADS=1 python tabmember.py <data_root> <weights_dir> <out.npz> [seeds=100,101,102]
+    python tabmember.py <data_root> <weights_dir> <out.npz> [seeds=100,101,102] [variant=g]
+      g       coxG's member: tau = 0.7 quantile of the event times, coxDE's 75 columns
+      multi3  mean rank of three members, tau at the 0.4, 0.7 and 0.95 quantiles (early, middle, late progression)
+      wide    g plus every adverse-event / history / co-medication column that varies in training
+      lite    g on the columns with a published prognostic sign only
 """
 import os
 import sys
@@ -50,16 +54,25 @@ if __name__ == '__main__':
     from autocv import Data, columns, recipe
     from sklearn.model_selection import StratifiedKFold
     torch.set_num_threads(int(os.environ.get('NV_THREADS', '4')))
-    root, wd, out = sys.argv[1:4]
+    root, wd, out = sys.argv[1:4]; var = sys.argv[5] if len(sys.argv) > 5 else 'g'
     seeds = [int(s) for s in (sys.argv[4] if len(sys.argv) > 4 else '100,101,102').split(',')]
     D = Data(root); r = recipe({'kappa': 0.5, 'members': ['cox', 'wb', 'gb', 'rsf']})
     FR, FS = D.frames(r['late']); cols = columns(FR, r)
+    if var == 'wide':
+        cols = cols + [c for c in FR.columns if c not in cols and c.startswith(('SAESOC_', 'CTCSOC_', 'MHSOC_', 'CMATC_'))
+                       and FR[c].nunique() > 1]
+    elif var == 'lite':
+        from nvlib import signs_for
+        cols = [c for c, g in zip(cols, signs_for(cols)) if g != 0]
+    qs = (0.4, 0.7, 0.95) if var == 'multi3' else (0.7,)
+    rank = lambda v: np.argsort(np.argsort(v)) / len(v)
     n = len(D.t); res = {}
     for s in seeds:
         a, b = np.full(n, np.nan), np.full(n, np.nan)
         for tr, va in StratifiedKFold(5, shuffle=True, random_state=s).split(np.arange(n), D.e):
             t0 = time.time()
-            a[va], b[va] = tab_risk(FR[cols].values[tr], D.t[tr], D.e[tr], [FR[cols].values[va], FS[cols].values[va]], wd)
-            print(s, len(cols), 'cols', round(time.time() - t0, 1), 's', flush=True)
+            P = [tab_risk(FR[cols].values[tr], D.t[tr], D.e[tr], [FR[cols].values[va], FS[cols].values[va]], wd, q=q) for q in qs]
+            a[va], b[va] = [np.mean([rank(p[j]) if len(qs) > 1 else p[j] for p in P], 0) for j in (0, 1)]
+            print(var, s, len(cols), 'cols', round(time.time() - t0, 1), 's', flush=True)
         res[f'real_{s}'], res[f'sim_{s}'] = a, b
         np.savez(out, **res)
