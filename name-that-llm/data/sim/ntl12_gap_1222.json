@@ -1,0 +1,198 @@
+{
+ "cur": 0.6016,
+ "ntl12": 0.6569,
+ "recall": {
+  "claude-fable-5": [
+   0.362,
+   0.523
+  ],
+  "claude-opus-4-6": [
+   0.847,
+   0.847
+  ],
+  "claude-opus-4-8": [
+   0.647,
+   0.613
+  ],
+  "claude-opus-5": [
+   0.793,
+   0.767
+  ],
+  "claude-sonnet-5": [
+   0.68,
+   0.673
+  ],
+  "gemini-3.1-pro-preview": [
+   0.873,
+   0.833
+  ],
+  "gemini-3.6-flash": [
+   0.713,
+   0.667
+  ],
+  "gemini-3.7-flash": [
+   0.447,
+   0.467
+  ],
+  "gemini-3.8-flash": [
+   0.627,
+   0.607
+  ],
+  "glm-5.3": [
+   0.133,
+   0.72
+  ],
+  "glm-5.3-flash": [
+   0.387,
+   0.793
+  ],
+  "gpt-5.5": [
+   0.593,
+   0.587
+  ],
+  "gpt-5.6-luna": [
+   0.56,
+   0.587
+  ],
+  "gpt-5.6-sol": [
+   0.447,
+   0.5
+  ],
+  "gpt-5.6-terra": [
+   0.58,
+   0.533
+  ],
+  "gpt-6-astra": [
+   0.807,
+   0.807
+  ],
+  "kimi-k3": [
+   0.473,
+   0.447
+  ],
+  "qwen3.8-max": [
+   0.86,
+   0.853
+  ]
+ },
+ "loss_by_group": {
+  "triangle": 0.054,
+  "gpt": 0.11,
+  "gemini": 0.079,
+  "claude_other": 0.061,
+  "kimi": 0.031,
+  "qwen": 0.008
+ },
+ "gain_if_group_solved_inside": {
+  "triangle": 0.017,
+  "gpt": 0.084,
+  "gemini": 0.077,
+  "claude_other": 0.026,
+  "kimi": 0.0,
+  "qwen": 0.0
+ },
+ "within_family_bacc": {
+  "gemini_flash": {
+   "cur": 0.6222,
+   "ntl12": 0.6178,
+   "qlr4_alone": 0.56
+  },
+  "gpt56": {
+   "cur": 0.63,
+   "ntl12": 0.6333,
+   "qlr4_alone": 0.6117
+  }
+ },
+ "top_confusions": [
+  [
+   "gemini-3.7-flash",
+   "gemini-3.8-flash",
+   57
+  ],
+  [
+   "gemini-3.8-flash",
+   "gemini-3.7-flash",
+   41
+  ],
+  [
+   "gpt-5.6-terra",
+   "gpt-5.6-sol",
+   28
+  ],
+  [
+   "gpt-5.6-luna",
+   "gpt-5.6-terra",
+   24
+  ],
+  [
+   "gpt-5.6-sol",
+   "gpt-5.6-terra",
+   24
+  ],
+  [
+   "kimi-k3",
+   "gpt-5.5",
+   23
+  ],
+  [
+   "gpt-5.6-sol",
+   "gpt-5.6-luna",
+   22
+  ],
+  [
+   "gemini-3.6-flash",
+   "gemini-3.7-flash",
+   21
+  ],
+  [
+   "gpt-5.5",
+   "qwen3.8-max",
+   20
+  ],
+  [
+   "gemini-3.7-flash",
+   "gemini-3.6-flash",
+   19
+  ],
+  [
+   "claude-opus-4-8",
+   "claude-fable-5",
+   18
+  ],
+  [
+   "gemini-3.6-flash",
+   "gemini-3.8-flash",
+   17
+  ],
+  [
+   "gemini-3.1-pro-preview",
+   "gemini-3.6-flash",
+   17
+  ],
+  [
+   "gpt-5.6-luna",
+   "gpt-5.6-sol",
+   16
+  ],
+  [
+   "gpt-5.5",
+   "gpt-5.6-terra",
+   15
+  ],
+  [
+   "gpt-5.6-terra",
+   "gpt-5.6-luna",
+   15
+  ],
+  [
+   "claude-fable-5",
+   "claude-opus-4-8",
+   15
+  ],
+  [
+   "claude-opus-4-8",
+   "claude-sonnet-5",
+   14
+  ]
+ ]
+}
