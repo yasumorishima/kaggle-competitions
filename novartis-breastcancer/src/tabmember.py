@@ -8,6 +8,7 @@ restricted mean survival, censored patients included. Risk = -prediction.
       g       coxG's member: tau = 0.7 quantile of the event times, coxDE's 75 columns
       multi3  mean rank of three members, tau at the 0.4, 0.7 and 0.95 quantiles (early, middle, late progression)
       wide    g plus every adverse-event / history / co-medication column that varies in training
+      icl     TabICL v2 instead of TabPFN, same target and columns as g
       lite    g on the columns with a published prognostic sign only
 """
 import os
@@ -35,6 +36,16 @@ def pseudo_rmst(t, e, tau):
     W = np.ones((n, n + 1)); W[np.arange(n), np.arange(1, n + 1)] = 0        # column 0 = all, column i+1 = without i
     r = km_rmst(np.asarray(t, float), np.asarray(e), tau, W)
     return n * r[0] - (n - 1) * r[1:]
+
+
+def icl_risk(Xtr, ttr, etr, Xvas, weights_dir, q=0.7, seed=0, n_est=8):
+    """the same target through TabICL v2 (Inria Soda, BSD 3-Clause), a differently built pretrained table model"""
+    from tabicl import TabICLRegressor
+    y = pseudo_rmst(ttr, etr, float(np.quantile(np.asarray(ttr)[np.asarray(etr) == 1], q)))
+    m = TabICLRegressor(model_path=os.path.join(weights_dir, 'tabicl-regressor-v2-20260212.ckpt'), allow_auto_download=False,
+                        n_estimators=n_est, random_state=seed, device='cpu')
+    m.fit(np.asarray(Xtr, np.float32), y)
+    return [-np.asarray(m.predict(np.asarray(X, np.float32)), float) for X in Xvas]
 
 
 def tab_risk(Xtr, ttr, etr, Xvas, weights_dir, n_est=8, q=0.7, seed=0):
@@ -71,7 +82,8 @@ if __name__ == '__main__':
         a, b = np.full(n, np.nan), np.full(n, np.nan)
         for tr, va in StratifiedKFold(5, shuffle=True, random_state=s).split(np.arange(n), D.e):
             t0 = time.time()
-            P = [tab_risk(FR[cols].values[tr], D.t[tr], D.e[tr], [FR[cols].values[va], FS[cols].values[va]], wd, q=q) for q in qs]
+            fit = icl_risk if var == 'icl' else tab_risk
+            P = [fit(FR[cols].values[tr], D.t[tr], D.e[tr], [FR[cols].values[va], FS[cols].values[va]], wd, q=q) for q in qs]
             a[va], b[va] = [np.mean([rank(p[j]) if len(qs) > 1 else p[j] for p in P], 0) for j in (0, 1)]
             print(var, s, len(cols), 'cols', round(time.time() - t0, 1), 's', flush=True)
         res[f'real_{s}'], res[f'sim_{s}'] = a, b

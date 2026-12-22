@@ -1,6 +1,8 @@
 """Paired test of component G (tabmember.py) against coxDE on the same folds and seeds.
 
-    python3 -I cv_tab.py <data_root> <tab.npz> <out.json>
+    python3 -I cv_tab.py <data_root> <tab.npz> <out.json> [g.npz]
+
+With g.npz (coxG's member on the same seeds) the reference is coxG = coxDE + 2 x g, and the tested member joins it.
 
 Question: does a TabPFN regression on RMST pseudo-values add ranking information to coxDE (obs), without losing on the
 two proxies of the trial half (P1 trial-like patients, P2/P12 protocol questionnaire schedule)? Fixed before looking:
@@ -18,6 +20,7 @@ from autocv import CMat, Data, Prep, columns, metrics, recipe, rk, run_cv
 from tabmember import pseudo_rmst
 
 D = Data(sys.argv[1]); Z = np.load(sys.argv[2]); n = len(D.t)
+G = np.load(sys.argv[4]) if len(sys.argv) > 4 else None       # row names below keep 'DE' for the reference
 seeds = sorted(int(k.split('_')[1]) for k in Z.files if k.startswith('real_') and np.isfinite(Z[k]).all())
 r = recipe({'kappa': 0.5, 'members': ['cox', 'wb', 'gb', 'rsf']})
 ref, al = run_cv(D, r, seeds, threads=int(os.environ.get('NV_THREADS', '2')))
@@ -47,13 +50,15 @@ rng = np.random.default_rng(1); W = rng.multinomial(n, np.full(n, 1 / n), size=3
 vers = {k: {} for k in ('coxDE', 'tab_alone', 'DE+tab1', 'DE+tab2', 'DE+shuffled1', 'DE+ridge1')}
 for s in seeds:
     a, b = ref[s][0], ref[s][1]
+    if G is not None:
+        a, b = a + 2 * fold_rank(G[f'real_{s}'], s), b + 2 * fold_rank(G[f'sim_{s}'], s)
     ta, tb = fold_rank(Z[f'real_{s}'], s), fold_rank(Z[f'sim_{s}'], s)
     ra, rb = ridge(s); ra, rb = fold_rank(ra, s), fold_rank(rb, s)
     pm = rng.permutation(n); sh = fold_rank(ta[pm], s)
     for k, v in (('coxDE', (a, b)), ('tab_alone', (ta, tb)), ('DE+tab1', (a + ta, b + tb)), ('DE+tab2', (a + 2 * ta, b + 2 * tb)),
                  ('DE+shuffled1', (a + sh, b + sh)), ('DE+ridge1', (a + ra, b + rb))):
         vers[k][s] = v
-out = {'seeds': seeds, 'alarms': {k: v for k, v in al.items() if k != 'errors'}, 'rows': {}}
+out = {'reference': 'coxG' if G is not None else 'coxDE', 'seeds': seeds, 'alarms': {k: v for k, v in al.items() if k != 'errors'}, 'rows': {}}
 base = {s: metrics(D, CM, CMp, *vers['coxDE'][s]) for s in seeds}
 boot = lambda v: np.mean([[(w @ K @ w) / (w @ CM.M @ w) for w in W] for K in (CM.K(v[s][0]) for s in seeds)], 0)
 B0 = boot(vers['coxDE'])
