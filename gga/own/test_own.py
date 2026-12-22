@@ -20,6 +20,8 @@ try:
 except Exception:
     validate = None
 
+import os as _os  # noqa: E402
+_os.environ["OWN_DIRECT"] = "0"      # the tests written for own1-own6 run with the direct actor off; own7's are below
 spec = importlib.util.spec_from_file_location("own_agent", HERE / "agent.py")
 A = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(A)
@@ -343,6 +345,136 @@ finally:
     _sh.rmtree(_t2, ignore_errors=True)
 args6 = S.serve_args(Path("/v"), Path("/m"))
 check("own6: trim switch on by default", S.TRIM is True)
+
+# own7: the direct actor (its own module instance, switched on)
+_os.environ["OWN_DIRECT"] = "1"
+spec7 = importlib.util.spec_from_file_location("own_agent7", HERE / "agent.py")
+D = importlib.util.module_from_spec(spec7)
+spec7.loader.exec_module(D)
+
+
+def seq(do, w=1600, h=900):
+    return D.compile_prog(D.parse_do(do)[0], w, h)
+
+
+def held(do):
+    return [("+".join(s["keys"] + s["buttons"]), s["duration_ms"]) for s in seq(do)]
+
+
+check("switch: OWN_DIRECT=0 keeps own6's prompt, 1 asks for a DO program", "DO:" not in A.system_prompt()
+      and "DO:" in D.system_prompt() and A.HIST_N == 4)
+check("do: holds and chords", held("ArrowRight 600; ArrowRight+Space 300") ==
+      [("ArrowRight", 600), ("ArrowRight+Space", 300), ("", 0)])
+check("do: repeats are taps with gaps", held("up x2") == [("ArrowUp", 100), ("", 100)] * 2 + [("", 0)])
+check("do: 'key 3' = three presses, '1 200' = the digit key", len(held("w 3")) == 7 and held("1 200")[0] == ("1", 200))
+check("do: x as a key and as a count", held("x 300")[0] == ("x", 300) and len(held("x x2")) == 5)
+check("do: same keys twice -> released in between", held("a 200; a 200") == [("a", 200), ("", 50), ("a", 200), ("", 0)])
+c = seq("click 50,58")
+check("do: click moves, presses, releases", [s["buttons"] for s in c] == [[], ["left"], [], []] and c[1]["x"] == 800
+      and c[1]["y"] == 522)
+c = seq("w+click 70,40 500")
+check("do: aim and fire while moving", c[0]["keys"] == ["w"] and c[0]["buttons"] == ["left"] and c[0]["x"] == 1120)
+c = seq("drag 10,10 90,90")
+check("do: drag presses at the start, releases at the end", c[1]["buttons"] == ["left"] and c[-3]["x"] == 1440
+      and c[-1]["buttons"] == [])
+check("do: units and commas", held("ArrowLeft 0.5s, Space, wait 200ms") ==
+      [("ArrowLeft", 500), ("Space", 100), ("", 100), ("", 200), ("", 0)])
+check("do: unreadable -> nothing", D.parse_do("teleport 50; ???; none")[0] == [] and D.parse_do("")[0] == [])
+check("do: browser keys stay out", D.parse_do("F5; Alt+F4; Meta 200")[0] == [])
+check("do: program capped", sum(s["duration_ms"] for s in seq("a 3000; d 3000; w 3000")) <= D.DO_MAX_MS)
+bad = 0
+for do in ("click 100,100", "click 0,0", "drag 0,0 100,100", "mouse 100,0 50", "rclick 33.3,66.6", "Space x20", "e+q+w+a+s 200",
+           "click 120,300", "Enter", "ArrowUp x4; click 20,20; wait 5000", "Shift+ArrowLeft 250", "fire 10,10 900"):
+    bad += not valid(D.Action("sequence", {"steps": seq(do)}))
+check("do: compiled programs pass the harness's validate", bad == 0)
+tw = lambda do, late: D.trim_wait(D.parse_do(do)[0], late)
+check("trim_wait: the start delay comes out of the leading wait", tw("wait 500; Space", 0.2)[0]["ms"] == 300
+      and tw("wait 200; Space", 0.4)[0]["keys"] == ["Space"] and tw("ArrowRight 400", 0.4)[0]["ms"] == 400)
+check("trim_wait: what the first wait cannot absorb comes out of the next; only-wait programs survive",
+      [(x["kind"], x["ms"]) for x in tw("wait 100; Space; wait 1500; Space", 0.8)] == [("keys", 100), ("wait", 800), ("keys", 100)]
+      and tw("wait 300", 1.0)[0]["ms"] == 50 and tw("ArrowUp 100; wait 500; Space", 0.4)[1]["ms"] == 500)
+_pl = D.Planner(None)
+_pl.stats["lat"] = [0.5] * 8 + [0.75] * 7
+check("lead: p80 answer time to the grid, plus the effect point", abs(_pl.lead() - 1.0) < 1e-9)
+check("do: keep stays held, only as the last step", held("ArrowLeft 300; ArrowUp keep") == [("ArrowLeft", 300), ("ArrowUp", 200)]
+      and held("w keep; Space")[-1] == ("", 0) and seq("w+click 50,50 keep")[-1]["buttons"] == ["left"])
+p = D.parse_plan("PHASE: play\nSEE: player left, gap ahead\nGOAL: jump\nDO: ArrowRight 400; ArrowRight+Space 300\nSCORE: 1,250")
+check("parse five lines", p and p.score == 1250 and len(p.prog) == 2 and p.do == "ArrowRight 400; ArrowRight+Space 300")
+x, y = D.view(jpeg()), D.view(jpeg(shift=6))
+check("view sees a 6 px move the still-screen test may miss", D.changed_pct(x, y) > D.DEAD_PCT and D.changed_pct(x, x) == 0)
+
+
+class Script:
+    """A planner that answers from a list, with a delay, and keeps what it was asked."""
+    def __init__(self, answers, delay=0.02):
+        self.answers, self.delay, self.seen = list(answers), delay, []
+
+    def ask(self, system, user, image, temperature=0.2):
+        self.seen.append((user, image, temperature))
+        time.sleep(self.delay)
+        a = self.answers[min(len(self.seen) - 1, len(self.answers) - 1)]
+        if isinstance(a, Exception):
+            raise a
+        return a
+
+
+def drive(answers, turns, frame, sleep=0.05, info=None):
+    """Runs the agent against a scripted planner with program_left_s kept as the harness does. -> agent, planner, actions"""
+    _os.environ["GGA_OWN_LLM"] = "off"
+    ag, be = D.Agent(), Script(answers)
+    ag.planner = D.Planner(be)
+    out, end, okv = [], 0.0, True
+    for i in range(turns):
+        t = 0.2 * i
+        a = ag.step(obs(t, frame(i), la={"wall_latency_s": 0.03, "ok": True} if i else {}, info=info,
+                        left=max(0.0, end - t)), [])
+        okv = okv and valid(a)
+        if a.tool != "skip":
+            end = t + 0.2 + sum(s["duration_ms"] for s in a.params.get("steps", [{"duration_ms": 100}])) / 1000
+        out.append((t, a))
+        time.sleep(sleep)
+    return ag, be, out, okv
+
+
+GO = "PHASE: play\nSEE: x\nGOAL: go\nDO: ArrowRight 600; Space\nSCORE: 10"
+ag, be, out, okv = drive([GO], 60, lambda i: jpeg())
+progs = [(t, a) for t, a in out if a.meta.get("fam") == "plan_direct"]
+others = [a for t, a in out if t > 1.0 and a.tool != "skip" and a.meta.get("fam") != "plan_direct"]
+check(f"direct: {len(progs)} programs played as written, valid", okv and len(progs) >= 5 and
+      progs[0][1].params["steps"][0] == {"keys": ["ArrowRight"], "buttons": [], "duration_ms": 600})
+check("direct: no program is cut short", all(b[0] - a[0] >= 0.8 - 1e-6 for a, b in zip(progs, progs[1:])))
+check("direct: two frames sent, the results fed back", isinstance(be.seen[-1][1], list) and len(be.seen[-1][1]) == 2
+      and any("nothing changed on the screen" in u for u, _, _ in be.seen))
+check("direct: a dead screen is named and the temperature goes up", any("changed nothing on the screen" in u for u, _, _ in be.seen)
+      and be.seen[4][2] == D.TEMP_STALL)
+check("direct: our unstick inputs only after DEAD_SWEEP dead programs, without r", ag.stucks >= 1 and
+      len(progs) >= D.DEAD_SWEEP and all(a.params.get("key") != "r" for a in others))
+check("direct: static screen -> waits for the result", not ag._moving() and "The screen waits for you" in be.seen[2][0])
+
+ag, be, out, okv = drive([GO], 60, lambda i: jpeg(shift=(i * 7) % 60))
+n_open = sum(a.meta.get("fam") is None and a.tool != "skip" for t, a in out if t > 1.0)
+check(f"direct: moving game -> seen as moving, no unstick ({ag.counts})", okv and ag._moving() and n_open == 0
+      and any("moves by itself" in u for u, _, _ in be.seen))
+ag, be, out, okv = drive(["PHASE: menu\nDO: Space"], 60, lambda i: jpeg(shift=(i * 7) % 60))
+check(f"direct: an animated menu that ignores the LLM's key -> our start inputs, Enter included ({ag.counts})", okv and
+      any(a.params.get("key") == "Enter" for t, a in out) and ag.stucks >= 1 and ag.d_n >= 2 * D.MENU_SWEEP)
+ag, be, out, okv = drive([ConnectionRefusedError()], 80, lambda i: jpeg())
+check("direct: dead server -> fast layer plays, requests are spaced", okv and ag.d_n == 0 and ag.counts["fast"] + ag.counts["open"] > 20
+      and len(be.seen) <= 4)
+ag, be, out, okv = drive([GO] * 4 + [""], 90, lambda i: jpeg(shift=(i * 7) % 60))
+late = [a for t, a in out[-15:]]
+check("direct: answers stop being usable -> the fast layer takes over", okv and any(a.meta.get("fam") not in (None, "plan_direct")
+      or a.tool in ("press_key", "click") for a in late))
+a = ag.step(obs(0.0, jpeg(), la={}), [])
+check("direct: a new game clears the direct state", ag.d_plan is None and ag.d_n == 0 and not ag.idle_moves)
+st7 = D.probe(D.DummyBackend(0.0), 40)
+check(f"probe: direct answers counted, a program is required ({st7['parsed']}/{st7['asked']})", 25 <= st7["parsed"] < 40 and st7["do"])
+st7 = D.probe(Script(["PHASE: play\nMOVE: right\nGOAL: go"], 0), 6)
+check("probe: old-format answers are playable but not programs of the model's own", st7["parsed"] == 6 and not any(st7["do_play"]))
+_ok7, _ = S.gate({"ready_s": 800.0}, st7)
+check("gate: refuses such a model", not _ok7)
+st7 = D.probe(Script(["PHASE: menu\nDO: click 50,58", "PHASE: play\nDO: ArrowRight 600", "PHASE: over\nDO: click 50,58"], 0), 12)
+check("gate: accepts a model that writes programs", S.gate({"ready_s": 800.0}, st7)[0] and st7["parsed"] == 12)
 
 print(f"\n{'ALL PASS' if not FAILS else 'FAILED: ' + ', '.join(FAILS)} (validate={'on' if validate else 'off'})")
 sys.exit(1 if FAILS else 0)

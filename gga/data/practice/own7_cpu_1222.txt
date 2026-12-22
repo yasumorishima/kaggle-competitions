@@ -1,0 +1,92 @@
+# own7（直接の actor）の手元の記録 2026-12-22 UTC
+
+## 練習場 13 本×1 分（CPU・ダミーの LLM 0.8 秒＝乱数の答え）own7 と own6
+== runs/own7_dummy
+game                     status   steps  score lat_med lat_p90 notice refus  plan
+all_room_13              ok         299  0.000   0.032   0.045      0     0   291
+bee_b_13                 ok         299  0.025   0.023   0.032      0     0   296
+butter_chicken_skies     ok         299  0.000   0.030   0.041      0     0   282
+counting_mind            ok         299  0.040   0.020   0.028      0     0   295
+dekatria_mansion         ok         299  0.000   0.035   0.047      0     0   296
+demons_13_floors         ok         299  0.100   0.026   0.036      0     0   296
+gauntlet13c              ok         299  0.000   0.039   0.055      0     0   297
+king_thirteen            ok         299  0.000   0.024   0.035      0     0   286
+m13e                     ok         299  0.000   0.021   0.028      0     0   296
+national_accident_day    ok         299  0.280   0.027   0.038      0     0   295
+way_of_the_dodo          ok         299  0.014   0.041   0.058      0     0   296
+xiii_days                ok         299  0.077   0.021   0.030      0     0   282
+z0mb13                   ok         299  0.100   0.046   0.058      0     0   297
+slow layer: asked 367, parsed 356 (97%), per-game median latency median 0.854
+mean score 0.0489 over 13 games
+== runs/own6_dummy
+game                     status   steps  score lat_med lat_p90 notice refus  plan
+all_room_13              ok         299  0.000   0.022   0.027      0     0   117
+bee_b_13                 ok         299  0.000   0.022   0.029      0     0    74
+butter_chicken_skies     ok         299  1.000   0.024   0.031      0     0   112
+counting_mind            ok         299  0.060   0.014   0.019      0     0    88
+dekatria_mansion         ok         299  0.000   0.026   0.033      0     0    96
+demons_13_floors         ok         299  0.052   0.020   0.025      0     0   118
+gauntlet13c              ok         299  0.050   0.043   0.055      0     0   131
+king_thirteen            ok         299  0.000   0.018   0.026      0     0    85
+m13e                     ok         299  0.000   0.016   0.022      0     0    92
+national_accident_day    ok         299  0.560   0.022   0.029      0     0    81
+way_of_the_dodo          ok         299  0.002   0.030   0.038      0     0   138
+xiii_days                ok         299  0.077   0.023   0.032      0     0    96
+z0mb13                   ok         299  0.100   0.030   0.042      0     0    78
+slow layer: asked 473, parsed 442 (93%), per-game median latency median 0.807
+mean score 0.1462 over 13 games
+paired diff (run - base) over 13 games: mean -0.0973, sd 0.2830
+
+milestone 12-10..13 (CPU, dummy LLM):
+  [PASS] status ok 13/13 (need all, >= 12 games)
+  [PASS] harness notices (timeouts / exceptions / unusable) 0 (need 0)
+  [PASS] worst per-game p90 reply latency 0.058 s (need <= 0.25 s)
+  [FAIL] mean 0.0489 vs base 0.1462 (need >= base - 0.02; one 1-minute run per side, so this only rules out a large loss)
+
+## 手の内訳（own7）
+all_room_13 steps 299 programs 32 direct share of acting 0.82 other 7 idle share 0.50 age med 0.8 refused 0 notice 0 lat_p90 0.045
+bee_b_13 steps 299 programs 33 direct share of acting 0.92 other 3 idle share 0.55 age med 0.8 refused 0 notice 0 lat_p90 0.032
+butter_chicken_skies steps 299 programs 30 direct share of acting 0.64 other 17 idle share 0.56 age med 0.8 refused 0 notice 0 lat_p90 0.041
+counting_mind steps 299 programs 28 direct share of acting 0.88 other 4 idle share 0.58 age med 1.2 refused 0 notice 0 lat_p90 0.028
+dekatria_mansion steps 299 programs 29 direct share of acting 0.91 other 3 idle share 0.53 age med 0.8 refused 0 notice 0 lat_p90 0.047
+demons_13_floors steps 299 programs 33 direct share of acting 0.92 other 3 idle share 0.54 age med 0.8 refused 0 notice 0 lat_p90 0.036
+gauntlet13c steps 299 programs 35 direct share of acting 0.95 other 2 idle share 0.46 age med 0.6 refused 0 notice 0 lat_p90 0.055
+king_thirteen steps 299 programs 27 direct share of acting 0.68 other 13 idle share 0.52 age med 0.8 refused 0 notice 0 lat_p90 0.035
+m13e steps 299 programs 32 direct share of acting 0.94 other 2 idle share 0.57 age med 1.0 refused 0 notice 0 lat_p90 0.028
+national_accident_day steps 299 programs 33 direct share of acting 0.92 other 3 idle share 0.48 age med 0.8 refused 0 notice 0 lat_p90 0.038
+way_of_the_dodo steps 299 programs 37 direct share of acting 0.95 other 2 idle share 0.48 age med 0.8 refused 0 notice 0 lat_p90 0.058
+xiii_days steps 299 programs 29 direct share of acting 0.63 other 17 idle share 0.56 age med 0.8 refused 0 notice 0 lat_p90 0.030
+z0mb13 steps 299 programs 42 direct share of acting 0.95 other 2 idle share 0.46 age med 0.6 refused 0 notice 0 lat_p90 0.058
+
+## 手の内訳（own4・own6、26 本。skip を除く 5,430 手）
+止まり・開始の手 2,822（52%） 計画の手 1,828（34%） bandit 736（14%） aim_fire 44（1%）
+
+## simbench（自作の遊び 4 本×30 秒×3 種。planner は状態を知る oracle で、LLM ではない）
+30 s per game, latency 0.6 s, error 0; raw score per seed
+Stars    own6  [2, 1, 3]  asked [21, 21, 21] counts {'fast': 8, 'plan'
+Stars    own7  [3, 9, 8]  asked [12, 14, 14] counts {'fast': 0, 'plan'
+Maze     own6  [0, 0, 0]  asked [21, 21, 20] counts {'fast': 22, 'plan
+Maze     own7  [2, 1, 1]  asked [13, 12, 12] counts {'fast': 2, 'plan'
+Buttons  own6  [0, 0, 0]  asked [15, 15, 16] counts {'fast': 42, 'plan
+Buttons  own7  [18, 18, 18]  asked [21, 21, 21] counts {'fast': 0, 'pl
+Runner   own6  [1, 1, 1]  asked [15, 15, 16] counts {'fast': 19, 'plan
+Runner   own7  [9, 10, 11]  asked [19, 17, 17] counts {'fast': 2, 'pla
+30 s per game, latency 0.6 s, error 0.4; raw score per seed
+Stars    own6  [2, 1, 1]  asked [21, 21, 21] counts {'fast': 4, 'plan'
+Stars    own7  [4, 5, 5]  asked [14, 14, 15] counts {'fast': 0, 'plan'
+Maze     own6  [0, 0, 0]  asked [21, 21, 21] counts {'fast': 12, 'plan
+Maze     own7  [1, 1, 1]  asked [13, 13, 14] counts {'fast': 2, 'plan'
+Buttons  own6  [0, 0, 0]  asked [16, 16, 17] counts {'fast': 28, 'plan
+Buttons  own7  [6, 8, 2]  asked [18, 18, 17] counts {'fast': 0, 'plan'
+Runner   own6  [0, 0, 1]  asked [15, 15, 16] counts {'fast': 14, 'plan
+Runner   own7  [3, 4, 1]  asked [17, 18, 17] counts {'fast': 2, 'plan'
+30 s per game, latency 1.2 s, error 0; raw score per seed
+Stars    own6  [3, 2, 1]  asked [18, 18, 18] counts {'fast': 9, 'plan'
+Stars    own7  [4, 7, 7]  asked [11, 11, 11] counts {'fast': 1, 'plan'
+Maze     own6  [0, 0, 0]  asked [18, 18, 18] counts {'fast': 22, 'plan
+Maze     own7  [1, 1, 1]  asked [11, 10, 10] counts {'fast': 5, 'plan'
+Buttons  own6  [0, 0, 1]  asked [15, 15, 15] counts {'fast': 38, 'plan
+Buttons  own7  [12, 12, 12]  asked [15, 15, 15] counts {'fast': 3, 'pl
+Runner   own6  [0, 0, 0]  asked [15, 15, 15] counts {'fast': 29, 'plan
+Runner   own7  [9, 10, 11]  asked [13, 13, 14] counts {'fast': 5, 'pla
+（Stars・Maze・Buttons は、時刻合わせの wait と依頼文の時間の窓を直す前の版の値。Runner は直した後の版の値）

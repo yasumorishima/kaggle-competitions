@@ -20,6 +20,12 @@ Layers
 - Empty play plans (own6): an answer that reads a play screen but gives no MOVE, ACT or CLICK (own4-2's and own5-1's
   self-checks: the prompt rule alone did not stop it) is completed by complete_play: the keys its own GOAL names,
   else the previous play plan's controls (unless the score has stalled), else an exploration pick from the brief.
+- Direct actor (own7): the LLM no longer names a direction for a random actor to interpret; it writes a short timed
+  input program (DO line: keys, clicks, durations, repeats) that is played exactly as written, and it is asked again
+  as each program ends (Agent._direct*; not while it runs: in our bench a planner shown a frame from mid-program
+  counted the rest of the movement twice, 1.0 against 6.3 stars). It sees two frames (motion, or before / after its last
+  program) and what its recent programs did to the screen and the score. The still-screen
+  rule no longer overrides it. No recent answer -> the own6 fast layer plays. Switch: OWN_DIRECT=0 restores own6.
 - Hold policy: measures the reply latency the harness reports (last_action.wall_latency_s) and sets how long a
   movement hold lasts and when the next reply should replace it, so a hold never runs out before the next reply can
   take effect (the measured cost of reply latency in this game is large: the authors of the public agents report
@@ -70,12 +76,26 @@ PLAN_FOLLOW = float(os.environ.get("OWN_PLAN_FOLLOW", "0.7"))  # actor: share of
 FOLLOW_TTL_S = 6.0     # game seconds a plan is fresh enough to be followed directly
 IMG_SIDE = 768         # long side of the frame sent to the LLM
 # ---- progress loop (own5) -------------------------------------------------------------------------------------
-HIST_N = 4             # finished plan spans shown to the planner with what followed each (score change, game over)
+HIST_N = 4 if os.environ.get("OWN_DIRECT", "1") == "0" else 6             # finished plan spans shown to the planner with what followed each (score change, game over)
 NO_GAIN_S = 12.0       # game seconds without a score rise (with a score on screen) that count as "not working"
 TEMP_BASE, TEMP_STALL = 0.2, 0.7   # sampling temperature; higher while stalled so the next plan differs
 PROGRESS = os.environ.get("OWN_PROGRESS", "1") != "0"   # own6 switch for the own5 progress loop (0 = own4-2's prompt)
 # ---- empty play plans (own6) ----------------------------------------------------------------------------------
 FILL_PREV_S = 20.0     # game seconds a previous play plan's controls may stand in for an empty one
+# ---- direct actor (own7) --------------------------------------------------------------------------------------
+DIRECT = os.environ.get("OWN_DIRECT", "1") != "0"
+DIRECT_TTL_S = 8.0     # game seconds after the frame of the last good answer before the fast layer takes over
+DO_MAX_STEPS = 12      # program steps kept from one answer (before repeats are expanded)
+DO_MAX_MS = 4000       # a program is cut here
+DO_STEP_MS = (50, 3000)
+TAP_MS, TAP_GAP_MS = 100, 100
+IMG_SIDE_NOW, IMG_SIDE_PREV = 1024, 512
+MOTION_BACK = 2        # grid points between the two frames sent in a game that moves by itself (0.4 s)
+CHANGE_LEVEL = 20      # grey step that counts as a changed pixel on the 160x90 view
+DEAD_PCT = 0.02        # percent of changed pixels at or below which a program "changed nothing" (3 px of 14400)
+DEAD_HINT, DEAD_SWEEP = 2, 6   # programs in a row that changed nothing: tell the LLM / play our unstick inputs once
+MENU_SWEEP = 4         # programs in a row on a menu / result screen: play our start inputs and button spots once
+STALL_DIRECT_S = 30.0  # as NO_GAIN_S, for the direct actor (one program is about 1 s, a plan was several)
 # ---- hold policy ---------------------------------------------------------------------------------------------
 HOLD_MIN_MS, HOLD_MAX_MS = 200, 2000
 LAT_WINDOW = 40
@@ -117,6 +137,25 @@ def diff(a, b) -> float:
     if a is None or b is None:
         return 0.0
     return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+
+
+def view(jpeg: bytes):
+    """160x90 grey pixels: fine enough to see one small sprite move, which the 48x32 mean difference is not."""
+    if Image is None or not jpeg:
+        return None
+    try:
+        im = Image.open(io.BytesIO(jpeg))
+        im.draft("L", (400, 225))
+        return im.convert("L").resize((160, 90)).tobytes()
+    except Exception:
+        return None
+
+
+def changed_pct(a, b):
+    """Percent of pixels of two views that differ by more than CHANGE_LEVEL, or None."""
+    if not a or not b or len(a) != len(b):
+        return None
+    return 100.0 * sum(1 for x, y in zip(a, b) if x - y > CHANGE_LEVEL or y - x > CHANGE_LEVEL) / len(a)
 
 
 def menu_spots(jpeg: bytes, w: int, h: int):
@@ -229,11 +268,14 @@ class HoldPolicy:
 
 # ---- slow layer (ours) ----------------------------------------------------------------------------------------
 class Plan:
-    __slots__ = ("phase", "move", "act", "click", "goal", "game", "made_at", "raw", "score", "filled")
+    __slots__ = ("phase", "move", "act", "click", "goal", "game", "made_at", "raw", "score", "filled",
+                 "prog", "do")
 
     def __init__(self, phase="play", move=(), act=None, click=None, goal="", game=0, made_at=0.0, raw="", score=None):
         self.phase, self.move, self.act, self.click, self.goal = phase, tuple(move), act, click, goal
         self.game, self.made_at, self.raw, self.score = game, made_at, raw, score
+        self.prog: list = []        # own7: program steps (see parse_do)
+        self.do = ""                # own7: the program in its own short notation, for the feedback lines
         self.filled = None          # own6: how an empty play plan was completed ("goal", "prev", "explore")
 
     def empty(self) -> bool:
@@ -241,10 +283,14 @@ class Plan:
 
     def key(self) -> tuple:
         """What the controller does under this plan (clicks to a 10% grid), to merge repeats into one span."""
+        if self.prog:
+            return (self.phase, self.do)
         c = None if self.click is None else (round(self.click[0] / 10), round(self.click[1] / 10))
         return (self.phase, self.move, self.act, c)
 
     def short(self) -> str:
+        if self.prog:
+            return f"{self.phase} DO: {self.do}"
         c = "none" if self.click is None else f"{self.click[0]:.0f},{self.click[1]:.0f}"
         return f"{self.phase} move={'+'.join(self.move) or 'none'} act={self.act or 'none'} click={c}"
 
@@ -274,8 +320,64 @@ SYSTEM_PROMPT_OWN4 = (    # own4-2's prompt (five lines, no feedback), used when
     "GOAL: what to do next, under 12 words")
 
 
+SYSTEM_PROMPT_DIRECT = (    # own7: the LLM writes the inputs themselves
+    "You play an unknown browser game from screenshots. The game keeps running while you think. Each turn you write a "
+    "short input program; it is played exactly as you write it, then you are asked again with a new screenshot. "
+    "Answer with exactly five lines and nothing else:\n"
+    "PHASE: menu | play | over   (menu = title/settings/instructions, over = lost/won/result screen)\n"
+    "SEE: where the player is and where the nearest goal and danger are, under 20 words\n"
+    "GOAL: what this program should achieve, under 10 words\n"
+    "DO: 1 to 8 steps separated by ; \n"
+    "SCORE: the main score number on the screen, or none\n"
+    "A DO step is one of:\n"
+    "  KEYS MS        hold these keys together, e.g. ArrowRight 600   or   ArrowRight+Space 300\n"
+    "  KEYS xN        press and release N times, e.g. ArrowUp x3 (one tile or menu row per press)\n"
+    "  click X,Y      click at X,Y in percent of the screen (0-100); rclick for the right button\n"
+    "  KEYS+click X,Y MS   aim at X,Y with the left button held while holding the keys, e.g. w+click 70,40 500\n"
+    "  mouse X,Y MS   only move the pointer there\n"
+    "  drag X,Y X2,Y2      drag with the left button\n"
+    "  wait MS        no input\n"
+    "  KEYS keep      last step only: hold until your next program (accelerate, thrust, fly, keep firing)\n"
+    "Keys: ArrowLeft ArrowRight ArrowUp ArrowDown Space Enter Shift, letters, digits. "
+    "Use only inputs that the Controls text allows. Judge distances on the screenshot and choose the durations to "
+    "match; see from the results of your earlier programs how far a press or a hold moves you and correct for it. "
+    "Do not repeat a program that changed nothing. DO is never empty or none: if unsure, try one control and watch "
+    "what it does. On a menu or result screen, click the button that starts or "
+    "restarts the game, or press the key it names.")
+
+
 def system_prompt() -> str:
+    if DIRECT:
+        return SYSTEM_PROMPT_DIRECT
     return SYSTEM_PROMPT if PROGRESS else SYSTEM_PROMPT_OWN4
+
+
+def build_direct_text(info: dict, notes: dict, progress: list | None = None) -> str:
+    """own7: our state for the program writer: the brief, what its recent programs did, and what the
+    two screenshots are."""
+    lines = [f"Game description: {(info.get('description') or '').strip()[:600]}",
+             f"Controls: {(info.get('controls') or '').strip()[:400]}",
+             f"Time played: {notes.get('elapsed', 0):.0f} s of {notes.get('total', 600):.0f} s."]
+    lines += list(progress or [])
+    dead = notes.get("dead", 0)
+    if dead >= DEAD_HINT:
+        lines.append(f"Your last {dead} programs changed nothing on the screen: use a different key or click a "
+                     "different place.")
+    if notes.get("moving"):
+        lines.append("The game moves by itself. Write a program of 0.5 to 2 s in total; end it with a keep step if a key should stay "
+                     "down while you think.")
+    else:
+        lines.append("The screen waits for you. Write the whole next move, up to 4 s in total.")
+    st = notes.get("start", 0.8)
+    lines.append(f"Your first input lands {st:.1f} s after this screenshot; what happens before that you cannot change.")
+    if notes.get("moving"):
+        lines.append(f"To time an input (a jump, a shot), start DO with a wait counted from the screenshot, for events "
+                     f"{st:.1f} to {st + 1.5:.1f} s after it, e.g. wait {1000 * st + 400:.0f}; Space. The first {st:.1f} s are "
+                     "taken off the waits for you.")
+    if notes.get("two"):
+        lines.append(f"The first image is {notes['two']}; the second image is the screen now.")
+    lines.append("Give the five lines for the screen now.")
+    return "\n".join(lines)
 
 
 def build_user_text(brief_info: dict, prev: Plan | None, notes: dict, progress: list | None = None) -> str:
@@ -295,7 +397,7 @@ def build_user_text(brief_info: dict, prev: Plan | None, notes: dict, progress: 
     return "\n".join(lines)
 
 
-_LINE = re.compile(r"^\s*\**\s*(PHASE|MOVE|ACT|CLICK|GOAL|SCORE)\s*\**\s*[:=]\s*(.*)$", re.I)
+_LINE = re.compile(r"^\s*\**\s*(PHASE|MOVE|ACT|CLICK|GOAL|SCORE|SEE|DO)\s*\**\s*[:=]\s*(.*)$", re.I)
 
 
 def parse_plan(text: str, game: int = 0, made_at: float = 0.0):
@@ -330,8 +432,169 @@ def parse_plan(text: str, game: int = 0, made_at: float = 0.0):
             x, y = x * 100, y * 100
         if 0 <= x <= 100 and 0 <= y <= 100:
             click = (x, y)
-    return Plan(phase, move[:3], act, click, f.get("GOAL", "")[:80], game, made_at, text[:300],
+    plan = Plan(phase, move[:3], act, click, f.get("GOAL", "")[:80], game, made_at, text[:300],
                 parse_score(f.get("SCORE", "")))
+    if f.get("DO"):
+        plan.prog, plan.do = parse_do(f["DO"])
+    return plan
+
+
+_NUM = r"(\d+(?:\.\d+)?)"
+_PAIR = re.compile(_NUM + r"\s*%?\s*,\s*" + _NUM + r"\s*%?")
+
+
+def prog_key(tok: str):
+    """canon_key, plus every letter and digit (a program is played as written; the browser's own keys stay out)."""
+    k = canon_key(tok)
+    t = tok.strip().strip("'\"`.").lower()
+    return k or (t if len(t) == 1 and t.isascii() and t.isalnum() else None)
+
+
+def parse_do(text: str):
+    """The DO line as (steps, notation). A step is a dict: keys, buttons, xy (percent, or None), xy2 (drags), ms, n
+    (repeats; n > 1 or a bare key means taps with a gap). Steps that cannot be read are dropped."""
+    steps, shown = [], []
+    for part in re.split(r"[;\n]|,\s+(?=[A-Za-z])|\bthen\b", text or ""):
+        part = part.strip().strip("`[]()").strip()
+        if not part or part.lower() in ("none", "-"):
+            continue
+        pairs = [(min(100.0, float(a)), min(100.0, float(b))) for a, b in _PAIR.findall(part)]
+        rest = _PAIR.sub(" ", part)
+        rest = re.sub(r"\s*\+\s*", "+", rest)
+        words = [w for w in re.split(r"[\s@>]+|->", rest) if w]
+        while len(words) > 1 and words[0].lower() in ("press", "hold", "tap", "keys", "key", "do:", "and", "move"):
+            words.pop(0)
+        if not words:
+            continue
+        head, tail = words[0], " ".join(words[1:])
+        m = re.search(r"\bx\s*(\d{1,2})\b|\b(\d{1,2})\s*(?:x|times)\b", tail, re.I)
+        n = 1
+        if m:
+            n = max(1, min(20, int(m.group(1) or m.group(2))))
+            tail = tail[:m.start()] + " " + tail[m.end():]
+        m = re.search(r"(\d+(?:\.\d+)?)\s*(ms|s)?\b", tail, re.I)
+        ms = None
+        if m:
+            v = float(m.group(1))
+            if not m.group(2) and v <= 10 and "." not in m.group(1) and n == 1:     # "ArrowUp 3": three presses
+                n, m = max(1, int(v)), None
+        if m:
+            ms = int(v * 1000) if (m.group(2) or "").lower() == "s" or (v < 10 and "." in m.group(1)) else int(v)
+        keys, buttons, kind = [], [], "keys"
+        for tok in head.split("+"):
+            low = tok.lower().strip(".,:")
+            if low in ("click", "leftclick", "lmb", "fire"):
+                buttons.append("left")
+            elif low in ("rclick", "rightclick", "rmb"):
+                buttons.append("right")
+            elif low == "drag":
+                kind = "drag"
+            elif low in ("mouse", "aim", "point", "hover"):
+                kind = "mouse"
+            elif low in ("wait", "none", "nothing", "release", "skip"):
+                kind = "wait" if not keys and not buttons else kind
+            else:
+                k = prog_key(tok)
+                if k and k not in keys:
+                    keys.append(k)
+        xy = pairs[0] if pairs else None
+        if kind == "drag" and len(pairs) < 2 or kind == "mouse" and not pairs:
+            continue
+        if kind == "keys" and not keys and not buttons or buttons and xy is None and not keys:
+            continue
+        tap = ms is None or n > 1
+        if kind == "wait":
+            ms, tap, n = ms or 200, False, 1
+        keep = kind == "keys" and re.search(r"\bkeep\b", tail, re.I) is not None
+        if keep:
+            tap, n, ms = False, 1, ms or 200
+        ms = TAP_MS if ms is None else max(DO_STEP_MS[0], min(DO_STEP_MS[1], ms))
+        steps.append({"kind": kind, "keys": keys[:4], "buttons": buttons[:1], "xy": xy,
+                      "xy2": pairs[1] if kind == "drag" else None, "ms": ms, "n": n, "tap": tap, "keep": keep})
+        name = "+".join(keys + [("click" if b == "left" else "rclick") for b in buttons]) or kind
+        shown.append(name + "".join(f" {a:g},{b:g}" for a, b in pairs[:2 if kind == "drag" else 1])
+                     + (f" x{n}" if n > 1 else "") + ("" if tap else " keep" if keep else f" {ms}"))
+        if len(steps) >= DO_MAX_STEPS:
+            break
+    return steps, "; ".join(shown)
+
+
+def trim_wait(steps: list, late_s: float) -> list:
+    """Take the time between the screenshot and the program's start out of the waits of a timed program (one that
+    begins with a wait): the planner times its inputs from the screenshot, and the thinking time is not its to count.
+    What the first wait cannot absorb comes out of the later ones, so the inputs after it are on time again. Holds and
+    presses stay as written, and a program that begins with an input is not touched (its waits are relative to it)."""
+    if not steps or steps[0]["kind"] != "wait":
+        return list(steps)
+    out, late = [], int(1000 * late_s)
+    for s in steps:
+        if s["kind"] == "wait" and late >= 25:
+            cut = min(late, s["ms"])
+            late -= cut
+            if s["ms"] - cut < 25:
+                continue
+            s = dict(s, ms=s["ms"] - cut)
+        out.append(s)
+    return out or [dict(steps[0], ms=50)]
+
+
+def compile_prog(steps: list, w: int, h: int) -> list:
+    """Program steps -> the harness's `sequence` steps: complete held states with durations. Taps and repeats get a
+    release after each press; a step that holds the same keys as the one before it gets a release in between (it is
+    meant as a second press); the program ends released unless its last step says keep. Cut at DO_MAX_MS."""
+    out, total = [], 0
+
+    def px(xy):
+        return {"x": min(w - 1, max(0, int(xy[0] / 100 * w))), "y": min(h - 1, max(0, int(xy[1] / 100 * h)))}
+
+    def put(keys, buttons, ms, xy=None):
+        nonlocal total
+        ms = min(int(ms), DO_MAX_MS - total)
+        if ms <= 0:
+            return
+        s = {"keys": list(keys), "buttons": list(buttons), "duration_ms": ms}
+        if xy is not None:
+            s.update(px(xy))
+        out.append(s)
+        total += ms
+
+    for s in steps:
+        if s["kind"] == "wait":
+            put([], [], s["ms"])
+        elif s["kind"] == "mouse":
+            put(s["keys"], [], max(50, s["ms"]), s["xy"])
+        elif s["kind"] == "drag":
+            (x1, y1), (x2, y2) = s["xy"], s["xy2"]
+            put([], [], 50, s["xy"])
+            put([], ["left"], 100, s["xy"])
+            for i in range(1, 6):
+                put([], ["left"], 50, (x1 + (x2 - x1) * i / 5, y1 + (y2 - y1) * i / 5))
+            put([], ["left"], 50, s["xy2"])
+            put([], [], 100)
+        else:
+            if out and (s["keys"] or s["buttons"]) and out[-1]["keys"] == s["keys"] and out[-1]["buttons"] == s["buttons"]:
+                put([], [], 50)
+            if s["buttons"] and s["xy"] is not None and s["tap"]:
+                put(s["keys"], [], 50, s["xy"])        # pointer first, so hover-sensitive buttons see it arrive
+            for _ in range(s["n"]):
+                put(s["keys"], s["buttons"], s["ms"], s["xy"])
+                if s["tap"]:
+                    put([], [], TAP_GAP_MS)
+    if out and not (steps[-1].get("keep") and out[-1]["keys"] == steps[-1]["keys"] and out[-1]["buttons"] == steps[-1]["buttons"]):
+        out.append({"keys": [], "buttons": [], "duration_ms": 0})     # a keep step stays held (harness: at most 10 s)
+    return out
+
+
+def prog_from_plan(plan: Plan) -> None:
+    """A direct answer without a readable DO, completed by complete_play (MOVE / ACT / CLICK): as a program."""
+    parts = []
+    if plan.click is not None:
+        parts.append(f"click {plan.click[0]:.0f},{plan.click[1]:.0f}")
+    if plan.move:
+        parts.append("+".join(plan.move[:1]) + " 500")
+    if plan.act:
+        parts.append(plan.act)
+    plan.prog, plan.do = parse_do("; ".join(parts))
 
 
 def parse_score(s: str):
@@ -414,7 +677,8 @@ class Progress:
         self.readings = 0
         self.lost = 0
 
-    def add(self, plan: Plan, still: bool = False):
+    def add(self, plan: Plan, still: bool = False, change=None):
+        """change (own7): percent of the screen the previous program changed, for its outcome line."""
         t, sc = plan.made_at, plan.score
         if sc is not None:
             self.readings += 1
@@ -422,7 +686,7 @@ class Progress:
                 self.best = sc
                 self.last_gain_t = t
         cur = self.spans[-1] if self.spans else None
-        if cur is not None and cur["key"] == plan.key():
+        if cur is not None and cur["key"] == plan.key() and not plan.prog:   # own7: every program gets its own line
             if cur["score0"] is None:
                 cur["score0"] = sc
             return
@@ -439,6 +703,9 @@ class Progress:
             else:
                 cur["outcome"] = "screen still" if still else "no score read"
             cur["dur"] = max(0.0, t - cur["t0"])
+            if change is not None:
+                what = "nothing changed on the screen" if change <= DEAD_PCT else f"{change:.1f}% of the screen changed"
+                cur["outcome"] = what if cur["outcome"] in ("no score read", "screen still") else f"{cur['outcome']}, {what}"
         self.spans.append({"key": plan.key(), "short": plan.short(), "t0": t, "score0": sc, "phase": plan.phase,
                            "outcome": None})
         del self.spans[:-(HIST_N + 1)]
@@ -451,30 +718,33 @@ class Progress:
 
     def stalled(self, now: float) -> bool:
         s = self.stall_s(now)
-        return s is not None and s >= NO_GAIN_S
+        return s is not None and s >= (STALL_DIRECT_S if DIRECT else NO_GAIN_S)
 
     def lines(self, now: float) -> list:
         done = [s for s in self.spans if s["outcome"] is not None][-HIST_N:]
         out = []
         if done:
-            out.append("Results of your recent plans (oldest first):")
+            out.append(f"Results of your recent {'programs' if DIRECT else 'plans'} (oldest first):")
             for s in done:
                 out.append(f"- at {s['t0']:.0f} s for {s.get('dur', 0):.0f} s: {s['short']} -> {s['outcome']}")
         if self.lost:
             out.append(f"Games lost so far: {self.lost}.")
         st = self.stall_s(now)
-        if st is not None and st >= NO_GAIN_S:
+        if DIRECT:
+            if st is not None and st >= STALL_DIRECT_S:
+                out.append(f"The score ({self.best:g}) has not risen for {st:.0f} s: try another way to score.")
+        elif st is not None and st >= NO_GAIN_S:
             out.append(f"The score ({self.best:g}) has not risen for {st:.0f} s: your recent plans are not working. "
                        "Give different MOVE, ACT or CLICK than above.")
         return out
 
 
-def jpeg_for_llm(jpeg: bytes) -> str | None:
+def jpeg_for_llm(jpeg: bytes, side: int = IMG_SIDE) -> str | None:
     if Image is None or not jpeg:
         return None
     try:
         im = Image.open(io.BytesIO(jpeg)).convert("RGB")
-        s = IMG_SIDE / max(im.size)
+        s = side / max(im.size)
         if s < 1:
             im = im.resize((max(1, int(im.size[0] * s)), max(1, int(im.size[1] * s))))
         buf = io.BytesIO()
@@ -487,13 +757,15 @@ def jpeg_for_llm(jpeg: bytes) -> str | None:
 class HttpBackend:
     """An OpenAI-compatible chat endpoint (the served LLM is a component; the request is ours)."""
 
-    def __init__(self, url: str, model: str, timeout: float = 15.0, max_tokens: int = 110):
+    def __init__(self, url: str, model: str, timeout: float = 15.0,
+                 max_tokens: int = 200 if DIRECT else 110):
         self.url, self.model, self.timeout, self.max_tokens = url.rstrip("/"), model, timeout, max_tokens
 
     def ask(self, system: str, user: str, image_b64: str | None, temperature: float = TEMP_BASE) -> str:
         content = [{"type": "text", "text": user}]
-        if image_b64:
-            content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + image_b64}})
+        for b64 in (image_b64 if isinstance(image_b64, (list, tuple)) else [image_b64]):   # own7 sends two frames
+            if b64:
+                content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + b64}})
         body = {"model": self.model, "max_tokens": self.max_tokens, "temperature": float(temperature),
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}],
                 "chat_template_kwargs": {"enable_thinking": False}}
@@ -515,6 +787,8 @@ class DummyBackend:
     def ask(self, system: str, user: str, image_b64: str | None, temperature: float = TEMP_BASE) -> str:
         r = self.rng
         time.sleep(max(0.0, self.latency * r.uniform(0.7, 1.3)))
+        if system is SYSTEM_PROMPT_DIRECT:
+            return self._direct(user)
         if r.random() < 0.1:
             return r.choice(["", "I think you should move right.", "PHASE: ???\nMOVE: teleport", "<think>hmm"])
         t = user.lower()
@@ -531,6 +805,25 @@ class DummyBackend:
             move, act, click = "none", "none", "none"
         return (f"PHASE: {phase}\nMOVE: {move}\nACT: {act}\nCLICK: {click}\nGOAL: try the {move} direction\n"
                 f"SCORE: {score}")
+
+
+    def _direct(self, user: str) -> str:
+        """own7: a five-line answer with a random program from the brief's inputs; 1 in 10 malformed."""
+        r = self.rng
+        if r.random() < 0.1:
+            return r.choice(["", "I would move right.", "PHASE: play\nDO: teleport 50; ???", "PHASE: play\nGOAL: go left\nDO: none"])
+        t = user.lower()
+        keys = ["w", "a", "s", "d"] if "wasd" in t and "arrow" not in t else ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]
+        xy = lambda: f"{r.randint(15, 85)},{r.randint(20, 85)}"
+        pool = [lambda: f"{r.choice(keys)} {r.choice([200, 400, 700])}", lambda: f"{r.choice(keys)} x{r.randint(1, 4)}"]
+        if "space" in t:
+            pool += [lambda: "Space", lambda: f"{r.choice(keys)}+Space 300"]
+        if "click" in t or "mouse" in t:
+            pool += [lambda: f"click {xy()}", lambda: f"{r.choice(keys)}+click {xy()} 400"]
+        do = "; ".join(r.choice(pool)() for _ in range(r.randint(1, 4)))
+        self.score = getattr(self, "score", 0) + r.choice([0, 0, 0, 10])
+        return (f"PHASE: {r.choice(['play'] * 8 + ['menu', 'over'])}\nSEE: player left, goal right\nGOAL: explore\nDO: {do}\n"
+                f"SCORE: {'none' if r.random() < 0.2 else self.score}")
 
 
 def make_backend(spec: str | None):
@@ -579,7 +872,8 @@ def probe(backend, n: int = 12, frames=None, info=None) -> dict:
     info = info or {"description": "Collect stars and avoid the red enemies. The score is shown at the top.",
                     "controls": "Press Space or click PLAY to start. Arrow keys move. Space jumps."}
     st = {"asked": 0, "parsed": 0, "failed": 0, "errors": [], "samples": [], "lat": [], "scores": [],
-          "empty_play": 0, "filled": []}
+          "empty_play": 0, "filled": [], "do": [], "do_play": [],
+          "direct": DIRECT}
     prev = None
     prog = Progress()
     for i in range(n):
@@ -588,10 +882,28 @@ def probe(backend, n: int = 12, frames=None, info=None) -> dict:
         t0 = time.monotonic()
         try:
             stalled = PROGRESS and prog.stalled(notes["elapsed"])
-            text = backend.ask(system_prompt(), build_user_text(info, prev, notes, prog.lines(notes["elapsed"])),
-                               jpeg_for_llm(frame) if frame else None, TEMP_STALL if stalled else TEMP_BASE)
+            if DIRECT:
+                notes.update(moving=i % 2 == 0, dead=0, start=0.8, two="the screen before your last program" if frame else "")
+                img = [jpeg_for_llm(frame, IMG_SIDE_PREV), jpeg_for_llm(frame, IMG_SIDE_NOW)] if frame else None
+                user = build_direct_text(info, notes, prog.lines(notes["elapsed"]))
+            else:
+                img = jpeg_for_llm(frame) if frame else None
+                user = build_user_text(info, prev, notes, prog.lines(notes["elapsed"]))
+            text = backend.ask(system_prompt(), user, img, TEMP_STALL if stalled else TEMP_BASE)
             plan = parse_plan(text, 0, notes["elapsed"])
-            if plan is not None and plan.phase == "play" and plan.empty():
+            if DIRECT and plan is not None:
+                st["do"].append(plan.do)
+                if plan.phase == "play":      # does the model write a program of its own on a play screen?
+                    st["do_play"].append(bool(plan.prog))
+                    if not plan.prog and plan.empty():
+                        st["empty_play"] += 1
+                        complete_play(plan, prev, info, stalled, random.Random(i))
+                        st["filled"].append(plan.filled)
+                    if not plan.prog:
+                        prog_from_plan(plan)
+                if not plan.prog:             # nothing to play, as in the slow layer
+                    plan = None
+            if plan is not None and plan.phase == "play" and plan.empty() and not plan.prog:
                 st["empty_play"] += 1
                 complete_play(plan, prev, info, stalled, random.Random(i))
                 st["filled"].append(plan.filled)
@@ -599,7 +911,7 @@ def probe(backend, n: int = 12, frames=None, info=None) -> dict:
                 prog.add(plan, notes["still"])
                 st["scores"].append(plan.score)
             if len(st["samples"]) < 3:
-                st["samples"].append(str(text)[:200])
+                st["samples"].append(str(text)[:400])
         except Exception as e:
             plan = None
             if len(st["errors"]) < 3:
@@ -635,6 +947,9 @@ class Planner:
         self.plan: Plan | None = None
         self.last_ask = 0.0
         self.urgent = False
+        self.inflight = False
+        self.retry_at = 0.0             # own7: wall time before which no new request goes out (after a failure)
+        self.before = None              # own7: the first of the two frames
         self.stats = {"asked": 0, "parsed": 0, "failed": 0, "lat": [], "scored": 0, "stalled": 0, "filled": 0}
         self.progress = Progress()
         self.rng = random.Random(4242)
@@ -645,7 +960,8 @@ class Planner:
 
     def new_game(self, game: int, info: dict):
         with self.lock:
-            self.game, self.info, self.plan, self.frame, self.urgent = game, dict(info or {}), None, None, True
+            self.game, self.info, self.plan, self.frame, self.urgent = game, dict(info or {}), None, None, not DIRECT
+            self.before = None
             self.stats = {"asked": 0, "parsed": 0, "failed": 0, "lat": [], "scored": 0, "stalled": 0, "filled": 0}
             self.progress = Progress()
         self.wake.set()
@@ -657,6 +973,23 @@ class Planner:
         if urgent or time.monotonic() - self.last_ask >= PLAN_EVERY_S:
             self.wake.set()
 
+    def ask(self, before, jpeg: bytes, notes: dict) -> bool:
+        """own7: one request for a program now, unless one is running or the last one just failed."""
+        with self.lock:
+            if self.backend is None or self.inflight or self.urgent or time.monotonic() < self.retry_at:
+                return False
+            self.before, self.frame, self.notes, self.urgent = before, jpeg, dict(notes), True
+        self.wake.set()
+        return True
+
+    def lead(self) -> float:
+        """own7: game seconds from a screenshot to the first input of the answer to it: the p80 answer time rounded up
+        to the grid point that sees the answer, plus the grid point at which the reply takes effect."""
+        with self.lock:
+            v = sorted(self.stats["lat"][-15:])
+        lat = v[min(len(v) - 1, int(0.8 * len(v)))] if v else 0.6
+        return GRID_S * (math.ceil(min(lat, 3.0) / GRID_S - 1e-9) + 1)
+
     def current(self):
         with self.lock:
             return self.plan
@@ -667,26 +1000,43 @@ class Planner:
             self.wake.clear()
             with self.lock:
                 frame, notes, info, game, prev = self.frame, self.notes, self.info, self.game, self.plan
-                due = self.urgent or time.monotonic() - self.last_ask >= PLAN_EVERY_S
+                before = self.before
+                due = self.urgent or (not DIRECT and time.monotonic() - self.last_ask >= PLAN_EVERY_S)
                 if frame is None or not due:
                     continue
                 self.urgent = False
+                self.inflight = True
                 prog = self.progress
                 now = notes.get("elapsed", 0.0)
                 stalled = PROGRESS and prog.stalled(now)
-                user = build_user_text(info, prev, notes, prog.lines(now))
+                if DIRECT:
+                    stalled = stalled or notes.get("dead", 0) >= DEAD_HINT
+                    user = build_direct_text(info, notes, prog.lines(now))
+                else:
+                    user = build_user_text(info, prev, notes, prog.lines(now))
             self.last_ask = t0 = time.monotonic()
             text, plan = "", None
             try:
-                text = self.backend.ask(system_prompt(), user, jpeg_for_llm(frame), TEMP_STALL if stalled else TEMP_BASE)
+                img = ([jpeg_for_llm(before, IMG_SIDE_PREV), jpeg_for_llm(frame, IMG_SIDE_NOW)] if DIRECT
+                       else jpeg_for_llm(frame))
+                text = self.backend.ask(system_prompt(), user, img, TEMP_STALL if stalled else TEMP_BASE)
                 plan = parse_plan(text, game, notes.get("elapsed", 0.0))
-                if plan is not None and plan.phase == "play" and plan.empty():
+                if plan is not None and plan.phase == "play" and plan.empty() and not plan.prog:
                     complete_play(plan, prev if (prev is not None and prev.game == game) else None, info, stalled,
                                   self.rng)
+                    if DIRECT:
+                        prog_from_plan(plan)
+                elif DIRECT and plan is not None and not plan.prog:      # the old lines without a DO, or a menu's
+                    prog_from_plan(plan)
+                if DIRECT and plan is not None and not plan.prog:
+                    plan = None
             except Exception as e:  # a dead server or a timeout: the fast layer plays on
                 text = f"error {type(e).__name__}"
             dt = time.monotonic() - t0
             with self.lock:
+                self.inflight = False
+                if plan is None:                   # a dead server refuses at once; a bad answer is asked again soon
+                    self.retry_at = time.monotonic() + (PLAN_EVERY_S if text.startswith("error ") else 0.0)
                 if game != self.game:
                     continue
                 self.stats["asked"] += 1
@@ -699,7 +1049,7 @@ class Planner:
                     self.stats["stalled"] += bool(stalled)
                     self.stats["filled"] += plan.filled is not None
                     if prog is self.progress:
-                        prog.add(plan, bool(notes.get("still")))
+                        prog.add(plan, bool(notes.get("still")), notes.get("change"))
                     self.plan = plan
 
 
@@ -735,6 +1085,19 @@ class Agent:
         self.w = self.h = None
         self.plan_used = None       # the plan whose one-off click / phase inputs were queued
         self.counts = {"fast": 0, "plan": 0, "skip": 0, "open": 0}
+        # own7 (direct actor)
+        self.recent: deque = deque(maxlen=MOTION_BACK + 1)     # the last frames, oldest first
+        self.v_prev = None          # view of the last frame
+        self.idle_moves: deque = deque(maxlen=30)              # did the screen change with no input running?
+        self.d_plan = None          # the answer being played
+        self.d_before = None        # (jpeg, view) of the frame at which its program was sent
+        self.d_end = None           # when it ends (game time)
+        self.d_counted = None       # the program already counted in d_dead
+        self.d_dead = 0             # programs in a row that changed nothing
+        self.d_change = None
+        self.d_menu = 0             # programs in a row played on a menu / result screen (an animated one never looks dead)
+        self.d_n = 0                # programs played this game
+        self.d_sweep = False        # our unstick inputs are queued although the LLM answers
 
     def _report(self):
         st = self.planner.stats
@@ -743,7 +1106,7 @@ class Agent:
         print(f"own: game {self.games} turns={self.turn} stucks={self.stucks} restarts={self.restarts} "
               f"counts={self.counts} plans asked={st['asked']} parsed={st['parsed']} failed={st['failed']} "
               f"scored={st.get('scored')} stalled={st.get('stalled')} filled={st.get('filled')} "
-              f"lost={self.planner.progress.lost} "
+              f"lost={self.planner.progress.lost} programs={self.d_n} moving={self._moving()} "
               f"plan_lat_med={med} hold_gap={self.hold.gap():.1f}s", flush=True)
 
     def _plan(self, elapsed):
@@ -805,6 +1168,82 @@ class Agent:
         if plan.click is not None and (self.brief.clicks or self.brief.mouse_aim or not (self.brief.arrows or self.brief.wasd)):
             opts.append("aim_fire" if self.brief.mouse_aim else "plan_click")
         return self.rng.choice(opts) if opts else None
+
+    # ---- own7: the direct actor ----
+    def _moving(self) -> bool:
+        """Does the game move by itself? From the frames that passed with no input running."""
+        m = self.idle_moves
+        return not (self.brief is not None and self.brief.step_keys) and len(m) >= 3 and sum(m) >= 0.6 * len(m)
+
+    def _direct_watch(self, obs):
+        """Every grid point: keep the frames and the views the direct actor needs."""
+        v = view(obs.image)
+        idle = ((obs.program_left_s or 0) <= 0 and not (self.d_plan is not None and self.d_plan.prog[-1].get("keep"))
+                and self.d_end is not None and obs.elapsed_s - self.d_end >= 2 * GRID_S - 1e-6)
+        c = changed_pct(v, self.v_prev) if idle else None
+        if c is not None:
+            self.idle_moves.append(c > DEAD_PCT)
+        self.v_prev = v
+        self.recent.append(obs.image)
+        return v
+
+    def _direct_ask(self, obs, v, total):
+        """Ask for the next program once the running one has ended (in a game that waits for input, one frame later, so
+        that the screenshot shows its result)."""
+        playing = self.d_plan is not None and self.d_end is not None
+        moving, lead = self._moving(), self.planner.lead()
+        if playing and self._direct_plan(obs) is not None:
+            if self.planner.current() is not self.d_plan:
+                return                                  # an answer is waiting to be played
+            if (obs.program_left_s or 0) > 0 or obs.elapsed_s < self.d_end + (0 if moving else GRID_S) - 1e-6:
+                return
+        change, dead = None, self.d_dead
+        if playing and self.d_before is not None:
+            change = changed_pct(v, self.d_before[1])
+            if self.d_counted is not self.d_plan:          # once per program, however often we ask after it
+                dead = self.d_dead + 1 if change is not None and change <= DEAD_PCT else 0
+        if moving or self.d_before is None:
+            before, two = (self.recent[0], f"{GRID_S * (len(self.recent) - 1):.1f} s earlier") if len(self.recent) > 1 else (None, "")
+        else:
+            before, two = self.d_before[0], "the screen before your last program"
+        notes = {"elapsed": obs.elapsed_s, "total": total, "moving": moving, "start": lead, "two": two, "dead": dead,
+                 "change": change, "still": change is not None and change <= DEAD_PCT}
+        if self.planner.ask(before, obs.image, notes):
+            self.d_dead, self.d_counted = dead, self.d_plan
+
+    def _direct_plan(self, obs):
+        p = self.planner.current()
+        if p is None or p.game != self.games or not p.prog or obs.elapsed_s - p.made_at > DIRECT_TTL_S:
+            return None
+        return p
+
+    def _direct(self, obs, v):
+        """The action under the direct actor, or None when the fast layer should play (no recent answer)."""
+        p = self._direct_plan(obs)
+        if p is None:
+            return None
+        if self.d_sweep:                                 # our own unstick inputs run first, then the LLM goes on
+            if self.queue:
+                return None
+            self.d_sweep = False
+        elif self.d_dead >= DEAD_SWEEP or self.d_menu >= MENU_SWEEP:
+            self.d_dead, self.d_menu, self.d_sweep = 0, 0, True
+            self.stucks += 1
+            self.queue = [q for q in self._unstick(obs.image, None) if p.phase != "play" or q != ("key", "r")]
+            return None
+        self.queue = []                                  # openers left over from before the first answer
+        self.still_since = None
+        if p is self.d_plan or (obs.program_left_s or 0) > GRID_S + 1e-6:
+            self.counts["skip"] += 1
+            return Action("skip", {}, {"plan": p.short()})
+        age = obs.elapsed_s + GRID_S - p.made_at         # screenshot -> first input
+        steps = compile_prog(trim_wait(p.prog, age), self.w, self.h)
+        self.d_plan, self.d_before, self.d_n = p, (obs.image, v), self.d_n + 1
+        self.d_end = obs.elapsed_s + GRID_S + sum(s["duration_ms"] for s in steps) / 1000
+        self.d_menu = self.d_menu + 1 if p.phase != "play" else 0
+        self.counts["plan"] += 1
+        return Action("sequence", {"steps": steps}, {"fam": "plan_direct", "plan": p.short(),
+                                                     "age": round(age, 2)})
 
     def _xy(self):
         r = self.rng
@@ -905,6 +1344,12 @@ class Agent:
                 pass
         return a
 
+    def _feed(self, obs, stuck, total):
+        self.planner.feed(obs.image, {"elapsed": obs.elapsed_s, "total": total or 600,
+                                      "still": self.still_since is not None, "stucks": self.stucks,
+                                      "restarts": self.restarts, "best_family": self._best_family()},
+                          urgent=stuck or self.turn == 1)
+
     def _step(self, obs):
         info = obs.info or {}
         la = obs.last_action or {}
@@ -946,10 +1391,17 @@ class Agent:
 
         stuck = self.still_since is not None and obs.elapsed_s - self.still_since > STUCK_S
         total = obs.elapsed_s + float(info.get("remaining_s") or 0)
-        self.planner.feed(obs.image, {"elapsed": obs.elapsed_s, "total": total or 600,
-                                      "still": self.still_since is not None, "stucks": self.stucks,
-                                      "restarts": self.restarts, "best_family": self._best_family()},
-                          urgent=stuck or self.turn == 1)
+        if DIRECT and self.planner.backend is not None:
+            v = self._direct_watch(obs)
+            self._direct_ask(obs, v, total or 600)
+            a = self._direct(obs, v)
+            if a is not None:
+                return a
+            if self.d_sweep and self.queue:
+                self.counts["open"] += 1
+                return self._opener_action(self.queue.pop(0))
+        else:
+            self._feed(obs, stuck, total)
         plan = self._plan(obs.elapsed_s)
 
         # a fresh plan that reads a menu / result screen: its click and act key once, before anything else

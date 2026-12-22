@@ -659,6 +659,9 @@ def gate(state: dict, probe: dict | None, max_ready_s: float = GATE_READY_S, min
         else:
             if probe.get("parse_rate", 0) < min_parse:
                 why.append(f"parse rate {probe.get('parse_rate')} < {min_parse}")
+            dp = probe.get("do_play") or []        # own7: on play screens the model must write programs of its own
+            if "do_play" in probe and probe.get("direct") and (not dp or sum(dp) < 0.5 * len(dp)):
+                why.append(f"own programs on play screens {sum(dp)}/{len(dp)}")
             if probe.get("lat_med") is None or probe["lat_med"] > max_lat_med:
                 why.append(f"median latency {probe.get('lat_med')} s > {max_lat_med} s")
     return (not why), why

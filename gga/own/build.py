@@ -179,8 +179,8 @@ def main():
     if which == "sub":
         out = GGA / "kernels/own1/main.py"
         # own6 switches, baked at build time: OWN_PROGRESS=0 python -I build.py sub drops the own5 progress loop
-        # (own4-2's prompt), OWN_CACHE_TRIM=0 drops our page-cache trimmer
-        sw = {k: os.environ.get(k, "1") for k in ("OWN_PROGRESS", "OWN_CACHE_TRIM")}
+        # (own4-2's prompt), OWN_CACHE_TRIM=0 drops our page-cache trimmer; OWN_DIRECT=0 (own7) restores own6
+        sw = {k: os.environ.get(k, "1") for k in ("OWN_DIRECT", "OWN_PROGRESS", "OWN_CACHE_TRIM")}
         switches = ("# ---- ours: switches (gga/own/build.py) ----\nimport os\n"
                     + "".join(f"os.environ.setdefault({k!r}, {v!r})\n" for k, v in sw.items()))
         print("switches", sw)
