@@ -132,8 +132,13 @@ jobs:
           if [ -n "$PUSHV" ]; then
             VER=$PUSHV; echo "not pushing: waiting for the existing version $VER" | tee /tmp/out.txt
           else
-            OUT=$(kaggle kernels push -p "$DIR" 2>&1) || true
-            echo "$OUT" | tee /tmp/out.txt
+            # A full session quota (1 TPU, 2 GPU, 5 CPU; shared by every competition) clears by itself: retry every 3 minutes.
+            for i in $(seq 1 110); do
+              OUT=$(kaggle kernels push -p "$DIR" 2>&1) || true
+              echo "$(date -u +%H:%M) $OUT" | tee /tmp/out.txt
+              echo "$OUT" | grep -q "session count" || break
+              sleep 180
+            done
             # The CLI exits 0 on a push error, so success is read from its text.
             echo "$OUT" | grep -q "successfully pushed" || { echo "::error::push not confirmed"; exit 1; }
             VER=$(echo "$OUT" | grep -oE 'version [0-9]+' | head -1 | grep -oE '[0-9]+')
