@@ -1,0 +1,91 @@
+request: ntl12-sub-v1
+run: 50985798146  status: success  action: kernel  dir: name-that-llm/kernels/ntl12/sub  submit: yes
+kernel: yasunorim/ntl12-glmlik  version: 1
+memo: ntl12-glmlik: own system, own decision code ~100 % (ntl10-qlr4 stack + own exact-model likelihood reader; own int4 streaming scorer kernels/ntl12/ours_glmflash.py). Parts only: GLM-5.3-Flash (MIT) and GLM-5.3 int4 weights by l1ghtsource, Qwen3-4B-base, Open Pool v19 data (CC BY-SA 4.0). Hypothesis: scoring the text under the two suspected GLM models themselves separates glm-5.3 / glm-5.3-flash / claude-fable-5, which no reader could. Prompt-grouped OOF over ntl10-qlr4 (LB 0.555): +0.055 [0.042, 0.068] at weight 3.0 (both halves pick 3.0; confirm +0.065/+0.046; random control -0.007; Flash alone +0.014, GLM-5.3 alone +0.007). Recall glm-5.3 0.13->0.72, flash 0.39->0.79, fable 0.36->0.52. Expected LB about 0.61, 1,600-row draw SD ~0.011; read as better if >= +0.02. Bronze 0.754. kaggle-notes #26. Dry run 1 (3 rows): both scorers and the reader ran (5,227 s). Version 1 (one pass) because the weekly GPU quota is used up and the 200k-token version cannot be pushed; RISK: the Flash hidden states of ~600k test tokens take ~20 GB of CPU RAM plus ~9 GB of weights in flight, so the rerun may run out of memory (then no score). The split version follows when the quota is back.
+
+not pushing: waiting for the existing version 1
+in-side report 0.5624 steps 6392\n"}
+,{"stream_name":"stdout","time":3708.487748177,"data":"[   3695s] qlr4 reader: labels changed 2\n"}
+,{"stream_name":"stdout","time":3711.749569914,"data":"[   3698s] glmflash: 3 rows, 445 tokens, prefix 29 tokens, 2 GPU, orders (0,)\n"}
+,{"stream_name":"stdout","time":3946.737738219,"data":"[   3934s] pass 1/1: 3 rows, 1 batches, 445 tokens\n"}
+,{"stream_name":"stdout","time":3948.423280968,"data":"[   3935s]   layer  0 linear dense wait-io 1s layer 2s total 239s attn/ffn/down [0.4, 0.0, 0.1]\n"}
+,{"stream_name":"stdout","time":3951.500403203,"data":"[   3938s]   layer  1 linear dense wait-io 3s layer 3s total 242s attn/ffn/down [0.1, 0.0, 0.0]\n"}
+,{"stream_name":"stdout","time":3952.427615459,"data":"[   3939s]   layer  2 linear dense wait-io 1s layer 1s total 243s attn/ffn/down [0.1, 0.0, 0.0]\n"}
+,{"stream_name":"stdout","time":3962.599907748,"data":"[   3949s]   layer  3 deepse sparse wait-io 4s layer 10s total 253s attn/ffn/down [0.0, 1.5, 0.0]\n"}
+,{"stream_name":"stdout","time":3971.59028303,"data":"[   3958s]   layer  4 linear sparse wait-io 4s layer 9s total 262s attn/ffn/down [0.1, 1.0, 0.0]\n"}
+,{"stream_name":"stdout","time":3975.966532793,"data":"[   3963s]   layer  5 linear sparse wait-io 1s layer 4s total 266s attn/ffn/down [0.1, 0.8, 0.0]\n"}
+,{"stream_name":"stdout","time":4015.239440182,"data":"[   4002s]   layer 10 linear sparse wait-io 5s layer 8s total 306s attn/ffn/down [0.1, 0.9, 0.0]\n"}
+,{"stream_name":"stdout","time":4053.606075413,"data":"[   4040s]   layer 15 deepse sparse wait-io 3s layer 6s total 344s attn/ffn/down [0.1, 0.8, 0.0]\n"}
+,{"stream_name":"stdout","time":4083.635736196,"data":"[   4070s]   layer 20 linear sparse wait-io 3s layer 6s total 374s attn/ffn/down [0.1, 0.7, 0.0]\n"}
+,{"stream_name":"stdout","time":4116.080939776,"data":"[   4103s]   layer 25 linear sparse wait-io 3s layer 6s total 406s attn/ffn/down [0.1, 0.7, 0.0]\n"}
+,{"stream_name":"stdout","time":4162.252966616,"data":"[   4149s]   layer 30 linear sparse wait-io 4s layer 7s total 453s attn/ffn/down [0.1, 0.8, 0.0]\n"}
+,{"stream_name":"stdout","time":4196.726019611,"data":"[   4184s]   layer 35 deepse sparse wait-io 3s layer 6s total 487s attn/ffn/down [0.0, 0.8, 0.0]\n"}
+,{"stream_name":"stdout","time":4229.381341679,"data":"[   4216s]   layer 40 linear sparse wait-io 3s layer 6s total 520s attn/ffn/down [0.1, 0.7, 0.0]\n"}
+,{"stream_name":"stdout","time":4256.13206207,"data":"[   4243s]   layer 44 linear sparse wait-io 3s layer 5s total 546s attn/ffn/down [0.1, 0.7, 0.0]\n"}
+,{"stream_name":"stdout","time":4256.246566679,"data":"[   4243s] pass 1 done 547s\n"}
+,{"stream_name":"stdout","time":4256.253502795,"data":"[   4243s] glmflash done 547s\n"}
+,{"stream_name":"stdout","time":4256.582349171,"data":"[   4243s] flash test scored 548\n"}
+,{"stream_name":"stdout","time":4258.396377329,"data":"[   4245s] glmflash: 3 rows, 445 tokens, prefix 29 tokens, 2 GPU, orders (0,)\n"}
+,{"stream_name":"stdout","time":4599.193948683,"data":"[   4586s] pass 1/1: 3 rows, 1 batches, 445 tokens\n"}
+,{"stream_name":"stdout","time":4600.884815603,"data":"[   4588s]   layer  0 mla dense wait-io 1s layer 2s total 344s attn/ffn/down [0.1, 0.0, 0.0]\n"}
+,{"stream_name":"stdout","time":4601.803956866,"data":"[   4589s]   layer  1 mla dense wait-io 0s layer 1s total 345s attn/ffn/down [0.0, 0.0, 0.0]\n"}
+,{"stream_name":"stdout","time":4603.49186226,"data":"[   4590s]   layer  2 mla dense wait-io 1s layer 2s total 347s attn/ffn/down [0.0, 0.0, 0.0]\n"}
+,{"stream_name":"stdout","time":4616.510886519,"data":"[   4603s]   layer  3 mla sparse wait-io 6s layer 13s total 360s attn/ffn/down [0.0, 1.2, 0.0]\n"}
+,{"stream_name":"stdout","time":4623.006798593,"data":"[   4610s]   layer  4 mla sparse wait-io 2s layer 6s total 366s attn/ffn/down [0.0, 1.2, 0.0]\n"}
+,{"stream_name":"stdout","time":4630.66005454,"data":"[   4617s]   layer  5 mla sparse wait-io 3s layer 8s total 374s attn/ffn/down [0.0, 1.2, 0.0]\n"}
+,{"stream_name":"stdout","time":4668.88656221,"data":"[   4656s]   layer 10 mla sparse wait-io 3s layer 7s total 412s attn/ffn/down [0.0, 1.2, 0.0]\n"}
+,{"stream_name":"stdout","time":4707.239572116,"data":"[   4694s]   layer 15 mla sparse wait-io 3s layer 8s total 451s attn/ffn/down [0.0, 1.1, 0.0]\n"}
+,{"stream_name":"stdout","time":4745.847935842,"data":"[   4733s]   layer 20 mla sparse wait-io 3s layer 8s total 489s attn/ffn/down [0.0, 1.0, 0.0]\n"}
+,{"stream_name":"stdout","time":4803.668142933,"data":"[   4790s]   layer 25 mla sparse wait-io 3s layer 8s total 547s attn/ffn/down [0.0, 1.2, 0.0]\n"}
+,{"stream_name":"stdout","time":4843.07995706,"data":"[   4830s]   layer 30 mla sparse wait-io 3s layer 8s total 586s attn/ffn/down [0.0, 1.1, 0.0]\n"}
+,{"stream_name":"stdout","time":4881.9343804,"data":"[   4869s]   layer 35 mla sparse wait-io 3s layer 8s total 625s attn/ffn/down [0.0, 1.0, 0.0]\n"}
+,{"stream_name":"stdout","time":4920.632580185,"data":"[   4907s]   layer 40 mla sparse wait-io 3s layer 8s total 664s attn/ffn/down [0.0, 1.1, 0.0]\n"}
+,{"stream_name":"stdout","time":4970.062243117,"data":"[   4957s]   layer 45 mla sparse wait-io 13s layer 18s total 713s attn/ffn/down [0.0, 1.1, 0.0]\n"}
+,{"stream_name":"stdout","time":5009.438305536,"data":"[   4996s]   layer 50 mla sparse wait-io 3s layer 7s total 753s attn/ffn/down [0.0, 1.1, 0.0]\n"}
+,{"stream_name":"stdout","time":5063.718566842,"data":"[   5051s]   layer 55 mla sparse wait-io 12s layer 17s total 807s attn/ffn/down [0.0, 1.1, 0.0]\n"}
+,{"stream_name":"stdout","time":5103.471516684,"data":"[   5090s]   layer 60 mla sparse wait-io 3s layer 8s total 847s attn/ffn/down [0.0, 1.2, 0.0]\n"}
+,{"stream_name":"stdout","time":5144.548115226,"data":"[   5131s]   layer 65 mla sparse wait-io 3s layer 8s total 888s attn/ffn/down [0.0, 1.2, 0.0]\n"}
+,{"stream_name":"stdout","time":5186.783088938,"data":"[   5174s]   layer 70 mla sparse wait-io 4s layer 9s total 930s attn/ffn/down [0.0, 1.2, 0.0]\n"}
+,{"stream_name":"stdout","time":5225.811843502,"data":"[   5213s]   layer 75 mla sparse wait-io 3s layer 8s total 969s attn/ffn/down [0.0, 1.1, 0.0]\n"}
+,{"stream_name":"stdout","time":5239.304784336,"data":"[   5226s]   layer 77 mla sparse wait-io 3s layer 6s total 983s attn/ffn/down [0.0, 1.1, 0.0]\n"}
+,{"stream_name":"stdout","time":5239.439972551,"data":"[   5226s] pass 1 done 983s\n"}
+,{"stream_name":"stdout","time":5239.444778214,"data":"[   5226s] glmflash done 983s\n"}
+,{"stream_name":"stdout","time":5239.776893841,"data":"[   5227s] glm53 test scored 1531\n"}
+,{"stream_name":"stdout","time":5240.579354337,"data":"[   5227s] glm lik reader: labels changed 1\n"}
+,{"stream_name":"stdout","time":5240.582291477,"data":"[   5227s] famev: close rows 0 labels changed vs rel 2\n"}
+,{"stream_name":"stdout","time":5240.658870098,"data":"[   5227s] wrote submission.parquet 3 {'claude-opus-4-8': 1, 'qwen3.8-max': 1, 'gemini-3.1-pro-preview': 1}\n"}
+,{"stream_name":"stderr","time":5246.995151343,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":5246.995182435,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":5247.280712899,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":5247.280740363,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":5249.166917422,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":5249.258121751,"data":"[NbConvertApp] Writing 92730 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":5252.033744024,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":5252.930655068,"data":"[NbConvertApp] Writing 507258 bytes to __results__.html\n"}
+]Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-12-22 06:00:12.903000,ntl12-glmlik: ntl10-qlr4 + own GLM-5.3-Flash/GLM-5.3 likelihood reader (OOF +0.055) v1 one pass (#26) [run 50985798146],SubmissionStatus.PENDING,,
+submission.parquet,2026-12-19 15:39:18.783000,ntl10-qlr4: own stack + rel + pool 18-class + within-family + own Qwen3-4B LoRA reader trained on Open Pool v19 (#26) [run 50496718877],SubmissionStatus.COMPLETE,0.555,
+submission.parquet,2026-12-19 06:52:33.853000,"ntl9-qlr: own stack + own Qwen3-1.7B LoRA reader (w 4, OOF +0.103) on Open Pool v19 (#26) [run 50451181782]",SubmissionStatus.COMPLETE,0.538,
+
+output files:
+total 28
+drwxr-xr-x  3 runner runner  4096 Dec 22 06:00 .
+drwxrwxrwt 13 root   root    4096 Dec 22 06:00 ..
+drwxr-xr-x  2 runner runner  4096 Dec 22 06:00 ntl10
+-rw-r--r--  1 runner runner 11124 Dec 22 06:00 ntl12-glmlik.log
+-rw-r--r--  1 runner runner  1756 Dec 22 06:00 submission.parquet
+[{"stream_name":"stderr","time":8.592290785,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.592339109,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.592343772,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.592347003,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":9.223884373,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":9.223919657,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":9.223923631,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":9.223926209,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":16.540943265,"data":"[      3s] train 2699 test 3 extra 24443 cpus 4\n"}
+,{"stream_name":"stdout","time":23.8220683,"data":"[     11s] extra kept per fold [24129, 24137, 24215, 24206, 24178]\n"}
+,{"stream_name":"stdout","time":3318.316238184,"data":"[   3305s] level 1 done\n"}
+,{"stream_name":"stdout","time":3318.321671881,"data":"[   3305s] L1 svc OOF balanced acc 0.4179\n"}
+,{"stream_name":"stdout","tim
