@@ -9,6 +9,7 @@ import json, sys, pathlib
 LW, OF, OG = float(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]); FLASH_ONLY = "flash_only" in sys.argv[4:]
 here = pathlib.Path(__file__).parent
 GT = {"flash": 24000, "glm53": 0}      # tokens per ffn group (memory measured by ntl12-timing)
+PASS = 200_000                         # tokens per pass: hidden streams live in CPU RAM (406k in one pass fitted a bare kernel; the test has ~600k)
 DEADLINE_H = 8.3                       # hours after the notebook start; a later projected end keeps ntl10 as it was (limit 9 h)
 nb = json.loads((here.parent / "ntl10" / "sub" / "main.ipynb").read_text())
 fin = nb["cells"][-1]; src = fin["source"] if isinstance(fin["source"], str) else "".join(fin["source"])
@@ -16,6 +17,7 @@ anchor = "    S2, nclose = apply_famev("; assert src.count(anchor) == 1 and "ntl
 blk = f'''    try:   # ntl12: own exact-model likelihood reader (GLM-5.3-Flash{"" if FLASH_ONLY else " + GLM-5.3"}), weight {LW}
         import gc, os as _os, json as _json, glob as _glob, time as _time, torch as _torch
         gc.collect(); _torch.cuda.empty_cache(); _t0 = _time.time()
+        log("ntl12 RAM", [q.strip() for q in open("/proc/meminfo").readlines()[:3]])
         def _train_feats(tag, order):
             _rp = sorted(_glob.glob(f"/kaggle/input/**/lik/report.json", recursive=True))
             _rp = [p for p in _rp if _json.load(open(p)).get("tag") == tag and _json.load(open(p)).get("mode") == "train"]
@@ -24,11 +26,11 @@ blk = f'''    try:   # ntl12: own exact-model likelihood reader (GLM-5.3-Flash{"
             assert int(list(_R["orders"])[0]) == order and _R["max_text"] == 160
             return np.load(_os.path.join(_os.path.dirname(_rp[0]), f"{{tag}}_o{{order}}.npz"))["F"]
         _Ftr = _train_feats("flash", {OF}); _Gtr = None if {FLASH_ONLY} else _train_feats("glm53", {OG})
-        _o, _ = score_rows(list(te.text.values), "/kaggle/input", log=log, orders=({OF},), max_text=160, key=STORE_KEY["flash"], group_tok={GT["flash"]}, max_pass_tokens=10**7, deadline=_NB_T0 + {DEADLINE_H} * 3600)
+        _o, _ = score_rows(list(te.text.values), "/kaggle/input", log=log, orders=({OF},), max_text=160, key=STORE_KEY["flash"], group_tok={GT["flash"]}, max_pass_tokens={PASS}, deadline=_NB_T0 + {DEADLINE_H} * 3600)
         _Fte = _o[{OF}][0]; gc.collect(); _torch.cuda.empty_cache(); log("flash test scored", round(_time.time() - _t0))
         _Gte = None
         if not {FLASH_ONLY}:
-            _o, _ = score_rows(list(te.text.values), "/kaggle/input", log=log, orders=({OG},), max_text=160, key=STORE_KEY["glm53"], group_tok={GT["glm53"]}, max_pass_tokens=10**7, deadline=_NB_T0 + {DEADLINE_H} * 3600)
+            _o, _ = score_rows(list(te.text.values), "/kaggle/input", log=log, orders=({OG},), max_text=160, key=STORE_KEY["glm53"], group_tok={GT["glm53"]}, max_pass_tokens={PASS}, deadline=_NB_T0 + {DEADLINE_H} * 3600)
             _Gte = _o[{OG}][0]; gc.collect(); _torch.cuda.empty_cache(); log("glm53 test scored", round(_time.time() - _t0))
         assert np.isfinite(_Fte[:, 1]).mean() > 0.99
         _ytr = np.searchsorted(cls, tr.model.values)
