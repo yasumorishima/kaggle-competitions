@@ -1,0 +1,40 @@
+# 自作のゲーム 8 本・1 分・ダミーの LLM（乱数の答え）。上の表は画面を広げる前、下の表は広げた後の 3 本
+== runs/own7
+game                     status   steps  score lat_med lat_p90 notice refus  plan
+own_bricks               ok         299  0.030   0.023   0.027      0     0   290
+own_gaps                 ok         299  0.000   0.021   0.025      0     0   295
+own_hopper               ok         299  0.000   0.020   0.024      0     0   296
+own_maze                 ok         299  0.000   0.023   0.027      0     0   295
+own_mine                 ok         299  0.000   0.022   0.027      0     0   276
+own_odd                  ok         299  0.000   0.022   0.026      0     0   285
+own_slide                ok         299  0.129   0.023   0.026      0     0   295
+own_stars                ok         299  0.000   0.021   0.026      0     0   293
+slow layer: asked 184, parsed 174 (95%), per-game median latency median 0.887
+== runs/own6
+game                     status   steps  score lat_med lat_p90 notice refus  plan
+own_bricks               ok         299  0.030   0.020   0.026      0     0    97
+own_gaps                 ok         299  0.025   0.017   0.021      0     0   170
+own_hopper               ok         299  0.000   0.019   0.027      0     0    96
+own_maze                 ok         299  0.000   0.021   0.028      0     0    92
+own_mine                 ok         299  0.000   0.020   0.026      0     0    90
+own_odd                  ok         299  0.000   0.019   0.023      0     0    97
+own_slide                ok         299  0.098   0.019   0.023      0     0   107
+own_stars                ok         299  0.000   0.017   0.023      0     0    83
+slow layer: asked 269, parsed 254 (94%), per-game median latency median 0.814
+paired diff (run - base) over 8 games: mean +0.0007, sd 0.0150
+
+milestone 12-10..13 (CPU, dummy LLM):
+== runs/fix1
+game                     status   steps  score lat_med lat_p90 notice refus  plan
+own_mine                 ok         299  0.001   0.021   0.027      0     0   295
+own_odd                  ok         299  0.000   0.018   0.023      0     0   285
+own_stars                ok         299  0.000   0.017   0.022      0     0   294
+slow layer: asked 71, parsed 67 (94%), per-game median latency median 0.786
+mean score 0.0002 over 3 games
+== runs/fix0
+game                     status   steps  score lat_med lat_p90 notice refus  plan
+own_mine                 ok         299  0.004   0.020   0.029      0     0    86
+own_odd                  ok         299  0.017   0.019   0.024      0     0   137
+own_stars                ok         299  0.000   0.017   0.025      0     0    88
+slow layer: asked 99, parsed 93 (94%), per-game median latency median 0.791
+mean score 0.0069 over 3 games
