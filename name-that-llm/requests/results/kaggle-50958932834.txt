@@ -1,0 +1,9 @@
+request: ntl12-flash-train-2
+run: 50958932834  status: success  action: kernel  dir: name-that-llm/kernels/ntl12/train  submit: no
+kernel: yasunorim/ntl12-flash-train  version: 2
+memo: ntl12 train scoring, GLM-5.3-Flash (no submission, own code 100 %; public weights as a part): token log-probabilities of all 2,699 train rows, nibble order 0, 160 text tokens. Re-run of the timed-out scoring with the new reader (16 handles, each in order). GLM-5.3 already scored with it: 4,965 s in all, 56 s per layer, no memory error. Input of the own likelihood reader; expected OOF gain with both models +0.043 to +0.046 over ntl10-qlr4 (LB 0.555).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.5)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/ntl12-flash-train
+
+output files:
