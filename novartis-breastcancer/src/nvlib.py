@@ -724,3 +724,61 @@ def within_pct(F, cols, groups):
             r[m] = (pd.Series(x[m]).rank(method='average').values - 0.5) / m.sum()
         out['P_' + c] = r
     return out
+
+
+# ---------------------------------------------------------------- component J: the prior-treatment course as a clinician reads it
+# Same meaning in the registry and in a trial (history before Day 0, no visit schedule). Drug classes are masked; by
+# duration only (no outcome used) class 5 is chemotherapy (median 86 days) and 1-4 are endocrine (median 3-5 years).
+# Endocrine resistance follows the ESO-ESMO ABC definition: relapse within 2 years of adjuvant endocrine start = primary,
+# later while on treatment or within 12 months of its end = secondary, otherwise sensitive.
+def partJ_features(base, tabs, ids):
+    f = pd.DataFrame(index=ids); Y = 365.25
+    m = tabs.get('PriorMED')
+    if m is not None and len(m):
+        m = m[m['USUBJID'].isin(ids)].copy()
+        m['s'], m['e'] = m['PTMEDSTARTDAY'], m['PTMEDENDDAY'].where(m['PTMEDENDDAY'].notna(), 0.0).clip(upper=0)
+        m['s'] = m['s'].fillna(m['e']).clip(upper=0); m['dur'] = (m['e'] - m['s']).clip(lower=0) / Y
+        et, ct = m[m['PTMEDNAM'] != 5], m[m['PTMEDNAM'] == 5]
+        cnt = lambda d: d.groupby('USUBJID').size().reindex(ids).fillna(0)
+        f['J_et_any'] = (cnt(et) > 0).astype(float); f['J_ct_any'] = (cnt(ct) > 0).astype(float)
+        f['J_et_dur'] = et.groupby('USUBJID')['dur'].sum().clip(upper=12).reindex(ids).fillna(0)
+        gap = (-et.groupby('USUBJID')['e'].max() / Y).reindex(ids)
+        f['J_et_gap'] = np.log1p(gap)                                            # NaN = never had endocrine therapy
+        first = (-et.groupby('USUBJID')['s'].min() / Y).reindex(ids)             # endocrine start to Day 0
+        on = (gap <= 1.0)
+        f['J_res_prim'] = (on & (first <= 2.5)).astype(float)
+        f['J_res_sec'] = (on & (first > 2.5)).astype(float)
+        f['J_sens'] = (gap > 1.0).astype(float)
+        f['J_et_naive'] = (cnt(et) == 0).astype(float)
+        f['J_et_switch'] = (et.groupby('USUBJID')['PTMEDNAM'].nunique().reindex(ids).fillna(0) > 1).astype(float)
+        f['J_prog_et'] = (cnt(et[et['PTMEDREAS'] == 1]) > 0).astype(float)
+        last = m.sort_values(['USUBJID', 'e', 's']).groupby('USUBJID').last().reindex(ids)
+        f['J_last_dur'] = last['dur'].clip(upper=8)
+        f['J_last_prog'] = (last['PTMEDREAS'] == 1).astype(float).where(last['PTMEDREAS'].notna())
+        f['J_adv_lines'] = cnt(m[(m['PTMEDSET'] == 3) | ((m['PTMEDREAS'] == 1) & (m['e'] > -Y))]).clip(upper=3)
+        f['J_ct_gap'] = np.log1p((-ct.groupby('USUBJID')['e'].max() / Y).reindex(ids))
+        f['J_ct_recent'] = (cnt(ct[ct['e'] > -Y]) > 0).astype(float)
+    r = tabs.get('PriorRAD')
+    if r is not None and len(r):
+        r = r.assign(e=r['RADIOENDDAY'].fillna(r['RADIOSTARTDAY']))
+        has = lambda d: pd.Series(ids.isin(d['USUBJID']).astype(float), index=ids)
+        f['J_rad_pall'] = has(r[(r['e'] > -120) & (r['RADIOLOC'] != 2)])          # palliative course just before the start
+        f['J_rad_adj'] = has(r[(r['RADIOSET'] == 1) & (r['e'] <= -120)])
+    s = tabs.get('PriorSUR')
+    if s is not None and len(s):
+        g = s.groupby('USUBJID')['SURGERYDAY']
+        f['J_sur_first'] = np.log1p((-g.min() / Y).clip(lower=0).reindex(ids))
+        f['J_sur_recent'] = (g.max().reindex(ids) > -Y / 2).astype(float)
+        f['J_no_sur'] = g.min().reindex(ids).isna().astype(float)
+    v = tabs.get('VS')
+    if v is not None and len(v):
+        b = v[(v['VSTESTDAY'] >= -45) & (v['VSTESTDAY'] <= 14)].copy()
+        b['a'] = b['VSTESTDAY'].abs(); b = b.sort_values(['USUBJID', 'a'])
+        b['BMI'] = b['WEIGHT'] / (b['HEIGHT'] / 100) ** 2
+        for c in ('BMI', 'SYSBP'):
+            f['J_' + c.lower()] = b.dropna(subset=[c]).groupby('USUBJID')[c].first().reindex(ids)
+    return f.astype(float)
+
+
+SIGN_PRIOR.update({'J_res_prim': +1, 'J_res_sec': +1, 'J_sens': -1, 'J_prog_et': +1, 'J_last_prog': +1, 'J_adv_lines': +1,
+                   'J_et_gap': -1, 'J_ct_recent': +1, 'J_rad_pall': +1, 'J_ct_any': +1})
