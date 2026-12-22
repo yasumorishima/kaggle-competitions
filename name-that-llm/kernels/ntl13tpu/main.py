@@ -28,8 +28,7 @@ def _ordered_sha(df):
 #     to predict and save;
 #   - resume.pt (LoRA, head, optimizer, scaler, step) is saved every 500 steps; a second kernel that mounts this kernel's
 #     output finds it (QLR_RESUME=1) and continues the same schedule from that step.
-# TPU is not used: on the Kaggle TPU v5e-8 image torch_xla segfaults and there is no keras (12-12, ntl8), and a Qwen3
-# port to JAX is not something that fits before the deadline; the inference side runs on a T4 anyway.
+# TPU: torch_xla segfaults there; the JAX port of this trainer is kernels/ntl13tpu (12-22).
 # train.csv is NOT used for fitting, so the reader's train.csv scores are out-of-sample (tools/dbt_oof.py reads them).
 # Output (/kaggle/working/qlr): lora.pt (LoRA A/B + head, fp32), report.json, train_logits.npy, train_ids.csv, resume.pt.
 import os, sys, time, glob, json, math, pickle, datetime
