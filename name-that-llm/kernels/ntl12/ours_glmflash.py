@@ -269,25 +269,25 @@ def _run_threads(fn, n):
     if errs: raise errs[0]
 
 
-READ_THREADS, READ_CHUNK = 32, 16 << 20
+READ_THREADS, READ_CHUNK = 16, 16 << 20
 
 
 def _read_layer(path):
-    """One safetensors file into RAM with parallel large reads. (safe_open maps the file and pages it in 4 kB at a time when
-    the tensor is first touched: on a cold Kaggle input that took 160 of the 172 s per layer, timing probe of 12-21.)"""
+    """One safetensors file into RAM: READ_THREADS threads, each with its own file handle, each reading its own contiguous part
+    in order. /kaggle/input is gcsfuse, which prefetches per handle and only while the handle is read in order (read test of
+    12-22: 16 handles about 1,000 MB/s, one handle in order 280, scattered reads on one shared handle 3)."""
     import struct
     from concurrent.futures import ThreadPoolExecutor
     size = os.path.getsize(path); buf = torch.empty(size, dtype=torch.uint8); mv = memoryview(buf.numpy())
-    fd = os.open(path, os.O_RDONLY)
-    def part(o):
-        end = min(o + READ_CHUNK, size)
-        while o < end:
-            n = os.preadv(fd, [mv[o:end]], o)
-            if n <= 0: raise IOError(f"short read {path} at {o}")
-            o += n
-    try:
-        with ThreadPoolExecutor(READ_THREADS) as ex: list(ex.map(part, range(0, size, READ_CHUNK)))
-    finally: os.close(fd)
+    def part(i):
+        o, end = size * i // READ_THREADS, size * (i + 1) // READ_THREADS
+        with open(path, "rb", buffering=0) as f:
+            f.seek(o)
+            while o < end:
+                n = f.readinto(mv[o:min(o + READ_CHUNK, end)])
+                if not n: raise IOError(f"short read {path} at {o}")
+                o += n
+    with ThreadPoolExecutor(READ_THREADS) as ex: list(ex.map(part, range(READ_THREADS)))
     hl = struct.unpack("<Q", bytes(mv[:8]))[0]; hdr = json.loads(bytes(mv[8:8 + hl])); base = 8 + hl
     DT = {"F64": torch.float64, "F32": torch.float32, "F16": torch.float16, "BF16": torch.bfloat16, "U8": torch.uint8, "I8": torch.int8,
           "I16": torch.int16, "I32": torch.int32, "I64": torch.int64, "BOOL": torch.bool}
@@ -400,7 +400,7 @@ def score_rows(texts, root, log=print, orders=(0,), max_text=384, tok_budget=614
                 done = pi * C["L"] + li + 1; eta = time.time() + (time.time() - tstart) / done * (len(passes) * C["L"] - done)
                 if eta > deadline:
                     stop.set(); sem.release(); raise TimeoutError(f"projected end {eta - deadline:.0f}s after the deadline at layer {li}")
-            if li % 5 == 0 or li == C["L"] - 1:
+            if li < 6 or li % 5 == 0 or li == C["L"] - 1:
                 log(f"  layer {li:2d} {C['types'][li][:6]} {C['mlp'][li]} wait-io {tr:.0f}s layer {time.time()-tl:.0f}s total {time.time()-t0:.0f}s attn/ffn/down {np.round(prof.max(0), 1).tolist()}")
         th.join()
         # head: mean of the streams, final norm, lm_head, per-token log-probabilities of the text tokens
