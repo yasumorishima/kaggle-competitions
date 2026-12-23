@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------- coxJ: coxG + component J (the prior-treatment course:
-# endocrine resistance by the ESO-ESMO ABC definition, lines, gaps, palliative radiotherapy; nvlib.partJ_features) in all
-# five members. Text below is coxG's.
+# endocrine resistance by the ESO-ESMO ABC definition, lines, gaps, palliative radiotherapy; nvlib.partJ_features) in the
+# four own members only: the TabPFN member keeps coxG's 75 columns (22 more columns made it slightly worse on both seed sets). Text below is coxG's.
 # ---------------------------------------------------------------- coxG: coxDE (4 own members) + component G
 # Component G = TabPFN v2 (pretrained weights used as a component; "Built with PriorLabs-TabPFN", Prior Labs License 1.1)
 # regressing our own jackknife pseudo-values of the restricted mean PFS (tabmember.py). It joins the rank average with
@@ -34,7 +34,7 @@ core = [c for c in Ftr.columns if not c.startswith(AE_PREF) and not c.startswith
 cols = [c for c in core if not c.startswith(LONG_PREF)] + B_VALUE + B_LEVEL
 cols = [c for c in cols if not c.startswith(('B_qtc_', 'B_hr_')) and c not in ('AEACNRIB',)]
 J = [c for c in Ftr.columns if c.startswith('J_') and Ftr[c].nunique() > 1]
-cols = cols + J; print('component J columns', len(J))
+cols_tab = list(cols); cols = cols + J; print('component J columns', len(J))
 t = tr_base['PROGRESSDAY'].values.astype(float); e = tr_base['PROGRESS'].values.astype(int)
 p = Prep().fit(Ftr[cols])
 pen, sg = prior_penalty(p.names(), 0.5, 3.0)
@@ -51,7 +51,7 @@ rk = lambda v: rankdata(v) / len(v)
 import time, sklearn, torch
 print('sklearn', sklearn.__version__, 'torch', torch.__version__, 'cpus', os.cpu_count(), flush=True)
 t0 = time.time()
-tab_te, = tab_risk(Ftr[cols].values, t, e, [Fte.reindex(columns=cols).values], WD)
+tab_te, = tab_risk(Ftr[cols_tab].values, t, e, [Fte.reindex(columns=cols_tab).values], WD); print('tabpfn columns', len(cols_tab))
 assert np.isfinite(tab_te).all() and (len(tab_te) < 3 or np.std(tab_te) > 0)
 print('tabpfn scored', len(tab_te), 'patients in', round(time.time() - t0), 's', flush=True)
 def blend(X, Fr):
