@@ -1,0 +1,8 @@
+{
+ "id": "ntl14-unseen4b-train-1",
+ "action": "kernel",
+ "dir": "kernels/ntl14/train",
+ "wait": "no",
+ "memo": "ntl14: own Qwen3-4B LoRA reader continued from our ntl10 adapter on the ~130,000 usable pool rows it has not seen (all 18 models, one pass, 18-way loss). GPU fall-back of the all18 run on the TPU queue. Training only, no submission, about 8 h on T4 x2. Hypothesis: the ntl10 reader was limited to 6,000 rows per model; the CPU curve for gpt-5.x rises 0.497 -> 0.557 from 6,000 to all rows. Gate: OOF gain on top of ntl12 of +0.01 or more. Own code 100%.",
+ "message": "ntl14: own 4B reader, unseen pool rows, training only"
+}
