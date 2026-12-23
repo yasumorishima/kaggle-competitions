@@ -1,6 +1,6 @@
 """Paired test of a feature block on top of coxG (coxDE + 2 x TabPFN), same folds and seeds.
 
-    python3 -I cv_feat.py <data_root> <g.npz> <g_with_block.npz> <column prefix> <out.json>
+    python3 -I cv_feat.py <data_root> <g.npz> <g_with_block.npz> <column prefixes, comma separated> <out.json>
 
 Rows: block in the four own members only, in the TabPFN member only, in both (= the version that would be submitted),
 and in both with the block's rows shuffled in the own members (control, must not gain).
@@ -14,13 +14,13 @@ from scipy.stats import spearmanr
 from sklearn.model_selection import StratifiedKFold
 from autocv import CMat, Data, metrics, recipe, rk, run_cv
 
-D = Data(sys.argv[1]); G, H = np.load(sys.argv[2]), np.load(sys.argv[3]); pre = sys.argv[4]; n = len(D.t)
+D = Data(sys.argv[1]); G, H = np.load(sys.argv[2]), np.load(sys.argv[3]); pre = sys.argv[4].split(','); n = len(D.t)
 seeds = sorted(int(k.split('_')[1]) for k in H.files if k.startswith('real_') and np.isfinite(H[k]).all() and k in G.files)
 base = {'kappa': 0.5, 'members': ['cox', 'wb', 'gb', 'rsf']}; th = int(os.environ.get('NV_THREADS', '4'))
-ref, a0 = run_cv(D, base, seeds, threads=th); new, a1 = run_cv(D, dict(base, extra=[pre]), seeds, threads=th)
-cols = [c for c in D.F0 if c.startswith(pre)]; pm = np.random.default_rng(3).permutation(n); keep = (D.F0, D.F0s)
+ref, a0 = run_cv(D, base, seeds, threads=th); new, a1 = run_cv(D, dict(base, extra=pre), seeds, threads=th)
+cols = [c for c in D.F0 if c.startswith(tuple(pre))]; pm = np.random.default_rng(3).permutation(n); keep = (D.F0, D.F0s)
 D.F0, D.F0s = [F.assign(**{c: F[c].values[pm] for c in cols}) for F in keep]; D._cache = {}
-shf, a2 = run_cv(D, dict(base, extra=[pre]), seeds, threads=th)
+shf, a2 = run_cv(D, dict(base, extra=pre), seeds, threads=th)
 CM, CMp = CMat(D.t, D.e), CMat(D.t[D.PX], D.e[D.PX])
 
 

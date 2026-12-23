@@ -37,7 +37,7 @@ import pandas as pd
 from sklearn.model_selection import StratifiedKFold, train_test_split
 from scipy.stats import rankdata, spearmanr
 import lightgbm as lgb
-from nvlib import (load_split, build_features, partB_features, partJ_features, Prep, CoxL2, CoxPrior, WeibullAFT, WeibullPrior,
+from nvlib import (load_split, build_features, partB_features, partJ_features, partM_features, Prep, CoxL2, CoxPrior, WeibullAFT, WeibullPrior,
                    prior_penalty, pub_prior_mean, LogRankForest, lgb_cox_obj, B_VALUE, B_LEVEL, LONG_PREF)
 
 AE_PREF = ('SAESOC_', 'CTCSOC_', 'MHSOC_', 'CMATC_')
@@ -99,6 +99,7 @@ class Data:
         self.F0s = build_features(base, stabs)
         J = partJ_features(base, tabs, F0.index)      # history before Day 0: the same frame under both schedules
         self.F0, self.F0s = self.F0.join(J), self.F0s.join(J)
+        M = partM_features(self.F0); self.F0, self.F0s = self.F0.join(M), self.F0s.join(M)
 
     def frames(self, late):
         """(real, simulated-schedule) feature frames for a late-window mode; None = no component-B features."""
@@ -114,8 +115,8 @@ class Data:
 def columns(F, r):
     if r['feat'] == 'core0':   # cox0: clinical core incl. the record-timing summaries, no component B
         return [c for c in F.columns if not c.startswith(AE_PREF) and not c.endswith(('_n', 'lastday'))
-                and c not in COUNTS[:4] + COUNTS[4:] and not c.startswith(('B_', 'J_', 'K_'))]
-    core = [c for c in F.columns if not c.startswith(AE_PREF) and not c.startswith(('B_', 'J_', 'K_')) and not c.endswith(('_n', 'lastday'))
+                and c not in COUNTS[:4] + COUNTS[4:] and not c.startswith(('B_', 'J_', 'K_', 'M_'))]
+    core = [c for c in F.columns if not c.startswith(AE_PREF) and not c.startswith(('B_', 'J_', 'K_', 'M_')) and not c.endswith(('_n', 'lastday'))
             and c not in COUNTS]
     cols = [c for c in core if not c.startswith(LONG_PREF)] + B_VALUE + B_LEVEL
     if r['drop_shift']:

@@ -782,3 +782,16 @@ def partJ_features(base, tabs, ids):
 
 SIGN_PRIOR.update({'J_res_prim': +1, 'J_res_sec': +1, 'J_sens': -1, 'J_prog_et': +1, 'J_last_prog': +1, 'J_adv_lines': +1,
                    'J_et_gap': -1, 'J_ct_recent': +1, 'J_rad_pall': +1, 'J_ct_any': +1})
+
+
+# ---------------------------------------------------------------- component M: which sites occur together
+# Metastatic pattern as published for HR+ disease (bone-only favourable; liver with other sites, 3+ sites unfavourable).
+# The sites are masked; identified without outcomes: METALOC2 = bone (65% of patients, 90% of those with recent radiotherapy
+# to "other" sites), METALOC4 = liver by its known adverse course (used as liver since component D).
+def partM_features(F):
+    m = F[[f'METALOC{i}' for i in range(1, 7)]].fillna(0); n = m.sum(axis=1); b, l = m['METALOC2'] > 0, m['METALOC4'] > 0
+    o = pd.DataFrame(index=F.index)
+    o['M_bone_only'] = b & (n == 1); o['M_no_site'] = n == 0; o['M_ge3'] = n >= 3; o['M_liver_multi'] = l & (n >= 2)
+    o['M_nonbone_visc'] = ~b & (n >= 1); o['M_denovo_bone'] = (F['denovo'] > 0) & b & (n == 1)
+    o['M_liver_pre'] = l & (F['pm_prog'].fillna(0) > 0)
+    return o.astype(float)
