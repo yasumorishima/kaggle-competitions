@@ -1,0 +1,53 @@
+request: nv-1224-coxS
+run: 51465777021  status: success  action: kernel  dir: novartis-breastcancer/kernels/coxS  submit: yes
+kernel: yasunorim/novartis-coxs  version: 1
+memo: coxS: a version per scored stratum. The score is 0.5 C(observational) + 0.5 C(trial), so ranks never compare across strata: observational rows get coxM (components J + M, +0.0039 / +0.0041 on observational patients, intervals just above 0), trial rows get coxG (LB 0.71). Hypothesis: the J + M gain is real on the half it was measured on and coxM's 0.70 comes from the trial half or from noise. Expected: about +0.002 on the total score, which 2 decimals cannot resolve; it is the better-founded version for the private board, not a step to bronze by itself. Idea suggested by another Claude session on the user's behalf. Own decision code about 95%; component: TabPFN v2 (Built with PriorLabs-TabPFN).
+
+23:41 Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/novartis-coxs
+[{"stream_name":"stdout","time":16.927010526,"data":"data root /kaggle/input/competitions/novartis-breastcancer\n"}
+,{"stream_name":"stdout","time":18.851798556,"data":"component J + M columns 29\n"}
+,{"stream_name":"stdout","time":23.508108595,"data":"sklearn 1.6.1 torch 2.11.0+cpu cpus 4\n"}
+,{"stream_name":"stdout","time":219.435265708,"data":"tabpfn columns 75\n"}
+,{"stream_name":"stdout","time":219.436719531,"data":"tabpfn scored 6 patients in 196 s\n"}
+,{"stream_name":"stdout","time":231.599144708,"data":"observational rows 3 columns 104 ; trial rows 3 columns 75\n"}
+,{"stream_name":"stdout","time":231.615659393,"data":"            USUBJID  prediction\n"}
+,{"stream_name":"stdout","time":231.615691935,"data":"0  4795cdeb28d919b0    4.666667\n"}
+,{"stream_name":"stdout","time":231.615700819,"data":"1  5cb6a749c9ebbc49    6.000000\n"}
+,{"stream_name":"stdout","time":231.615710959,"data":"2  615ce78eb40c918b    4.000000\n"}
+,{"stream_name":"stdout","time":231.615714624,"data":"3  6ce13da84ac72202    1.833333\n"}
+,{"stream_name":"stdout","time":231.615718278,"data":"4  97cdfc22aa0886ca    2.500000 6\n"}
+,{"stream_name":"stderr","time":235.832446815,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":235.83249201,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":236.171521175,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":236.171553925,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":237.263533966,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":238.249451121,"data":"[NbConvertApp] Writing 581017 bytes to __results__.html\n"}
+]Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+fileName,date,description,status,publicScore,privateScore
+submission.csv,2026-12-23 23:46:44.457000,"coxS: coxM on observational patients, coxG on trial patients (strata are scored separately). Built with PriorLabs-TabPFN [run 51465777021]",SubmissionStatus.PENDING,,
+submission.csv,2026-12-23 17:21:44.077000,coxM: coxG + prior-treatment course + metastatic-site pattern in the own members. Built with PriorLabs-TabPFN [run 51392023041],SubmissionStatus.COMPLETE,0.70,
+submission.csv,2026-12-23 00:05:46.950000,"coxJ: coxG + prior-treatment course (endocrine resistance, lines, gaps) in the own members. Built with PriorLabs-TabPFN [run 51203679256]",SubmissionStatus.COMPLETE,0.70,
+
+output files:
+total 16
+drwxr-xr-x  2 runner runner 4096 Dec 23 23:46 .
+drwxrwxrwt 12 root   root   4096 Dec 23 23:46 ..
+-rw-r--r--  1 runner runner 1931 Dec 23 23:46 novartis-coxs.log
+-rw-r--r--  1 runner runner  188 Dec 23 23:46 submission.csv
+[{"stream_name":"stdout","time":16.927010526,"data":"data root /kaggle/input/competitions/novartis-breastcancer\n"}
+,{"stream_name":"stdout","time":18.851798556,"data":"component J + M columns 29\n"}
+,{"stream_name":"stdout","time":23.508108595,"data":"sklearn 1.6.1 torch 2.11.0+cpu cpus 4\n"}
+,{"stream_name":"stdout","time":219.435265708,"data":"tabpfn columns 75\n"}
+,{"stream_name":"stdout","time":219.436719531,"data":"tabpfn scored 6 patients in 196 s\n"}
+,{"stream_name":"stdout","time":231.599144708,"data":"observational rows 3 columns 104 ; trial rows 3 columns 75\n"}
+,{"stream_name":"stdout","time":231.615659393,"data":"            USUBJID  prediction\n"}
+,{"stream_name":"stdout","time":231.615691935,"data":"0  4795cdeb28d919b0    4.666667\n"}
+,{"stream_name":"stdout","time":231.615700819,"data":"1  5cb6a749c9ebbc49    6.000000\n"}
+,{"stream_name":"stdout","time":231.615710959,"data":"2  615ce78eb40c918b    4.000000\n"}
+,{"stream_name":"stdout","time":231.615714624,"data":"3  6ce13da84ac72202    1.833333\n"}
+,{"stream_name":"stdout","time":231.615718278,"data":"4  97cdfc22aa0886ca    2.500000 6\n"}
+,{"stream_name":"stderr","time":235.832446815,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":235.83249201,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":236.171521175,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/f
