@@ -66,7 +66,7 @@ jobs:
           set -o pipefail
           W=/tmp/santa; mkdir -p $W/comp $W/prev $W/public $W/work
           kaggle competitions download "$COMP" -p $W/comp >/dev/null && (cd $W/comp && unzip -q -o *.zip)
-          for t in 1 2 3; do sleep $((RANDOM % 15)); rm -rf $W/prev; mkdir -p $W/prev; kaggle datasets download "$OWNER/santa26-work" -p $W/prev --unzip >/dev/null 2>&1; test -f $W/prev/pool.csv && break; echo "santa26-work download try $t failed; retrying"; sleep $((t * 60)); done   # 12-19: a one-off download failure broke the chain
+          for t in 1 2 3; do sleep $((RANDOM % 15)); rm -rf $W/prev; mkdir -p $W/prev; kaggle datasets download "$OWNER/santa26-work" -p $W/prev --unzip >/dev/null 2>&1 || true; test -f $W/prev/pool.csv && break; echo "santa26-work download try $t failed; retrying"; sleep $((t * 60)); done   # 12-19: a one-off download failure broke the chain
           test -f $W/prev/pool.csv || { echo "no previous pool"; echo "SKIP=yes" >> $GITHUB_ENV; exit 0; }
           grep -v '^#' santa-2026/requests/public_sources.txt | while read kind ref; do
             [ -n "$kind" ] || continue

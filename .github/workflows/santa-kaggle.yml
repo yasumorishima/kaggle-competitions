@@ -91,8 +91,9 @@ jobs:
           set -o pipefail
           W=/tmp/santa; mkdir -p $W/comp $W/prev $W/shards $W/public $W/work
           kaggle competitions download "$COMP" -p $W/comp >/dev/null && (cd $W/comp && unzip -q -o *.zip)
-          for t in 1 2 3; do sleep $((RANDOM % 15)); rm -rf $W/prev; mkdir -p $W/prev; kaggle datasets download "$OWNER/santa26-work" -p $W/prev --unzip >/dev/null 2>&1; test -f $W/prev/third_party/goodpjw2008/triwalk.cpp && break; echo "santa26-work download try $t failed; retrying"; sleep $((t * 60)); done
-          test -f $W/prev/pool.csv && echo "previous pool found" || echo "no previous pool"
+          for t in 1 2 3; do sleep $((RANDOM % 15)); rm -rf $W/prev; mkdir -p $W/prev; kaggle datasets download "$OWNER/santa26-work" -p $W/prev --unzip >/dev/null 2>&1 || true; test -f $W/prev/third_party/goodpjw2008/triwalk.cpp && break; echo "santa26-work download try $t failed; retrying"; sleep $((t * 60)); done
+          # three failed downloads: stop here rather than rebuild the pool without our best solutions (the next cycle tries again)
+          test -f $W/prev/pool.csv && echo "previous pool found" || { echo "::error::previous pool not downloaded"; exit 1; }
           for i in $(seq 0 9); do
             S=$(kaggle kernels status "$OWNER/santa26-shard-$i" 2>&1 || true)
             echo "shard $i: $S" | tee -a /tmp/out.txt
