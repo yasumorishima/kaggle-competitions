@@ -1,0 +1,24 @@
+{
+ "id": "yasunorim/ntl14-unseen4b-train",
+ "title": "ntl14-unseen4b-train",
+ "code_file": "main.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_tpu": false,
+ "machine_shape": "NvidiaTeslaT4",
+ "enable_internet": false,
+ "dataset_sources": [
+  "yasunorim/ntl-pool-v19"
+ ],
+ "competition_sources": [
+  "name-that-llm"
+ ],
+ "kernel_sources": [
+  "yasunorim/ntl-qlr4-train"
+ ],
+ "model_sources": [
+  "qwen-lm/qwen-3/Transformers/4b-base/1"
+ ]
+}
