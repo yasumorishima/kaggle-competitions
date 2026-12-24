@@ -241,8 +241,117 @@ bld.info_tag('@stage:load')
 load()
 NPAD = max([int(o[4:]) for o in OPT if o.startswith('pad=')] + [10 if 'pad' in OPT else 0])
 PAD = bld.alloc_qubits(max(NPAD, 10)) if NPAD else None
+HALF2 = [int(o[6:]) for o in OPT if o.startswith('half2=')] + ([1 << (K - 1)] if 'half2' in OPT else [])
+H2END = HALF2[0] if HALF2 else None
+
+
+def half2(inverse=False):
+    # half2[=E]: while R_P is idle (level 0 .. unlevel 0) hold it in one qubit fewer.  Tables keep C_P even in the cells
+    # 2^(K-2) <= a < E (E = 2^(K-2) + 2^j) and C_P < 2^(WID_P-1) in the others, so a rotation by one controlled on
+    # "a < E" (WID_P-1 CSWAPs; the predicate is an AND of negated address bits, one init_and per extra bit) leaves the
+    # top qubit 0 in every cell.
+    r = list(REG[P])
+    j = (H2END - (1 << (K - 2))).bit_length() - 1
+    bits = [addr[K - 1]] + [addr[i] for i in range(j, K - 2)]
+    if inverse:
+        r.append(bld.alloc_qubits(1)[0]); REG[P] = km.array(r)
+    for q in bits: bld.x(q)
+    ch = bld.alloc_qubits(len(bits) - 1) if len(bits) > 1 else []
+    prev = bits[0]
+    for t in range(len(bits) - 1):
+        bld.init_and(prev, bits[t + 1], ch[t]); prev = ch[t]
+    idx = list(range(len(r) - 1))
+    for i in (reversed(idx) if inverse else idx):
+        bld.cswap(prev, r[i], r[i + 1])
+    for t in range(len(bits) - 2, -1, -1):
+        bld.del_and(ch[t - 1] if t else bits[0], bits[t + 1], ch[t])
+    if ch: bld.free(ch)
+    for q in bits: bld.x(q)
+    if not inverse:
+        bld.free([r[-1]]); REG[P] = km.array(r[:-1])
+
+
+def cubes_of(S):
+    """cells set S (subset of 2^(K-2)..2^K-1) as aligned blocks -> cubes {bit: value} on the address bits; cells below
+    2^(K-2) never occur, so bit K-2 is dropped from a cube that fixes bit K-1 = 0."""
+    S = set(int(v) for v in S); out = []
+    while S:
+        c = min(S); sz = 1
+        while c % (2 * sz) == 0 and all(v in S or v < (1 << (K - 2)) for v in range(c, c + 2 * sz)) and c + 2 * sz <= (1 << K):
+            sz *= 2
+        blk = [v for v in range(c, c + sz) if v >= (1 << (K - 2))]
+        if not blk: break
+        for v in blk: S.discard(v)
+        j = sz.bit_length() - 1
+        cube = {i: (c >> i) & 1 for i in range(j, K)}
+        if cube.get(K - 1) == 0: cube.pop(K - 2, None)
+        out.append(cube)
+    return out
+
+
+def clr_top(cubes, tgt):
+    """tgt ^= OR of disjoint cubes on the address bits: a trie of init_and nodes (shared prefixes), CX at leaves."""
+    import itertools
+    bits = sorted({i for c in cubes for i in c}, reverse=True)
+    def nodes(order):
+        pre = set()
+        for c in cubes:
+            lit = [(i, c[i]) for i in order if i in c]
+            for t in range(2, len(lit) + 1): pre.add(tuple(lit[:t]))
+        return len(pre)
+    best = min(itertools.permutations(bits), key=nodes) if len(bits) <= 7 else tuple(bits)
+    lits = [[(i, c[i]) for i in best if i in c] for c in cubes]
+    made = {}                                  # prefix -> qubit holding the AND
+    order = []
+    def lit_flip(pref, first):                 # X the raw address literals that must be 0 (per use, polarity local)
+        fl = [pref[-1]] + ([pref[0]] if first else [])
+        for i, v in fl:
+            if v == 0: bld.x(addr[i])
+    def get(pref):
+        if len(pref) == 1:
+            return None
+        if pref in made: return made[pref]
+        a_ = get(pref[:-1]); q = bld.alloc_qubits(1)[0]
+        x0 = addr[pref[0][0]] if a_ is None else a_
+        lit_flip(pref, a_ is None); bld.init_and(x0, addr[pref[-1][0]], q); lit_flip(pref, a_ is None)
+        made[pref] = q; order.append((pref, x0, a_ is None))
+        return q
+    for l in lits:
+        q = get(tuple(l))
+        if q is not None: bld.cx(q, tgt)
+        else:
+            lit_flip(tuple(l), False); bld.cx(addr[l[0][0]], tgt); lit_flip(tuple(l), False)
+    for pref, x0, first in reversed(order):
+        lit_flip(pref, first); bld.del_and(x0, addr[pref[-1][0]], made[pref]); lit_flip(pref, first)
+        bld.free([made[pref]])
+    return len(order)
+
+
+CLR = None
+if 'clr' in OPT:                               # after half2, clear R_P's idle top bit by XOR with an address predicate
+    cP = C[P][cells]; v = np.where(cells < H2END, cP // 2, cP); top = WID[P] - 2
+    assert (v < (1 << (top + 1))).all()
+    CLR = cubes_of(cells[((v >> top) & 1) == 1]); print('clr cubes:', CLR)
+
+
+def clr(inverse=False):
+    r = list(REG[P])
+    if inverse:
+        r.append(bld.alloc_qubits(1)[0]); REG[P] = km.array(r)
+    n = clr_top(CLR, r[-1])
+    if not inverse:
+        print('clr: init_and per direction', n)
+        bld.free([r[-1]]); REG[P] = km.array(r[:-1])
+
+
+if H2END:
+    assert H2END - (1 << (K - 2)) in [1 << j for j in range(K - 2)], 'half2=E needs E = 2^(K-2) + 2^j'
+    cP = C[P][cells]; inr = cells < H2END
+    assert (cP[inr] % 2 == 0).all() and (cP[~inr] < (1 << (WID[P] - 1))).all(), 'half2: tables not prepared'
 for k in range(P - 1, -1, -1):
     bld.info_tag(f'@stage:level{k}'); level(k)
+    if k == 1 and H2END: half2()
+    if k == 1 and CLR: clr()
 
 bld.info_tag('@stage:shift')
 ext = PAD[:10] if PAD is not None else bld.alloc_qubits(10)
@@ -266,6 +375,8 @@ for q, v in zip(CQ, TRIM):
     if v: bld.x(q)
 if TRIM: bld.free(CQ)
 for k in range(P):
+    if k == 1 and CLR: clr(inverse=True)
+    if k == 1 and H2END: half2(inverse=True)
     bld.info_tag(f'@stage:unlevel{k}'); level(k, inverse=True)
 if PAD is not None: bld.free(PAD)
 bld.info_tag('@stage:unload')
