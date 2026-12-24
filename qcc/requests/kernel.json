@@ -1,7 +1,8 @@
 {
- "id": "chem-fit-ds-1",
- "action": "dataset",
- "dir": "data/chem_enc",
- "memo": "Private dataset yasunorim/qcc-chem-fit from qcc/data/chem_enc: our own (72,52,6) fit (v3 base) encrypted to qcc/gha/qcc-chem-key_pub.pem; only the private kernel chem_gn1 can decrypt it. kaggle-notes #3.",
- "message": "own fit_B52 (encrypted)"
+ "id": "chem-gn-1",
+ "action": "kernel",
+ "dir": "kernels/chem_gn1",
+ "wait": "no",
+ "memo": "Fit only, no submission. Own sign-coherent DF-THC factorization: v3 (72,52,6) passed the cloud verifier at 12 bits (2.84e9). This run prunes it to 42 basis vectors per group and refits by own Hessian-free Gauss-Newton for up to 4,000 steps (cloud CPU reached only 24.6 mHa in 400 steps from a one-shot 63->42 prune). JAX float64 on the TPU VM's CPU host; TPU cores unused since float64 eigh is not native there. Pass if continuous error_2 <= 17 mHa at B=42 (12-bit rounding then stays under 20 mHa; model score ~2.33e9). Inputs: competition data (FCIDUMP and organiser loader read in place) and private dataset yasunorim/qcc-chem-fit holding only our own fit_B52 encrypted (fit_B52.npz.enc + fit_B52.key.enc, RSA-OAEP key in private dataset yasunorim/qcc-chem-key; no organiser files). Own code 100 % (kernels/chem_gn1/main.py). Outputs fit_B42.npz, summary.json. kaggle-notes #3.",
+ "message": "qcc chem: basis reduction 52->42, own GN fit on TPU VM host (no submission) (#3)"
 }
