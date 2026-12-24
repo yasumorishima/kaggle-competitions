@@ -132,7 +132,7 @@ for k, m in grp.items():
 print(pd.DataFrame(err).T.to_string())
 # %% [md]
 # ## The model that ships
-# Fitted on all rows, written as plain numbers (about the size of one photo). `check.json` holds 200 made-up profiles with the
+# Fitted on all rows, written as plain numbers (about the size of one photo). `check.json` holds 200 random profiles (no data in them) with the
 # Python answers; the website's test recomputes them in JavaScript.
 # %%
 final = lgb.train(PRM, lgb.Dataset(X, y), ROUNDS)
@@ -142,7 +142,9 @@ def pack(n):          # node: [feature, threshold, left, right, missing-goes-lef
 trees = [pack(t["tree_structure"]) for t in final.dump_model()["tree_info"]]
 imp = dict(sorted(zip(FEATS, (final.feature_importance("gain") / final.feature_importance("gain").sum()).round(4).tolist()), key=lambda x: -x[1])); print(imp)
 json.dump(dict(features=FEATS, trees=trees, cal=[A, B], base=float(y.mean()), quantiles=np.quantile(pc, np.linspace(0, 1, 101)).round(5).tolist()), open(f"{OUT}/model.json", "w"), separators=(",", ":"))
-r = np.random.default_rng(11); T = pd.DataFrame({c: r.permutation(X[c].values)[:200] for c in FEATS})       # columns shuffled independently: no real profile
+r = np.random.default_rng(11); HI = dict(is_cat=1, age_months=180, mixed=1, has_name=1, gender=3, size=4, fur=3, vaccinated=3, dewormed=3, sterilized=3, health=3, quantity=10, fee=500, photos=15, videos=3, words=300)
+LO = dict.fromkeys(("gender", "size", "fur", "vaccinated", "dewormed", "sterilized", "health", "quantity"), 1)
+T = pd.DataFrame({c: r.integers(LO.get(c, 0), HI[c] + 1, 200) for c in FEATS}).astype(float)       # random numbers inside each field's range: nothing is taken from the data
 raw = np.clip(final.predict(T), 1e-9, 1 - 1e-9); chk = 1 / (1 + np.exp(-(A * np.log(raw / (1 - raw)) + B)))
 json.dump(dict(x=T.values.tolist(), p=chk.round(8).tolist()), open(f"{OUT}/check.json", "w"))
 json.dump(dict(n=len(y), rescuers=int(len(ug)), base=float(y.mean()), models=res, ours_minus_age_auc_ci=d_auc, policy=pol, model_minus_oldest_ci=gain, website_minus_oldest_ci=fgain, website_auc=round(roc_auc_score(y, fair), 4), ece=ece, groups=err, importance=imp), open(f"{OUT}/metrics.json", "w"), indent=1)
