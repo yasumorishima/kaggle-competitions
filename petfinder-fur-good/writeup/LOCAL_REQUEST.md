@@ -7,7 +7,7 @@ user の指示（12-24・原文「提出よろしく」「それはローカル�
 ## 材料（branch `claude/kaggriculture-cloud-check-hbq2ii` の `petfinder-fur-good/`）
 | 使う所 | ファイル |
 |---|---|
-| 動画（98 秒・音なし・英語字幕つき） | `media/walkthrough.mp4` |
+| 動画（102 秒・音なし・英語字幕つき） | `media/walkthrough.mp4` |
 | 表紙 | `media/cover.png` |
 | 画面写真 4 枚 | `media/shot_give.png`・`shot_rescuer.png`・`shot_sponsor.png`・`shot_how.png` |
 | 本文（約 1,030 語・上限 1,500 語） | `writeup/writeup.md` |
