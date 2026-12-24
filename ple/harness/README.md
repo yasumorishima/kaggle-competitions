@@ -44,8 +44,12 @@ the name `gemma-4-26b`, for example llama.cpp with `--alias gemma-4-26b --jinja`
 
 ## Status
 
-No PLE task has been run yet and there is no `artifacts/` folder. There is no image input: drawings are read
-through text extraction only.
+First dev run (2026-12-24, one attempt, Gemma 4 26B A4B IQ3 on a shared 4-core CPU, 0.1 to 1.5 output tokens/s):
+`wind-diaphragm-shear` scored 0.0. The agent used the full 6 hours for 20 model calls (130,572 input tokens,
+97,164 of them cached, 11,125 output) and was still reading the project documents when time ran out, so no
+deliverable was written. Since then, the closing request and the push for first versions follow the measured
+time per model call. There is no `artifacts/` folder yet. There is no image input: drawings are read through
+text extraction only.
 
 ## License
 
