@@ -79,7 +79,7 @@
 
 ### 正直な見立て
 - 銅に届くかどうかは、LLM の層の速さで決まります。規則だけの v1 は 0.02〜0.05 と見ています（手元 1 分：Asteroid $390／参考点 5,760、Off Line 6／781、Blarglike 2／902、Cavebots は設定画面で止まりました）。
-- LLM なしで銅は無理です。TPU で LLM が動かなければ、GPU の週枠を enveda・Gemma と分けることになります。
+- 銅には LLM の層が要ります。TPU で LLM が動かなければ、GPU の週枠を enveda・Gemma と分けることになります。
 
 ### 毎日の動き方
 - 依頼ファイル `gga/requests/kaggle.json` を push すると、GHA（`gga-kaggle.yml`）が kernel を push・完了待ち・提出します。結果は `gga/requests/results/` に残ります。

@@ -1,0 +1,4 @@
+request: sched-51467719276
+run: 51467719276  status: failure  shards: 3  minutes: 620.0  submit: yes
+memo: 定期サイクル：前回の pool＋shard 出力＋公開の解を合わせ、私用 dataset を更新、良くなっていれば提出、shard を再投入
+
