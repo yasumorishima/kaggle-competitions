@@ -1,7 +1,7 @@
 # The Overlooked Fund
 ### Donations that go to the pets most likely to still be waiting after 100 days
 
-**Live demo:** [LINK] · **Code:** [LINK] · **Notebook:** Overlooked Fund: who will wait · **Video:** [LINK]
+**Live demo:** https://yasumorishima.github.io/overlooked-fund/ · **Code:** https://github.com/yasumorishima/kaggle-competitions/tree/claude/kaggriculture-cloud-check-hbq2ii/petfinder-fur-good · **Notebook:** Overlooked Fund: who will wait · **Video:** [LINK]
 
 ## The problem
 On PetFinder.my's historical data, 28% of listed pets were still not adopted after 100 days. They keep needing food, vaccines and treatment, but a donor browsing a page of pets has no way to know which ones those will be. A "Donate Now" button treats them all the same.
@@ -69,7 +69,7 @@ The site is static files and the model (about 80 KB) runs on the visitor's devic
 The giving rate, average gift, match and fees are our assumptions, not measurements. A live version would also need a small server for payments and accounts, which is not in this table.
 
 ## Does it work reliably?
-A test compares the browser model with the notebook on 200 made-up profiles (largest gap 0.000002). Other tests check that no money is lost in a split, no pet goes over its goal, the match limit holds, and that photos and text cannot move money.
+A test compares the browser model with the notebook on 200 random profiles (largest gap 0.000002). Other tests check that no money is lost in a split, no pet goes over its goal, the match limit holds, and that photos and text cannot move money.
 
 ## What we do not know
 * The data is from one site and is years old. The model must be refitted before real use.
