@@ -1,0 +1,53 @@
+request: nv-status-1224
+run: 51479817809  status: success  action: status  dir: novartis-breastcancer/.  submit: no
+kernel:   version: 
+memo: Read the coxS score (no submission).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+fileName,date,description,status,publicScore,privateScore
+submission.csv,2026-12-23 23:46:44.457000,"coxS: coxM on observational patients, coxG on trial patients (strata are scored separately). Built with PriorLabs-TabPFN [run 51465777021]",SubmissionStatus.COMPLETE,0.70,
+submission.csv,2026-12-23 17:21:44.077000,coxM: coxG + prior-treatment course + metastatic-site pattern in the own members. Built with PriorLabs-TabPFN [run 51392023041],SubmissionStatus.COMPLETE,0.70,
+submission.csv,2026-12-23 00:05:46.950000,"coxJ: coxG + prior-treatment course (endocrine resistance, lines, gaps) in the own members. Built with PriorLabs-TabPFN [run 51203679256]",SubmissionStatus.COMPLETE,0.70,
+submission.csv,2026-12-22 17:14:40.180000,"coxG: coxDE + TabPFN v2 on own RMST pseudo-values (weight 2), obs CV +0.0075 vs coxDE. Built with PriorLabs-TabPFN [run 51111735405]",SubmissionStatus.COMPLETE,0.71,
+submission.csv,2026-12-21 22:11:36.980000,"coxF component F: protocol-invariant inputs (no missing flags, schedule-free late window) on coxDE [run 50911222276]",SubmissionStatus.COMPLETE,0.70,
+submission.csv,2026-12-20 00:07:07.713000,"coxD component D: published prognostic log-HRs as prior means of Cox/Weibull members, obs CV +0.002 vs coxC [run 50557353959]",SubmissionStatus.COMPLETE,0.70,
+submission.csv,2026-12-19 06:04:17.867000,"coxC component C: rank avg Cox+Weibull AFT+GBDT-Cox, trial-fragile cols dropped, obs CV +0.002 vs coxB [run 50452111268]",SubmissionStatus.COMPLETE,0.70,
+submission.csv,2026-12-19 05:58:13.853000,"coxB component B: anchored-window value changes replace record-timing summaries, obs CV +0.006 vs coxA [run 50451556876]",SubmissionStatus.COMPLETE,0.69,
+submission.csv,2026-12-19 02:03:53.113000,coxA clinical-prior Cox (sign bounds + 3x L2 on no-prior cols) obs CV +0.003 vs cox0 [run 50429068502],SubmissionStatus.COMPLETE,0.70,
+submission.csv,2026-12-18 23:28:42.983000,cox0 own L2-Cox clinical core (obs CV 0.618) [run 50410330605],SubmissionStatus.COMPLETE,0.70,
+novartis-cox0: yasunorim/novartis-cox0 has status "KernelWorkerStatus.COMPLETE"
+novartis-cox0.log
+submission.csv
+data root /kaggle/input/competitions/novartis-breastcancer
+train C (in-sample) 0.6753
+            USUBJID  prediction
+0  4795cdeb28d919b0    0.937296
+1  5cb6a749c9ebbc49    1.359736
+2  615ce78eb40c918b    0.856118
+3  6ce13da84ac72202    0.141161
+4  97cdfc22aa0886ca    0.243266 6
+/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __script__.ipynb to html
+[NbConvertApp] Writing 349957 bytes to __results__.html
+
+...
+data root /kaggle/input/competitions/novartis-breastcancer
+train C (in-sample) 0.6753
+            USUBJID  prediction
+0  4795cdeb28d919b0    0.937296
+1  5cb6a749c9ebbc49    1.359736
+2  615ce78eb40c918b    0.856118
+3  6ce13da84ac72202    0.141161
+4  97cdfc22aa0886ca    0.243266 6
+/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __script__.ipynb to html
+[NbConvertApp] Writing 349957 bytes to __results__.html
+
+
+output files:
