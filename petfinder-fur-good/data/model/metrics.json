@@ -1,0 +1,230 @@
+{
+ "n": 14993,
+ "rescuers": 5595,
+ "base": 0.2799306342960048,
+ "models": {
+  "same rate for everyone": {
+   "auc": 0.5,
+   "brier": 0.2018,
+   "logloss": 0.5934
+  },
+  "age bands only": {
+   "auc": 0.6426,
+   "brier": 0.1905,
+   "logloss": 0.5652,
+   "auc_ci": [
+    0.6256,
+    0.6575
+   ]
+  },
+  "logistic, form fields": {
+   "auc": 0.6381,
+   "brier": 0.1924,
+   "logloss": 0.5707,
+   "auc_ci": [
+    0.6208,
+    0.6548
+   ]
+  },
+  "small GBDT, form fields (ours)": {
+   "auc": 0.7357,
+   "brier": 0.1732,
+   "logloss": 0.5214,
+   "auc_ci": [
+    0.7222,
+    0.7468
+   ]
+  },
+  "GBDT + state and breed (not used)": {
+   "auc": 0.7513,
+   "brier": 0.1686,
+   "logloss": 0.5102,
+   "auc_ci": [
+    0.7371,
+    0.763
+   ]
+  },
+  "control: shuffled labels": {
+   "auc": 0.4883
+  }
+ },
+ "ours_minus_age_auc_ci": [
+  0.0797,
+  0.1069
+ ],
+ "policy": {
+  "at random | top 10%": {
+   "share_waiting": 0.2789,
+   "ci": [
+    0.25,
+    0.3109
+   ]
+  },
+  "oldest first | top 10%": {
+   "share_waiting": 0.3689,
+   "ci": [
+    0.3395,
+    0.4088
+   ]
+  },
+  "thinnest profile first | top 10%": {
+   "share_waiting": 0.3776,
+   "ci": [
+    0.3202,
+    0.4444
+   ]
+  },
+  "model (ours) | top 10%": {
+   "share_waiting": 0.5931,
+   "ci": [
+    0.5578,
+    0.6298
+   ]
+  },
+  "at random | top 20%": {
+   "share_waiting": 0.2879,
+   "ci": [
+    0.2601,
+    0.3165
+   ]
+  },
+  "oldest first | top 20%": {
+   "share_waiting": 0.4016,
+   "ci": [
+    0.3755,
+    0.4327
+   ]
+  },
+  "thinnest profile first | top 20%": {
+   "share_waiting": 0.3522,
+   "ci": [
+    0.3015,
+    0.3978
+   ]
+  },
+  "model (ours) | top 20%": {
+   "share_waiting": 0.546,
+   "ci": [
+    0.5072,
+    0.5809
+   ]
+  },
+  "at random | top 30%": {
+   "share_waiting": 0.2846,
+   "ci": [
+    0.259,
+    0.3136
+   ]
+  },
+  "oldest first | top 30%": {
+   "share_waiting": 0.4107,
+   "ci": [
+    0.3854,
+    0.439
+   ]
+  },
+  "thinnest profile first | top 30%": {
+   "share_waiting": 0.3402,
+   "ci": [
+    0.2979,
+    0.3811
+   ]
+  },
+  "model (ours) | top 30%": {
+   "share_waiting": 0.5054,
+   "ci": [
+    0.472,
+    0.536
+   ]
+  }
+ },
+ "model_minus_oldest_ci": {
+  "top 10%": [
+   0.176,
+   0.2647
+  ],
+  "top 20%": [
+   0.1157,
+   0.1727
+  ],
+  "top 30%": [
+   0.0756,
+   0.1122
+  ]
+ },
+ "ece": 0.011779924322971149,
+ "groups": {
+  "dogs": {
+   "n": 8132,
+   "really_waited": 0.297,
+   "predicted": 0.296,
+   "auc": 0.738
+  },
+  "cats": {
+   "n": 6861,
+   "really_waited": 0.26,
+   "predicted": 0.261,
+   "auc": 0.73
+  },
+  "under 6 months": {
+   "n": 9656,
+   "really_waited": 0.208,
+   "predicted": 0.213,
+   "auc": 0.702
+  },
+  "6 to 24 months": {
+   "n": 3796,
+   "really_waited": 0.424,
+   "predicted": 0.417,
+   "auc": 0.667
+  },
+  "over 2 years": {
+   "n": 1541,
+   "really_waited": 0.374,
+   "predicted": 0.361,
+   "auc": 0.734
+  },
+  "no photo": {
+   "n": 341,
+   "really_waited": 0.625,
+   "predicted": 0.589,
+   "auc": 0.634
+  },
+  "injured or ill": {
+   "n": 515,
+   "really_waited": 0.359,
+   "predicted": 0.341,
+   "auc": 0.739
+  },
+  "litter or group": {
+   "n": 3428,
+   "really_waited": 0.326,
+   "predicted": 0.316,
+   "auc": 0.718
+  },
+  "adoption fee asked": {
+   "n": 2330,
+   "really_waited": 0.309,
+   "predicted": 0.307,
+   "auc": 0.734
+  }
+ },
+ "importance": {
+  "age_months": 0.3016,
+  "photos": 0.1286,
+  "sterilized": 0.1042,
+  "words": 0.0913,
+  "quantity": 0.0735,
+  "mixed": 0.0699,
+  "is_cat": 0.058,
+  "fur": 0.0458,
+  "size": 0.0396,
+  "fee": 0.0263,
+  "dewormed": 0.016,
+  "gender": 0.0144,
+  "has_name": 0.013,
+  "vaccinated": 0.01,
+  "health": 0.0071,
+  "videos": 0.0008
+ }
+}
