@@ -1,0 +1,88 @@
+request: pf-nb-3
+run: 51489480809  status: success  action: kernel  dir: petfinder-fur-good/notebook  submit: no
+kernel: yasunorim/overlooked-fund-who-will-wait  version: 2
+memo: Adds the website rule (photos, text and name set equal for all) to the test of where the money lands.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/overlooked-fund-who-will-wait
+[{"stream_name":"stderr","time":9.833447784,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":9.83356302,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":9.833570581,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":9.83357469,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":10.636768158,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":10.63680632,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":10.636811884,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":10.636816361,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":376.758350403,"data":"/kaggle/input/competitions/petfinder-adoption-prediction/train/train.csv (14993, 24)\n"}
+,{"stream_name":"stdout","time":376.758409268,"data":"profiles 14993 rescuers 5595 still waiting after 100 days: 28.0%\n"}
+,{"stream_name":"stdout","time":376.925729257,"data":"['is_cat', 'age_months', 'mixed', 'has_name', 'gender', 'size', 'fur', 'vaccinated', 'dewormed', 'sterilized', 'health', 'quantity', 'fee', 'photos', 'videos', 'words']\n"}
+,{"stream_name":"stdout","time":390.298617396,"data":"                                      auc   brier logloss            auc_ci\n"}
+,{"stream_name":"stdout","time":390.298657237,"data":"same rate for everyone                0.5  0.2018  0.5934               NaN\n"}
+,{"stream_name":"stdout","time":390.298663306,"data":"age bands only                     0.6426  0.1905  0.5652  [0.6256, 0.6575]\n"}
+,{"stream_name":"stdout","time":390.298668063,"data":"logistic, form fields              0.6381  0.1924  0.5707  [0.6208, 0.6548]\n"}
+,{"stream_name":"stdout","time":390.298671263,"data":"small GBDT, form fields (ours)     0.7357  0.1732  0.5214  [0.7222, 0.7468]\n"}
+,{"stream_name":"stdout","time":390.298674355,"data":"GBDT + state and breed (not used)  0.7513  0.1686  0.5102   [0.7371, 0.763]\n"}
+,{"stream_name":"stdout","time":390.298677475,"data":"control: shuffled labels           0.4883     NaN     NaN               NaN\n"}
+,{"stream_name":"stdout","time":390.298680679,"data":"ours minus age bands, AUC 95% interval [0.0797, 0.1069]\n"}
+,{"stream_name":"stdout","time":401.158754445,"data":"                                 share_waiting                ci\n"}
+,{"stream_name":"stdout","time":401.158796831,"data":"at random | top 10%                     0.2789    [0.25, 0.3109]\n"}
+,{"stream_name":"stdout","time":401.158803841,"data":"oldest first | top 10%                  0.3689  [0.3395, 0.4088]\n"}
+,{"stream_name":"stdout","time":401.158809173,"data":"thinnest profile first | top 10%        0.3776  [0.3202, 0.4444]\n"}
+,{"stream_name":"stdout","time":401.158813062,"data":"model (ours) | top 10%                  0.5931  [0.5578, 0.6298]\n"}
+,{"stream_name":"stdout","time":401.15881629,"data":"website rule | top 10%                   0.561   [0.5252, 0.594]\n"}
+,{"stream_name":"stdout","time":401.158819493,"data":"at random | top 20%                     0.2879  [0.2601, 0.3165]\n"}
+,{"stream_name":"stdout","time":401.158822505,"data":"oldest first | top 20%                  0.4016  [0.3755, 0.4327]\n"}
+,{"stream_name":"stdout","time":401.158825418,"data":"thinnest profile first | top 20%        0.3522  [0.3015, 0.3978]\n"}
+,{"stream_name":"stdout","time":401.158828514,"data":"model (ours) | top 20%                   0.546  [0.5072, 0.5809]\n"}
+,{"stream_name":"stdout","time":401.158850295,"data":"website rule | top 20%                  0.5187  [0.4859, 0.5522]\n"}
+,{"stream_name":"stdout","time":401.158853628,"data":"at random | top 30%                     0.2846   [0.259, 0.3136]\n"}
+,{"stream_name":"stdout","time":401.158857208,"data":"oldest first | top 30%                  0.4107   [0.3854, 0.439]\n"}
+,{"stream_name":"stdout","time":401.158861194,"data":"thinnest profile first | top 30%        0.3402  [0.2979, 0.3811]\n"}
+,{"stream_name":"stdout","time":401.158864929,"data":"model (ours) | top 30%                  0.5054    [0.472, 0.536]\n"}
+,{"stream_name":"stdout","time":401.158868566,"data":"website rule | top 30%                  0.4834    [0.45, 0.5167]\n"}
+,{"stream_name":"stdout","time":403.633871183,"data":"model minus oldest-first, 95% interval {'top 10%': [0.176, 0.2647], 'top 20%': [0.1157, 0.1727], 'top 30%': [0.0756, 0.1122]}\n"}
+,{"stream_name":"stdout","time":403.633911577,"data":"website rule minus oldest-first, 95% interval {'top 10%': [0.1474, 0.2285], 'top 20%': [0.0929, 0.1404], 'top 30%': [0.056, 0.0896]} AUC of the website rule 0.7176\n"}
+,{"stream_name":"stdout","time":404.592188016,"data":"calibration slope, intercept 0.987 -0.027 mean gap 0.0118\n"}
+,{"stream_name":"stdout","time":404.640809517,"data":"                         n  really_waited  predicted    auc\n"}
+,{"stream_name":"stdout","time":404.640844251,"data":"dogs                8132.0          0.297      0.296  0.738\n"}
+,{"stream_name":"stdout","time":404.640849357,"data":"cats                6861.0          0.260      0.261  0.730\n"}
+,{"stream_name":"stdout","time":404.640853711,"data":"under 6 months      9656.0          0.208      0.213  0.702\n"}
+,{"stream_name":"stdout","time":404.640857769,"data":"6 to 24 months      3796.0          0.424      0.417  0.667\n"}
+,{"stream_name":"stdout","time":404.640861651,"data":"over 2 years        1541.0          0.374      0.361  0.734\n"}
+,{"stream_name":"stdout","time":404.64086517,"data":"no photo             341.0          0.625      0.589  0.634\n"}
+,{"stream_name":"stdout","time":404.640868705,"data":"injured or ill       515.0          0.359      0.341  0.739\n"}
+,{"stream_name":"stdout","time":404.640872572,"data":"litter or group     3428.0          0.326      0.316  0.718\n"}
+,{"stream_name":"stdout","time":404.640876214,"data":"adoption fee asked  2330.0          0.309      0.307  0.734\n"}
+,{"stream_name":"stdout","time":405.129493272,"data":"{'age_months': 0.3016, 'photos': 0.1286, 'sterilized': 0.1042, 'words': 0.0913, 'quantity': 0.0735, 'mixed': 0.0699, 'is_cat': 0.058, 'fur': 0.0458, 'size': 0.0396, 'fee': 0.0263, 'dewormed': 0.016, 'gender': 0.0144, 'has_name': 0.013, 'vaccinated': 0.01, 'health': 0.0071, 'videos': 0.0008}\n"}
+,{"stream_name":"stdout","time":405.129529823,"data":"model.json 81 KB, 220 trees\n"}
+,{"stream_name":"stderr","time":408.979072426,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":408.979112754,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":409.17503858,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":409.175066234,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":410.11526932,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":410.211468571,"data":"[NbConvertApp] Writing 135988 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":413.408311556,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":414.111313791,"data":"[NbConvertApp] Support files will be in __results___files/\n"}
+,{"stream_name":"stderr","time":414.111459106,"data":"[NbConvertApp] Making directory __results___files\n"}
+,{"stream_name":"stderr","time":414.111720909,"data":"[NbConvertApp] Writing 358410 bytes to __results__.html\n"}
+]
+output files:
+total 256
+drwxr-xr-x  2 runner runner   4096 Dec 24 02:21 .
+drwxrwxrwt 12 root   root     4096 Dec 24 02:21 ..
+-rw-r--r--  1 runner runner  19131 Dec 24 02:21 check.json
+-rw-r--r--  1 runner runner 133264 Dec 24 02:21 fig_validation.png
+-rw-r--r--  1 runner runner   4049 Dec 24 02:21 metrics.json
+-rw-r--r--  1 runner runner  83565 Dec 24 02:21 model.json
+-rw-r--r--  1 runner runner   7985 Dec 24 02:21 overlooked-fund-who-will-wait.log
+[{"stream_name":"stderr","time":9.833447784,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":9.83356302,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":9.833570581,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":9.83357469,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":10.636768158,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":10.63680632,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":10.636811884,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":10.636816361,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":376.758350403,"data":"/kaggle/input/competitions/petfinder-adoption-prediction/train/train.csv (14993, 24)\n"}
+,{"stream_name":"stdout","time":376.758409268,"data":"profiles 14993 rescuers 5595 still waiting after 100 days: 28.0%\n"}
+,{"stream_name":"stdout","time":376.925729257,"data":"['is_cat', 'age_months', 'mixed', 'has_name', 'gender', 'size', 'fur', 'vaccinated', 'dewormed', 'sterilized', 'health'
