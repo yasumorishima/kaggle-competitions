@@ -1,0 +1,146 @@
+request: ntl-status-1224-klist3
+run: 51599893479  status: success  action: status  dir: name-that-llm/.  submit: no
+kernel:   version: 
+memo: List public QCC notebooks (titles only) to find the Fortysix walkthrough prose.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-12-22 06:00:12.903000,ntl12-glmlik: ntl10-qlr4 + own GLM-5.3-Flash/GLM-5.3 likelihood reader (OOF +0.055) v1 one pass (#26) [run 50985798146],SubmissionStatus.COMPLETE,0.588,
+submission.parquet,2026-12-19 15:39:18.783000,ntl10-qlr4: own stack + rel + pool 18-class + within-family + own Qwen3-4B LoRA reader trained on Open Pool v19 (#26) [run 50496718877],SubmissionStatus.COMPLETE,0.555,
+submission.parquet,2026-12-19 06:52:33.853000,"ntl9-qlr: own stack + own Qwen3-1.7B LoRA reader (w 4, OOF +0.103) on Open Pool v19 (#26) [run 50451181782]",SubmissionStatus.COMPLETE,0.538,
+submission.parquet,2026-12-12 17:04:41.527000,"ntl7-prel: own stack + rel + pool 18-class + within-family + prompt-centred pool readers (style, SVD n-grams), Open Pool v19 as data (#26) [run 48994895077]",SubmissionStatus.COMPLETE,0.471,
+submission.parquet,2026-12-12 09:10:29.357000,"ntl6-p18famev: own stack + rel + own pool 18-class reader + own within-family readers, Open Pool v19 as data (#26) [run 48951917744]",SubmissionStatus.COMPLETE,0.473,
+submission.parquet,2026-12-12 08:36:42.207000,ntl6-famev: own TF-IDF stack + rel head + own within-family readers fit on Open Pool v19 (data only) (#26) [run 48946531304],SubmissionStatus.COMPLETE,0.458,
+submission.parquet,2026-12-08 07:32:07.867000,"ntl4-pin-distinct: public 0.730 stack (credited) + Open Pool pinned to v19 (dennis6886 idea, credited) + own distinct-pair rule (#26) [run 48011100995]",SubmissionStatus.COMPLETE,0.722,
+submission.parquet,2026-12-07 18:45:43.543000,ntl3-guard: public 0.730 stack (credited) + own V1 guard (V1 may only move labels inside the GLM pair) (#26) [run 47894176133],SubmissionStatus.COMPLETE,0.699,
+submission.parquet,2026-12-05 22:24:40.253000,"ntl2-cover: public 0.730 stack (credited) + own pool-cover SVC refit, label clean-up, topic retrieval (#33) [run 47576618274]",SubmissionStatus.COMPLETE,0.716,
+submission.parquet,2026-12-05 03:01:04.870000,ntl1-rel: public 0.730 stack (credited) + own prompt-relative style head (#29) [run 47470674599],SubmissionStatus.COMPLETE,0.724,
+submission.parquet,2026-12-04 16:24:28.313000,"ntl0-rel: own TF-IDF stack + prompt-relative stylometric head (pair of ntl0-argmax 0.424, #26) [run 47363782042]",SubmissionStatus.COMPLETE,0.451,
+submission.parquet,2026-12-04 13:39:48.017000,ntl0-pair: own TF-IDF stack + pair pull (repeated model on one prompt shares evidence); pair of ntl0-argmax 0.424 [run 47334470511],SubmissionStatus.COMPLETE,0.423,
+submission.parquet,2026-12-04 08:36:48.737000,"ntl0-assign: own TF-IDF stack + per-prompt Hungarian (pair of ntl0-argmax, #25; OOF +0.125) [run 47288885416]",SubmissionStatus.COMPLETE,0.366,
+ntl13-tpu: yasunorim/ntl13-tpu has status "KernelWorkerStatus.QUEUED"
+kernel manwithacat/fortysix-where-the-16-qubits-went | Fortysix | Where the 16 qubits went | 2026-11-13 | votes 5
+kernel sheroleg/quantum-circuits-from-zero-1-sqrt-x-explained | Quantum Circuits from Zero: 1/sqrt(x) Explained | 2026-11-20 | votes 26
+kernel vibhanshus/qai-dependently-independent | QAI | Dependently Independent | 2026-11-13 | votes 5
+kernel manwithacat/the-real-150k-was-the-friends-we-made | The Real $150K Was the Friends We Made | 2026-12-24 | votes 211
+kernel alexchilton/24-94-lb-verified-three-task-portfolio | 24.94 LB: Verified Three-Task Portfolio | 2026-11-15 | votes 175
+kernel alexchilton/33-94-lb-which-circuits-survive-private-salt | 33.94 LB | Which Circuits Survive Private Salt? | 2026-12-24 | votes 158
+kernel ahmedberatozer/quantum-ai-df-thc-group-compression | Quantum AI - DF-THC Group Compression | 2026-11-06 | votes 125
+kernel evgendvorkin/google-quantum-ai-deep-eda-with-analogies | 🧠 Google Quantum AI | Deep EDA with Analogies | 2026-12-22 | votes 185
+kernel prvsiyan/verifier-guided-quantum-circuit-optimization | Verifier-Guided Quantum Circuit Optimization | 2026-12-10 | votes 120
+kernel manwithacat/vqcc-hedge-wizardry-notebook | VQCC Hedge Wizardry Notebook | 2026-12-03 | votes 81
+kernel somejoint/quantum-circuits-24-65-local-gm-chem-refit | Quantum Circuits | 24.65 Local GM: Chem Refit | 2026-11-04 | votes 120
+kernel dmitriigluzdov/quantum-circuit-compilation-from-source | Quantum Circuit Compilation from Source | 2026-11-07 | votes 95
+kernel goodpjw2008/qcc-shorter-chemistry-loaders-lb-33-62285 | QCC | Shorter Chemistry Loaders | LB 33.62285 | 2026-12-02 | votes 152
+kernel areebbb/qai-hidden-costs-of-quantum-circuits-33-94667 | QAI | Hidden Costs of Quantum Circuits | 33.94667 | 2026-12-24 | votes 72
+kernel busyaprime/lb-25-33133-grimoire-33-every-gate-a-pixel | LB 25.33133 | Grimoire 33: Every Gate a Pixel | 2026-11-11 | votes 60
+kernel mizeroluckygall/quantum-circuits-friends-best-public-picks-fast | Quantum Circuits | Friends Best Public Picks Fast | 2026-12-18 | votes 71
+kernel lightningv08/33-94229-15-loaders-6-fewer-toffolis | 33.94229 | 15 Loaders · 6 Fewer Toffolis | 2026-12-23 | votes 78
+kernel kirilltym/quantum-circuits-exact-gauge-5-word-qrom | Quantum Circuits | Exact Gauge + 5-Word QROM | 2026-12-12 | votes 78
+kernel kirilltym/quantum-circuits-conditional-uncompute-audit | Quantum Circuits | Conditional Uncompute Audit | 2026-11-09 | votes 53
+kernel kirilltym/quantum-circuits-retained-product-audit | Quantum Circuits | Retained Product Audit | 2026-11-13 | votes 58
+kernel kirilltym/quantum-circuits-pi-gauge-weight-refinement | Quantum Circuits | Pi-Gauge & Weight Refinement | 2026-11-08 | votes 61
+kernel asteriospanoras/qcc-33-1933-ablation-floors-human-vs-ai-next | QCC 33.1933 | Ablation, Floors, Human vs AI, Next? | 2026-11-24 | votes 52
+kernel manwithacat/fortysix-where-the-16-qubits-went | Fortysix | Where the 16 qubits went | 2026-11-13 | votes 5
+kernel areebbb/qai-cut-the-gates-keep-the-chemistry-33-25733 | QAI | Cut the Gates, Keep the Chemistry | 33.25733 | 2026-11-26 | votes 49
+kernel sheroleg/quantum-circuits-from-zero-1-sqrt-x-explained | Quantum Circuits from Zero: 1/sqrt(x) Explained | 2026-11-20 | votes 26
+kernel goodpjw2008/qcc-past-the-one-norm-kink-lb-33-9466 | QCC | Past the One-Norm Kink | LB 33.9466 | 2026-12-24 | votes 108
+kernel phucthaiv02/qcc-verified-portfolio-df-thc-retraining-study | QCC | Verified Portfolio + DF-THC Retraining Study | 2026-10-25 | votes 32
+kernel ghazarosbarseghyan91/vqcc-eda-errors-ablation-explainability-etc | VQCC EDA, errors, ablation, explainability, etc | 2026-12-24 | votes 30
+kernel mizeroluckygall/quantum-circuits-33-135-verifier-guided-refit | Quantum Circuits | 33.135 Verifier-Guided Refit | 2026-11-21 | votes 42
+kernel konradbhopenottaken/qcc-best-per-task-merge-lb-33-31051 | QCC | Best-per-task merge | LB 33.31051 | 2026-12-02 | votes 30
+kernel maoxin123/qcc-33-795-open-challenge-falsification-ledger | QCC 33.795 | Open Challenge & Falsification Ledger | 2026-12-22 | votes 44
+kernel atakanaldemir/qcc-gap-3-residue-repair-and-c43-native-compiler | QCC: Gap-3 Residue Repair and C43 Native Compiler | 2026-11-14 | votes 53
+kernel anazemcev/quantum-circuits-source-exact-compilation | Quantum Circuits | Source & Exact Compilation | 2026-10-24 | votes 31
+kernel boristown/vqcc-33-102-lb-dag-splicing-visual-guide | VQCC 33.102 LB | DAG Splicing & Visual Guide | 2026-11-21 | votes 114
+kernel anazemcev/quantum-circuits-signed-digit-memory | Quantum Circuits | Signed-Digit Memory | 2026-10-23 | votes 23
+kernel jinusun/vqcc-lb-33-83037-slack-step-kink-audit | VQCC | LB 33.83037 | Slack Step + Kink Audit | 2026-12-23 | votes 26
+kernel atakanaldemir/qcc-phase-checks-and-shorter-xor-networks | QCC: Phase Checks and Shorter XOR Networks | 2026-12-24 | votes 18
+kernel hassanabdulhafid/chronos-kickmix-verifiable-quantum-circuit-comp | Chronos-Kickmix: Verifiable Quantum Circuit Comp. | 2026-11-24 | votes 12
+kernel saddamaditya/narrowed-877q-dqi-and-progressive-r10-chemistry | Narrowed 877Q DQI and Progressive R10 Chemistry | 2026-10-27 | votes 16
+kernel varianceofx/vqcc-three-t-phase-compiler | VQCC Three T Phase Compiler | 2026-11-22 | votes 24
+kernel sigmaborov/22-85569-lb-exact-gauge-search | 22.85569 LB | Exact Gauge Search | 2026-11-02 | votes 28
+kernel ghazarosbarseghyan91/vqcc-leaf-port-chemistry-swap | VQCC leaf-port chemistry swap | 2026-12-24 | votes 29
+kernel anazemcev/q26z-alder19 | q26z-alder19 | 2026-12-17 | votes 13
+kernel manwithacat/the-real-150k-was-the-friends-we-made | The Real $150K Was the Friends We Made | 2026-12-24 | votes 211
+kernel manwithacat/vqcc-hedge-wizardry-notebook | VQCC Hedge Wizardry Notebook | 2026-12-03 | votes 81
+kernel alexchilton/24-94-lb-verified-three-task-portfolio | 24.94 LB: Verified Three-Task Portfolio | 2026-11-15 | votes 175
+kernel alexchilton/33-94-lb-which-circuits-survive-private-salt | 33.94 LB | Which Circuits Survive Private Salt? | 2026-12-24 | votes 158
+kernel evgendvorkin/google-quantum-ai-deep-eda-with-analogies | 🧠 Google Quantum AI | Deep EDA with Analogies | 2026-12-22 | votes 185
+kernel areebbb/qai-beyond-the-quantum-frontier-33-64356 | QAI | Beyond the Quantum Frontier | 33.64356 | 2026-12-18 | votes 148
+kernel yoyobar/lb-22-99-invsqrt-101-62-qubits | LB 22.99 | invsqrt 101 - 62 qubits | 2026-11-09 | votes 111
+kernel heliosli/public-dataset-pipeline-v2-updated | Public Dataset Pipeline — v2 Updated | 2026-11-15 | votes 131
+kernel ahmedberatozer/quantum-ai-df-thc-group-compression | Quantum AI - DF-THC Group Compression | 2026-11-06 | votes 125
+kernel prvsiyan/verifier-guided-quantum-circuit-optimization | Verifier-Guided Quantum Circuit Optimization | 2026-12-10 | votes 120
+kernel heliosli/baseline-pipeline-v1-starter | Baseline Pipeline — v1 Starter | 2026-11-03 | votes 133
+kernel mizeroluckygall/quantum-circuits-friends-best-public-picks-fast | Quantum Circuits | Friends Best Public Picks Fast | 2026-12-18 | votes 71
+kernel dmitriigluzdov/quantum-circuit-compilation-from-source | Quantum Circuit Compilation from Source | 2026-11-07 | votes 95
+kernel kirilltym/quantum-circuits-conditional-uncompute-audit | Quantum Circuits | Conditional Uncompute Audit | 2026-11-09 | votes 53
+kernel manwithacat/quantum-voodoo-2-electric-boogaloo | Quantum Voodoo 2: Electric Boogaloo | 2026-12-24 | votes 18
+kernel kirilltym/quantum-circuits-retained-product-audit | Quantum Circuits | Retained Product Audit | 2026-11-13 | votes 58
+kernel kirilltym/quantum-circuits-pi-gauge-weight-refinement | Quantum Circuits | Pi-Gauge & Weight Refinement | 2026-11-08 | votes 61
+kernel ozertuu/quantum-ai-fast-runner-starter-notebook | Quantum AI Fast Runner Starter Notebook | 2026-11-18 | votes 64
+kernel ozertuu/qcc-j5-portfolio-gm-33-824940 | QCC | J5 Portfolio GM 33.824940 | 2026-12-24 | votes 45
+kernel somejoint/quantum-circuits-24-65-local-gm-chem-refit | Quantum Circuits | 24.65 Local GM: Chem Refit | 2026-11-04 | votes 120
+kernel avazaku/gauge-prox-sign-copy-qrom | Gauge-Prox + Sign-Copy QROM | 2026-12-17 | votes 55
+kernel busyaprime/lb-25-33133-grimoire-33-every-gate-a-pixel | LB 25.33133 | Grimoire 33: Every Gate a Pixel | 2026-11-11 | votes 60
+kernel danishlynxthembones/gift-from-thembones-vqcc-31-67924 | Gift from ThemBones VQCC 31.67924 | 2026-11-20 | votes 81
+kernel goodpjw2008/qcc-past-the-one-norm-kink-lb-33-9466 | QCC | Past the One-Norm Kink | LB 33.9466 | 2026-12-24 | votes 108
+kernel kalidenaiarys/vqcc-verified-circuit-refinement-33-62699-lb | VQCC | Verified Circuit Refinement | 33.62699 LB | 2026-12-09 | votes 46
+kernel areebbb/qai-cut-the-gates-keep-the-chemistry-33-25733 | QAI | Cut the Gates, Keep the Chemistry | 33.25733 | 2026-11-26 | votes 49
+kernel ahoirg/qcc-reproducible-circuit-portfolio | QCC | Reproducible Circuit Portfolio | 2026-11-19 | votes 29
+kernel mizeroluckygall/quantum-circuits-33-135-verifier-guided-refit | Quantum Circuits | 33.135 Verifier-Guided Refit | 2026-11-21 | votes 42
+kernel asteriospanoras/qcc-lb-28-09535 | QCC |   LB:28.09535 | 2026-11-16 | votes 52
+kernel atakanaldemir/qcc-gap-3-residue-repair-and-c43-native-compiler | QCC: Gap-3 Residue Repair and C43 Native Compiler | 2026-11-14 | votes 53
+kernel mrmeows/21-0-circuits-let-s-all-reach-the-plateau | 21.0 circuits, let's all reach the plateau! | 2026-10-27 | votes 56
+kernel asteriospanoras/the-qubit-trap-why-fewer-toffolis-can-lose | The Qubit Trap | Why Fewer Toffolis Can Lose | 2026-12-05 | votes 92
+kernel maoxin123/qcc-v27-a-44-qubit-invsqrt-on-the-28-09-frontier | QCC v27 | a 44-qubit invsqrt on the 28.09 frontier | 2026-11-17 | votes 59
+kernel kirilltym/quantum-circuits-four-loaders-eight-toffolis | Quantum Circuits | Four Loaders, Eight Toffolis | 2026-11-04 | votes 49
+kernel asteriospanoras/qcc-28-18084-could-be-top-1-public-try-it | QCC 28.18084? | Could Be Top 1 public | Try It | 2026-11-17 | votes 63
+kernel phucthaiv02/qcc-verified-portfolio-df-thc-retraining-study | QCC | Verified Portfolio + DF-THC Retraining Study | 2026-10-25 | votes 32
+kernel kozykappa/vqcc-33-6431824281-lb-gauge-refit-2-4e-6 | VQCC | 33.6431824281 LB | Gauge Refit +2.4e-6 | 2026-12-18 | votes 121
+kernel kalidenaiarys/vqcc-33-94354-phase-blocks-and-dqi-sensitivity | VQCC 33.94354 | Phase Blocks and DQI Sensitivity | 2026-12-24 | votes 17
+kernel maoxin123/qcc-28-24-4-022-toffoli-chemistry-loaders | QCC 28.24 | 4,022-Toffoli chemistry loaders | 2026-11-20 | votes 52
+kernel thomasgamet/quantum-attempt-reset | Quantum Attempt - Reset | 2026-12-23 | votes 33
+kernel evgendvorkin/google-quantum-ai-deep-eda-with-analogies | 🧠 Google Quantum AI | Deep EDA with Analogies | 2026-12-22 | votes 185
+kernel alexchilton/24-94-lb-verified-three-task-portfolio | 24.94 LB: Verified Three-Task Portfolio | 2026-11-15 | votes 175
+kernel alexchilton/33-94-lb-which-circuits-survive-private-salt | 33.94 LB | Which Circuits Survive Private Salt? | 2026-12-24 | votes 158
+kernel ahmedberatozer/quantum-ai-df-thc-group-compression | Quantum AI - DF-THC Group Compression | 2026-11-06 | votes 125
+kernel yoyobar/lb-22-99-invsqrt-101-62-qubits | LB 22.99 | invsqrt 101 - 62 qubits | 2026-11-09 | votes 111
+kernel kozykappa/vqcc-33-6431824281-lb-gauge-refit-2-4e-6 | VQCC | 33.6431824281 LB | Gauge Refit +2.4e-6 | 2026-12-18 | votes 121
+kernel areebbb/qai-beyond-the-quantum-frontier-33-64356 | QAI | Beyond the Quantum Frontier | 33.64356 | 2026-12-18 | votes 148
+kernel ozertuu/vqcc-33-68119-hybrid-carry-reuse-dqi-lab | VQCC 33.68119+ | Hybrid Carry Reuse & DQI Lab | 2026-12-22 | votes 143
+kernel heliosli/public-dataset-pipeline-v2-updated | Public Dataset Pipeline — v2 Updated | 2026-11-15 | votes 131
+kernel somejoint/quantum-circuits-24-65-local-gm-chem-refit | Quantum Circuits | 24.65 Local GM: Chem Refit | 2026-11-04 | votes 120
+kernel syed3000/vqcc-own-circuit-portfolio-notebook | VQCC Own-Circuit Portfolio Notebook | 2026-11-20 | votes 97
+kernel kirilltym/quantum-circuits-conditional-uncompute-audit | Quantum Circuits | Conditional Uncompute Audit | 2026-11-09 | votes 53
+kernel mizeroluckygall/quantum-circuits-friends-best-public-picks-fast | Quantum Circuits | Friends Best Public Picks Fast | 2026-12-18 | votes 71
+kernel dmitriigluzdov/quantum-circuit-compilation-from-source | Quantum Circuit Compilation from Source | 2026-11-07 | votes 95
+kernel manwithacat/vqcc-hedge-wizardry-notebook | VQCC Hedge Wizardry Notebook | 2026-12-03 | votes 81
+kernel kirilltym/quantum-circuits-retained-product-audit | Quantum Circuits | Retained Product Audit | 2026-11-13 | votes 58
+kernel kirilltym/quantum-circuits-pi-gauge-weight-refinement | Quantum Circuits | Pi-Gauge & Weight Refinement | 2026-11-08 | votes 61
+kernel avazaku/gauge-prox-sign-copy-qrom | Gauge-Prox + Sign-Copy QROM | 2026-12-17 | votes 55
+kernel kirilltym/quantum-circuits-exact-gauge-5-word-qrom | Quantum Circuits | Exact Gauge + 5-Word QROM | 2026-12-12 | votes 78
+kernel maoxin123/lb-25-09-syed-circuits-refit-chem-weights | LB 25.09 | Syed circuits + refit chem weights | 2026-11-07 | votes 16
+kernel asteriospanoras/qcc-28-18084-could-be-top-1-public-try-it | QCC 28.18084? | Could Be Top 1 public | Try It | 2026-11-17 | votes 63
+kernel maoxin123/qcc-v25-coded-word-chemistry | QCC v25 | coded-word chemistry | 2026-11-13 | votes 57
+kernel asteriospanoras/qcc-lb-28-09535 | QCC |   LB:28.09535 | 2026-11-16 | votes 52
+kernel maoxin123/lb-24-94-chem-weight-refit-on-syed-loaders | LB 24.94 | Chem weight refit on Syed loaders | 2026-11-06 | votes 13
+kernel maoxin123/qcc-33-314-37-qubit-invsqrt-at-60-639 | QCC 33.314 | 37-qubit invsqrt at 60,639 | 2026-11-29 | votes 56
+kernel mizeroluckygall/quantum-circuits-33-9435-one-borrowed-qubit-fast | Quantum Circuits | 33.9435 One Borrowed Qubit Fast | 2026-12-23 | votes 38
+kernel prvsiyan/verifier-guided-quantum-circuit-optimization | Verifier-Guided Quantum Circuit Optimization | 2026-12-10 | votes 120
+kernel danishlynxthembones/gift-from-thembones-vqcc-31-67924 | Gift from ThemBones VQCC 31.67924 | 2026-11-20 | votes 81
+kernel kalidenaiarys/vqcc-verified-circuit-refinement-33-62699-lb | VQCC | Verified Circuit Refinement | 33.62699 LB | 2026-12-09 | votes 46
+kernel mizeroluckygall/quantum-circuits-33-135-verifier-guided-refit | Quantum Circuits | 33.135 Verifier-Guided Refit | 2026-11-21 | votes 42
+kernel maoxin123/qcc-33-795-open-challenge-falsification-ledger | QCC 33.795 | Open Challenge & Falsification Ledger | 2026-12-22 | votes 44
+kernel kirilltym/quantum-circuits-four-loaders-eight-toffolis | Quantum Circuits | Four Loaders, Eight Toffolis | 2026-11-04 | votes 49
+kernel ozertuu/qcc-j5-portfolio-gm-33-824940 | QCC | J5 Portfolio GM 33.824940 | 2026-12-24 | votes 45
+kernel busyaprime/lb-25-33133-grimoire-33-every-gate-a-pixel | LB 25.33133 | Grimoire 33: Every Gate a Pixel | 2026-11-11 | votes 60
+kernel ozertuu/quantum-ai-fast-runner-starter-notebook | Quantum AI Fast Runner Starter Notebook | 2026-11-18 | votes 64
+kernel ahoirg/qcc-reproducible-circuit-portfolio | QCC | Reproducible Circuit Portfolio | 2026-11-19 | votes 29
+kernel atakanaldemir/qcc-gap-3-residue-repair-and-c43-native-compiler | QCC: Gap-3 Residue Repair and C43 Native Compiler | 2026-11-14 | votes 53
+kernel goodpjw2008/qcc-past-the-one-norm-kink-lb-33-9466 | QCC | Past the One-Norm Kink | LB 33.9466 | 2026-12-24 | votes 108
+kernel atakanaldemir/quantum-circuits-iso-gap-dqi-h5 | Quantum Circuits: Iso-Gap + DQI h5 | 2026-11-13 | votes 53
+kernel konradbhopenottaken/qcc-best-per-task-merge-lb-33-31051 | QCC | Best-per-task merge | LB 33.31051 | 2026-12-02 | votes 30
+
+output files:
