@@ -69,6 +69,18 @@ for k in range(P):
             SPL[k] = (b, Lf, H)
             break
     assert k in SPL, k
+# trim: top bits of R0 that are the same constant for every M are not kept during the Horner (arithmetic mod 2^n is
+# exact on the low bits); they are re-created as fresh constant qubits only for the shift and the rotations.
+TRIM = []
+if 'trim' in OPT:
+    for j in range(WID[0] - 1, SPL[0][0], -1):
+        bj = (LV[0] >> j) & 1
+        if bj.min() != bj.max(): break
+        TRIM.append(int(bj[0]))
+    TRIM = TRIM[::-1]                         # constant values of bits WID0-len(TRIM) .. WID0-1 (little endian)
+    b0, L0, H0 = SPL[0]
+    SPL[0] = (b0, L0, H0 & ((1 << (WID[0] - b0 - len(TRIM))) - 1))
+    print('trim: constant top bits of R0 (little endian):', TRIM)
 
 bld = km.CircuitBuilder()
 for o in OPT:
@@ -131,7 +143,7 @@ def load():
     REG[P] = bld.alloc_qubits(WID[P])
     for k in range(P - 1, -1, -1):
         b = SPL[k][0]
-        lo = bld.alloc_qubits(b); vb = bld.alloc_qubits(1)[0]; hi = bld.alloc_qubits(WID[k] - b)
+        lo = bld.alloc_qubits(b); vb = bld.alloc_qubits(1)[0]; hi = bld.alloc_qubits(WID[k] - b - (len(TRIM) if k == 0 else 0))
         REG[k] = dict(lo=lo, vb=vb, hi=hi)
     tg, table = tgt_and_table()
     with bld.unary_iteration(addr, range(1 << (K - 2), 1 << K)) as it:
@@ -234,7 +246,11 @@ for k in range(P - 1, -1, -1):
 
 bld.info_tag('@stage:shift')
 ext = PAD[:10] if PAD is not None else bld.alloc_qubits(10)
-Y = km.array(list(num(0)[:F[0] + 1]) + list(ext))
+CQ = bld.alloc_qubits(len(TRIM)) if TRIM else []
+for q, v in zip(CQ, TRIM):
+    if v: bld.x(q)
+Y = km.array(list(num(0)[:F[0] + 1]) + list(CQ) + list(ext))
+assert len(Y) == F[0] + 11
 W = len(Y)
 bld.left_rotate(Y, s)
 bld.info_tag('@stage:phase')
@@ -246,6 +262,9 @@ for q in range(max(drop, 0), W):
 bld.info_tag('@stage:unshift')
 bld.right_rotate(Y, s)
 if PAD is None: bld.free(ext)
+for q, v in zip(CQ, TRIM):
+    if v: bld.x(q)
+if TRIM: bld.free(CQ)
 for k in range(P):
     bld.info_tag(f'@stage:unlevel{k}'); level(k, inverse=True)
 if PAD is not None: bld.free(PAD)
