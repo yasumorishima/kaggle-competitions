@@ -9,7 +9,11 @@ name: QCC Kernel
 #   id       a new id for every request (required); a request whose id already
 #            appears in requests/results/ is skipped, so a replayed file never reruns
 #   memo     why this run (required)
-#   action   "kernel" (push a kernel and wait for it)
+#   action   "kernel" (push a kernel and wait for it),
+#            "keygen" (make an RSA-4096 key pair inside the job: the private key goes only into a new private
+#                      Kaggle dataset named by "dataset", the public key is committed as qcc/gha/<name>_pub.pem;
+#                      own fits are then pushed only encrypted to that public key, and a private kernel decrypts them),
+#            "dataset" (create or version a private dataset from dir/dataset-metadata.json; encrypted files only)
 #   dir      a directory under qcc/ holding kernel-metadata.json (and build.sh, optional)
 # Search and diagnostic kernels only (for example the TPU loader search): nothing is ever submitted from here (submissions go through qcc-kaggle.yml).
 
@@ -58,11 +62,18 @@ jobs:
           memo = str(r.get("memo", "")).strip()
           assert memo, "memo is required"
           action = r.get("action")
-          assert action == "kernel", "action must be kernel"
-          d = str(r.get("dir", ""))
-          assert d and ".." not in d and not d.startswith("/"), "dir must be relative, without .."
-          d = os.path.join("qcc", d)
-          assert os.path.isdir(d), f"not found: {d}"
+          assert action in ("kernel", "keygen", "dataset"), "action must be kernel, keygen or dataset"
+          ds = ""
+          if action == "keygen":
+              ds = str(r.get("dataset", "")).strip()
+              import re
+              assert re.fullmatch(r"yasunorim/[a-z0-9-]{3,50}", ds), "dataset must be yasunorim/<slug>"
+              d = "qcc/gha"; os.makedirs(d, exist_ok=True)
+          else:
+              d = str(r.get("dir", ""))
+              assert d and ".." not in d and not d.startswith("/"), "dir must be relative, without .."
+              d = os.path.join("qcc", d)
+              assert os.path.isdir(d), f"not found: {d}"
           submit = False
           nowait = r.get("wait", "") == "no"
           assert not (submit and nowait), "submit needs the wait"
@@ -70,10 +81,42 @@ jobs:
           ver = str(r.get("version", "")).strip()
           assert ver == "" or ver.isdigit(), "version must be a number"
           with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"KEYDS={ds}\n")
               f.write(f"RID={rid}\nACTION={action}\nDIR={d}\nSUBMIT={'yes' if submit else 'no'}\nNOWAIT={'yes' if nowait else 'no'}\nMSG={msg}\nPUSHV={ver}\n")
               f.write("MEMO<<__EOF__\n" + memo + "\n__EOF__\n")
           print(action, d, "submit" if submit else "no submit", "|", memo)
           PY
+
+      - name: Key pair (private key only to a private Kaggle dataset)
+        if: env.ACTION == 'keygen' && env.SKIP != 'yes'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -o pipefail
+          kaggle datasets status "$KEYDS" >/dev/null 2>&1 && { echo "::error::$KEYDS already exists; not replacing its key"; exit 1; }
+          K=$(mktemp -d); umask 077
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$K/priv.pem" 2>/dev/null
+          NAME=${KEYDS#yasunorim/}
+          openssl pkey -in "$K/priv.pem" -pubout -out "qcc/gha/${NAME}_pub.pem"
+          printf '{"title": "%s", "id": "%s", "licenses": [{"name": "CC0-1.0"}]}\n' "$NAME" "$KEYDS" > "$K/dataset-metadata.json"
+          kaggle datasets create -p "$K" 2>&1 | tee /tmp/out.txt
+          rm -rf "$K"
+          grep -qi "error" /tmp/out.txt && { echo "::error::dataset create failed"; exit 1; } || true
+          echo "KEYPUB=qcc/gha/${NAME}_pub.pem" >> "$GITHUB_ENV"
+
+      - name: Dataset create or version (private)
+        if: env.ACTION == 'dataset' && env.SKIP != 'yes'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -o pipefail
+          ID=$(python -c "import json;print(json.load(open('$DIR/dataset-metadata.json'))['id'])")
+          if kaggle datasets status "$ID" >/dev/null 2>&1; then
+            kaggle datasets version -p "$DIR" -m "$MSG" 2>&1 | tee /tmp/out.txt
+          else
+            kaggle datasets create -p "$DIR" 2>&1 | tee /tmp/out.txt
+          fi
+          sleep 90; kaggle datasets status "$ID" 2>&1 | tee -a /tmp/out.txt
 
       - name: Kernel push, wait, (submit)
         if: env.ACTION == 'kernel' && env.SKIP != 'yes'
@@ -135,6 +178,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           test -s /tmp/kout/numbers.csv && cp /tmp/kout/numbers.csv "qcc/requests/results/numbers-${RUN_ID}.csv" && git add "qcc/requests/results/numbers-${RUN_ID}.csv" || true
+          test -n "${KEYPUB:-}" && test -s "$KEYPUB" && git add "$KEYPUB" || true
           git add "$out"
           git commit -q -m "qcc: kernel outcome ${RUN_ID}"
           for i in 1 2 3 4 5; do

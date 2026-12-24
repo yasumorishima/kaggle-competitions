@@ -1,7 +1,6 @@
 {
- "id": "trim-cpu-k5",
- "memo": "Search only, no submission. Same solver as trim-tpu-1 (still queued on the TPU), one loader (k5) on a 4-core CPU kernel for 8 h, so idle CPU sessions work while the TPU queue waits; also checks that the organizer kickmix imports and the k11 self-test closes on Kaggle. Odds of a hit about 1%. kaggle-notes #3.",
- "action": "kernel",
- "dir": "kernels/trim_cpu5",
- "wait": "no"
+ "id": "chem-keygen-1",
+ "action": "keygen",
+ "dataset": "yasunorim/qcc-chem-key",
+ "memo": "Key pair for own chemistry fits: private key only into the private dataset yasunorim/qcc-chem-key (made and filled inside the job, never printed or committed); public key committed as qcc/gha/qcc-chem-key_pub.pem. Own fits (fit_B52 etc.) are then committed only encrypted, so no organiser-derived tensor is readable in this public repo. kaggle-notes #3."
 }
