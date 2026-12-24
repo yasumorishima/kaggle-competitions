@@ -1,0 +1,15 @@
+{
+ "id": "yasunorim/overlooked-fund-who-will-wait",
+ "title": "Overlooked Fund: who will wait",
+ "code_file": "analysis.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_tpu": false,
+ "enable_internet": false,
+ "dataset_sources": [],
+ "competition_sources": ["petfinder-adoption-prediction"],
+ "kernel_sources": [],
+ "model_sources": []
+}
