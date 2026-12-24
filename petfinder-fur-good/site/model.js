@@ -7,8 +7,8 @@ export function makeModel(m) {
   const predictVec = x => cal(m.trees.reduce((s, t) => s + leaf(t, x), 0));
   const predict = p => predictVec(vec(p));
   const rank = p => { const v = predict(p); let i = 0; while (i < 100 && m.quantiles[i + 1] <= v) i++; return i; };   // percentile among past pets
-  // the score that moves money: photos, videos, text and name are set to the same values for every pet, so leaving them out changes nothing
-  const complete = p => ({ ...p, photos: 5, words: 60, has_name: 1, videos: 0 });
+  // the score that moves money: photos, videos, text, name and care already given are the same for every pet, so they cannot change a share
+  const complete = p => ({ ...p, photos: 5, words: 60, has_name: 1, videos: 0, vaccinated: 2, dewormed: 1, sterilized: 2 });
   const fairScore = p => predict(complete(p));
   // what pushed this pet up or down: swap one answer at a time for the typical pet's
   const typical = { is_cat: 0, age_months: 3, mixed: 1, has_name: 1, gender: 2, size: 2, fur: 1, vaccinated: 2, dewormed: 1, sterilized: 2, health: 1, quantity: 1, fee: 0, photos: 3, videos: 0, words: 50 };
@@ -17,7 +17,13 @@ export function makeModel(m) {
 }
 
 // Splits a gift. Weight = fair chance of waiting x what is still missing from the goal. No pet gets more than it needs.
+// A small gift goes to four pets. Only when their goals are full does the rest move on to the next four.
 export function splitGift(sen, pets, score, places = 4) {
+  const lines = []; let left = sen, rest = pets;
+  while (left > 0) { const r = splitOnce(left, rest, score, places); if (!r.lines.length) break; lines.push(...r.lines); left = r.unused; const done = new Set(r.lines.map(l => l.pet.id)); rest = rest.filter(p => !done.has(p.id)); }
+  return { lines, unused: left };
+}
+function splitOnce(sen, pets, score, places) {
   const open = pets.map(p => ({ p, need: Math.max(0, p.goal - p.raised), s: score(p) })).filter(o => o.need > 0);
   const chosen = open.map(o => ({ ...o, w: o.s * (o.need / o.p.goal) })).sort((a, b) => b.w - a.w).slice(0, places);
   let left = Math.min(sen, chosen.reduce((s, o) => s + o.need, 0)); const out = new Map(chosen.map(o => [o, 0]));
