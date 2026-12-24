@@ -82,10 +82,38 @@ if 'trim' in OPT:
     SPL[0] = (b0, L0, H0 & ((1 << (WID[0] - b0 - len(TRIM))) - 1))
     print('trim: constant top bits of R0 (little endian):', TRIM)
 
+# split0=b1: level 0 in two phases.  Phase 1 adds every row's bits < b1 into (lowx[:b1] + a w-bit counter CNT);
+# phase 2 adds the bits >= b1 into lowx[b1:] (mod 2^(22-b1)), then lowx[b1:] += CNT.  Exact because
+# floor((L+S)/2^b1) = (L>>b1) - B + sum(+-(A>>b1)) + floor((L%2^b1 + B 2^b1 + sum(+-(A%2^b1)))/2^b1).
+SP0 = [int(o[7:]) for o in OPT if o.startswith('split0=')]
+SP0 = SP0[0] if SP0 else None
+if SP0:
+    b1 = SP0; T_ = M & ((1 << NT) - 1); R1_ = LV[1]
+    Sx = np.zeros_like(M)
+    for i, sh in PM.rows(K, P, F, 0):
+        part = (R1_ >> sh) & ((1 << b1) - 1); Sx += np.where(((T_ >> i) & 1) == 1, -part, part)
+    smn = np.full(1 << K, 1 << 40, dtype=np.int64); smx = np.full(1 << K, -(1 << 40), dtype=np.int64)
+    np.minimum.at(smn, A_, Sx); np.maximum.at(smx, A_, Sx)
+    Lc = SPL[0][1]; lm = Lc & ((1 << b1) - 1)
+    B0 = np.maximum(0, -((lm + smn) >> b1))            # smallest B >= 0 with lm + B 2^b1 + smin >= 0
+    top = lm + B0 * (1 << b1) + smx
+    W0 = int(top[cells].max()).bit_length() - b1
+    B0[~np.isin(np.arange(1 << K), cells)] = 0
+    MIDV = ((Lc >> b1) - B0) & ((1 << (SPL[0][0] + 1 - b1)) - 1)
+    print(f'split0: b1={b1} counter bits {W0}')
 bld = km.CircuitBuilder()
 for o in OPT:
     if o.startswith('qmax='):
         bld.set_max_qubits(int(o[5:]))
+if 'peak' in OPT:                              # per-stage peak of live qubits (own bookkeeping around the builder)
+    class _PB:
+        def __init__(s_, b): s_.b = b; s_.live = 22; s_.stage = 'norm'; s_.pk = {}
+        def __getattr__(s_, n): return getattr(s_.b, n)
+        def _note(s_): s_.pk[s_.stage] = max(s_.pk.get(s_.stage, 0), s_.live)
+        def alloc_qubits(s_, n, *a, **kw): s_.live += n; s_._note(); return s_.b.alloc_qubits(n, *a, **kw)
+        def free(s_, qs, *a, **kw): s_.live -= len(list(qs)); return s_.b.free(qs, *a, **kw)
+        def info_tag(s_, t, *a, **kw): s_.stage = t.split(':')[-1]; s_._note(); return s_.b.info_tag(t, *a, **kw)
+    bld = _PB(bld)
 x = bld.create_quantum_register(22, 'x')
 
 # ---------- N ----------
@@ -131,6 +159,9 @@ def tgt_and_table():
         else:
             r = REG[k]; b, L, H = SPL[k]
             q = list(r['lo']) + [r['vb']] + list(r['hi']); val = L | (H << (b + 1))
+            if k == 0 and SP0:
+                val = (L & ((1 << SP0) - 1)) | (MIDV << SP0) | (H << (b + 1)) | (B0 << len(q))
+                q = q + list(r['cnt'])
         parts.append((offs, val)); qs += q; offs += len(q)
     for adr in cells:
         w = 0
@@ -145,6 +176,7 @@ def load():
         b = SPL[k][0]
         lo = bld.alloc_qubits(b); vb = bld.alloc_qubits(1)[0]; hi = bld.alloc_qubits(WID[k] - b - (len(TRIM) if k == 0 else 0))
         REG[k] = dict(lo=lo, vb=vb, hi=hi)
+        if k == 0 and SP0: REG[k]['cnt'] = bld.alloc_qubits(W0)
     tg, table = tgt_and_table()
     with bld.unary_iteration(addr, range(1 << (K - 2), 1 << K)) as it:
         for v, mq in it:
@@ -228,7 +260,18 @@ def level(k, inverse=False):
             fn(1, target=r['hi'], control=r['vb'])
     if inverse:
         carry(bld.isub)
+    if k == 0 and SP0:
+        ops2 = []
+        lo_t = km.array(list(lowx[:SP0]) + list(r['cnt'])); mid = lowx[SP0:]
+        for off, tgt, c in ops:
+            assert len(tgt) == len(lowx)
+            ops2.append((off[:SP0], lo_t, c))
+        for off, tgt, c in ops:
+            if len(off) > SP0: ops2.append((off[SP0:], mid, c))
+        ops = ops2 + [(r['cnt'], mid, None)]
     for off, tgt, c in (reversed(ops) if inverse else ops):
+        if c is None:
+            (own_sub if inverse else own_add)(off, tgt); continue
         for q in tgt: bld.cx(c, q)
         (ADD[1] if inverse else ADD[0])(off, tgt) if 'gadd' in OPT else \
             (bld.isub if inverse else bld.iadd)(off, target=tgt)
@@ -414,6 +457,7 @@ st = circ.operation_statistics()
 print(f'v2 K={K} p={P} F={F[::-1]} widths={[WID[k] for k in range(P, -1, -1)]} split={[SPL[k][0] for k in range(P-1,-1,-1)]}'
       f' lowcut={LOWCUT} opts={sorted(OPT)}: Q={circ.num_qubits} Toffoli={st.num_toffoli_like} T={st.num_t_like}'
       f' rot={st.num_z_pow(min_clifford_hierarchy_level=4)} rows={NROWS}')
+if 'peak' in OPT: print('peak live qubits per stage:', bld.pk)
 if 'acct' in OPT:
     import collections
     cnt = collections.Counter(); cur = 'norm'
