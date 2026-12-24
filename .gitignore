@@ -254,3 +254,6 @@ NEXT_SESSION.md
 kaggriculture/opponents/
 kaggriculture/sweep_*/
 kaggriculture/diag/_variants/
+
+# temporary git worktrees made for helper agents (never commit)
+.claude/worktrees/
