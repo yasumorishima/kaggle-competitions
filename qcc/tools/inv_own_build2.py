@@ -8,8 +8,15 @@ Differences against inv_own_build.py (v1):
          lo+vb with L = C_k mod 2^b (+2^b if needed) so that L + S stays in [0, 2^(b+1)) for every signed row sum S,
          and hi with (C_k - L) >> b; after the rows hi += vb.
   nshift normalisation by a controlled shift (22-a CSWAPs, the top a bits are known 0) instead of a rotation (22).
+  pad    allocate the 10 shift-extension qubits before the Horner and zero-pad short row offsets with them, so the
+         library adder can use the offset as workspace (smaller clean workspace at the level-0 peak)
+  gadd   own ripple adder for every Horner row and carry: AND carries by init_and, uncomputed by measurement
+         (del_and), len(target)-1 Toffoli even when the offset is short (no padding qubits needed)
   qmax=N kickmix builder qubit limit (the library then trades workspace for Toffolis).
-Best measured (12-24): K=9 p=2 F=8 20 29 lowcut 38 'nshift': organiser's verifier PASS on every x x 2 shots,
+Best measured (12-24, v2b): K=9 p=2 F=8 20 29 lowcut 37 'nshift gadd tab=qcc/data/invsqrt/Ctuned_8_20_29_37.npy' (tables from the
+own per-cell C1/C2 tuning, scratchpad py/tune.py): verifier PASS on every x x 2 shots, 0 failures, score 192,150.4,
+Q 105, Toffoli 1,586, 34 rotations, worst 0.914 (sha b3087ba2...).
+Earlier (12-24): K=9 p=2 F=8 20 29 lowcut 38 'nshift': organiser's verifier PASS on every x x 2 shots,
   Q 106, Toffoli 1,840, T 1, rotations 35, score 222,508 (v1: 318,192).
 usage: python3.13 -I inv_own_build2.py <kickmix dir> K p F_p .. F_0 lowcut out.kmb [options]
 """
@@ -27,6 +34,9 @@ F = list(map(int, sys.argv[4:5 + P]))[::-1]
 LOWCUT = int(sys.argv[5 + P]); OUT = sys.argv[6 + P]; OPT = set(sys.argv[7 + P:])
 NT = 22 - K
 C = HM.recenter(K, P, F, PM.fit_tables(K, P, F))
+for o in OPT:
+    if o.startswith('tab='):                 # tables tuned offline (pickle of the C array, e.g. per-cell tuned C1/C2)
+        C = np.load(o[4:], allow_pickle=False) if o.endswith('.npy') else __import__('pickle').load(open(o[4:], 'rb'))
 
 # ---------- classical layout from the exact model ----------
 M = np.arange(1 << 20, 1 << 22, dtype=np.int64)
@@ -131,6 +141,45 @@ def unload():
 NROWS = 0
 
 
+def own_add(off, tgt):
+    """tgt += off (mod 2^len(tgt)), off may be shorter (zero-extended implicitly).  Own ripple adder with AND carries
+    (init_and) uncomputed by measurement (del_and): len(tgt)-1 Toffoli; the zero-extended part is an AND chain."""
+    n, m = len(tgt), len(off)
+    if n == 0: return
+    cs = bld.alloc_qubits(n - 1) if n > 1 else []
+    c = lambda i: cs[i - 1]                      # carry into bit i (i >= 1)
+    for i in range(n - 1):
+        if i < m:
+            if i: bld.cx(c(i), off[i]); bld.cx(c(i), tgt[i])
+            bld.init_and(off[i], tgt[i], c(i + 1))
+            if i: bld.cx(c(i), c(i + 1))
+        else:
+            bld.init_and(tgt[i], c(i), c(i + 1))
+    j = n - 1
+    if j < m: bld.cx(off[j], tgt[j])
+    if j: bld.cx(c(j), tgt[j])
+    for i in range(n - 2, -1, -1):
+        if i < m:
+            if i: bld.cx(c(i), c(i + 1))
+            bld.del_and(off[i], tgt[i], c(i + 1))
+            if i: bld.cx(c(i), off[i])
+            bld.cx(off[i], tgt[i])
+        else:
+            bld.del_and(tgt[i], c(i), c(i + 1))
+            bld.cx(c(i), tgt[i])
+    if cs: bld.free(cs)
+
+
+def own_sub(off, tgt):
+    for q in tgt: bld.x(q)
+    own_add(off, tgt)
+    for q in tgt: bld.x(q)
+
+
+ADD = (own_add, own_sub) if 'gadd' in OPT else (lambda o, target: bld.iadd(o, target=target),
+                                                 lambda o, target: bld.isub(o, target=target))
+
+
 def level(k, inverse=False):
     global NROWS
     r = REG[k]; b = SPL[k][0]
@@ -143,25 +192,37 @@ def level(k, inverse=False):
         else: off, tgt = src, lowx[-sh:]
         if len(tgt) == 0: continue
         off = off[:len(tgt)]
+        if PAD is not None and len(off) < len(tgt):        # zero-pad the offset with the clean shift-extension qubits
+            off = km.array(list(off) + list(PAD[:len(tgt) - len(off)]))
         ops.append((off, tgt, x[i]))
     NROWS += len(ops)
+    def carry(fn):                                       # hi +-= vb
+        if 'gadd' in OPT:
+            (own_add if fn == bld.iadd else own_sub)(km.array([r['vb']]), r['hi'])
+        elif PAD is not None:
+            fn(km.array([r['vb']] + list(PAD[:len(r['hi']) - 1])), target=r['hi'])
+        else:
+            fn(1, target=r['hi'], control=r['vb'])
     if inverse:
-        bld.isub(1, target=r['hi'], control=r['vb'])
+        carry(bld.isub)
     for off, tgt, c in (reversed(ops) if inverse else ops):
         for q in tgt: bld.cx(c, q)
-        (bld.isub if inverse else bld.iadd)(off, target=tgt)
+        (ADD[1] if inverse else ADD[0])(off, tgt) if 'gadd' in OPT else \
+            (bld.isub if inverse else bld.iadd)(off, target=tgt)
         for q in tgt: bld.cx(c, q)
     if not inverse:
-        bld.iadd(1, target=r['hi'], control=r['vb'])
+        carry(bld.iadd)
 
 
 bld.info_tag('@stage:load')
 load()
+NPAD = max([int(o[4:]) for o in OPT if o.startswith('pad=')] + [10 if 'pad' in OPT else 0])
+PAD = bld.alloc_qubits(max(NPAD, 10)) if NPAD else None
 for k in range(P - 1, -1, -1):
     bld.info_tag(f'@stage:level{k}'); level(k)
 
 bld.info_tag('@stage:shift')
-ext = bld.alloc_qubits(10)
+ext = PAD[:10] if PAD is not None else bld.alloc_qubits(10)
 Y = km.array(list(num(0)[:F[0] + 1]) + list(ext))
 W = len(Y)
 bld.left_rotate(Y, s)
@@ -173,9 +234,10 @@ for q in range(max(drop, 0), W):
         bld.z_pow(Y[q], 2.0**(1 - kk) if kk <= 60 else 0)
 bld.info_tag('@stage:unshift')
 bld.right_rotate(Y, s)
-bld.free(ext)
+if PAD is None: bld.free(ext)
 for k in range(P):
     bld.info_tag(f'@stage:unlevel{k}'); level(k, inverse=True)
+if PAD is not None: bld.free(PAD)
 bld.info_tag('@stage:unload')
 unload()
 bld.info_tag('@stage:unnorm')
