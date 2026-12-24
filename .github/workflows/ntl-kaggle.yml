@@ -111,6 +111,22 @@ jobs:
           for k in $KS; do echo "$k: $(kaggle kernels status yasunorim/$k 2>&1 | tail -1)" | tee -a /tmp/out.txt; done
           mkdir -p /tmp/pout && kaggle kernels output yasunorim/${KS%% *} -p /tmp/pout >/dev/null 2>&1 || true
           ls /tmp/pout | tee -a /tmp/out.txt
+          # "list": yes -> the open competitions with a prize or medals (public facts only)
+          python - <<'PY' | tee -a /tmp/out.txt
+          import json, os, time, urllib.request
+          if json.load(open("name-that-llm/requests/kaggle.json")).get("list") == "yes":
+              seen, now = {}, time.strftime("%Y-%m-%dT%H:%M")
+              for q in ("sortBy=recentlyCreated&page=1", "sortBy=recentlyCreated&page=2", "sortBy=recentlyCreated&page=3", "sortBy=prize&page=1"):
+                  try:
+                      r = urllib.request.Request("https://www.kaggle.com/api/v1/competitions/list?" + q, headers={"Authorization": "Bearer " + os.environ["KAGGLE_API_TOKEN"]})
+                      for c in json.load(urllib.request.urlopen(r, timeout=60)): seen[c["ref"].split("/")[-1]] = c
+                  except Exception as e: print("list", q, type(e).__name__, str(e)[:60])
+                  time.sleep(3)
+              for k, c in sorted(seen.items(), key=lambda x: x[1].get("deadline") or ""):
+                  if (c.get("deadline") or "") < now: continue
+                  print("comp", k, "|", c.get("title"), "|", c.get("category"), "|", c.get("reward"), "| medal", c.get("awardsPoints"), "| start", (c.get("enabledDate") or "")[:10],
+                        "| end", (c.get("deadline") or "")[:10], "| teams", c.get("teamCount"), "| in", c.get("userHasEntered"), "|", c.get("evaluationMetric"), "| nb", c.get("isKernelsSubmissionsOnly"), "|", (c.get("description") or "")[:160].replace("\n", " "))
+          PY
           # medal lines and our rank in the competitions named in the request ("boards")
           python - <<'PY' | tee -a /tmp/out.txt
           import csv, glob, json, os, re, subprocess, zipfile
