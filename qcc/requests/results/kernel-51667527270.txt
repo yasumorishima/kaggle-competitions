@@ -1,0 +1,12 @@
+request: chem-keygen-1
+run: 51667527270  status: success  action: keygen  dir: qcc/gha  submit: no
+kernel:   version: 
+memo: Key pair for own chemistry fits: private key only into the private dataset yasunorim/qcc-chem-key (made and filled inside the job, never printed or committed); public key committed as qcc/gha/qcc-chem-key_pub.pem. Own fits (fit_B52 etc.) are then committed only encrypted, so no organiser-derived tensor is readable in this public repo. kaggle-notes #3.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+Starting upload for file priv.pem
+  0%|          | 0.00/3.20k [00:00<?, ?B/s]100%|██████████| 3.20k/3.20k [00:00<00:00, 11.5kB/s]
+Upload successful: priv.pem (3KB)
+Your private Dataset is being created. Please check progress at https://www.kaggle.com/datasets/yasunorim/qcc-chem-key
+
+output files:
