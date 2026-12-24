@@ -81,6 +81,13 @@
     0.6298
    ]
   },
+  "website rule | top 10%": {
+   "share_waiting": 0.561,
+   "ci": [
+    0.5252,
+    0.594
+   ]
+  },
   "at random | top 20%": {
    "share_waiting": 0.2879,
    "ci": [
@@ -107,6 +114,13 @@
    "ci": [
     0.5072,
     0.5809
+   ]
+  },
+  "website rule | top 20%": {
+   "share_waiting": 0.5187,
+   "ci": [
+    0.4859,
+    0.5522
    ]
   },
   "at random | top 30%": {
@@ -136,6 +150,13 @@
     0.472,
     0.536
    ]
+  },
+  "website rule | top 30%": {
+   "share_waiting": 0.4834,
+   "ci": [
+    0.45,
+    0.5167
+   ]
   }
  },
  "model_minus_oldest_ci": {
@@ -152,6 +173,21 @@
    0.1122
   ]
  },
+ "website_minus_oldest_ci": {
+  "top 10%": [
+   0.1474,
+   0.2285
+  ],
+  "top 20%": [
+   0.0929,
+   0.1404
+  ],
+  "top 30%": [
+   0.056,
+   0.0896
+  ]
+ },
+ "website_auc": 0.7176,
  "ece": 0.011779924322971149,
  "groups": {
   "dogs": {
