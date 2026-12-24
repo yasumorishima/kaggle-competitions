@@ -12,8 +12,13 @@ Differences against inv_own_build.py (v1):
          library adder can use the offset as workspace (smaller clean workspace at the level-0 peak)
   gadd   own ripple adder for every Horner row and carry: AND carries by init_and, uncomputed by measurement
          (del_and), len(target)-1 Toffoli even when the offset is short (no padding qubits needed)
+  pcell  choose the split b from the per-cell range of the row sums (smaller b where the global range is wider)
+  mflag  clear the normalisation flags by X measurement + conditional multi-controlled Z (executed in half the shots)
   qmax=N kickmix builder qubit limit (the library then trades workspace for Toffolis).
-Best measured (12-24, v2b): K=9 p=2 F=8 20 29 lowcut 37 'nshift gadd tab=qcc/data/invsqrt/Ctuned_8_20_29_37.npy' (tables from the
+Best measured (12-24, v2c): K=9 p=2 F=8 20 29 lowcut 37 'nshift gadd mflag tab=J37.npy' (tables from the own joint
+per-cell search of C0/C1/C2 against the exact verifier error, scratchpad py/jopt.py): verifier PASS on every x x 2 shots,
+score 190,148.1, Q 105, mean Toffoli 1,571.0 (max 1,582), 34 rotations, worst 0.865 (sha dbfef39a...).
+Earlier (12-24, v2b): K=9 p=2 F=8 20 29 lowcut 37 'nshift gadd tab=Ctuned_8_20_29_37.npy' (tables from the
 own per-cell C1/C2 tuning, scratchpad py/tune.py): verifier PASS on every x x 2 shots, 0 failures, score 192,150.4,
 Q 105, Toffoli 1,586, 34 rotations, worst 0.914 (sha b3087ba2...).
 Earlier (12-24): K=9 p=2 F=8 20 29 lowcut 38 'nshift': organiser's verifier PASS on every x x 2 shots,
@@ -35,8 +40,8 @@ LOWCUT = int(sys.argv[5 + P]); OUT = sys.argv[6 + P]; OPT = set(sys.argv[7 + P:]
 NT = 22 - K
 C = HM.recenter(K, P, F, PM.fit_tables(K, P, F))
 for o in OPT:
-    if o.startswith('tab='):                 # tables tuned offline (pickle of the C array, e.g. per-cell tuned C1/C2)
-        C = np.load(o[4:], allow_pickle=False) if o.endswith('.npy') else __import__('pickle').load(open(o[4:], 'rb'))
+    if o.startswith('tab='):                 # tables tuned offline (.npy of the C array, e.g. per-cell tuned C1/C2)
+        C = np.load(o[4:], allow_pickle=False).astype(np.int64)
 
 # ---------- classical layout from the exact model ----------
 M = np.arange(1 << 20, 1 << 22, dtype=np.int64)
@@ -50,6 +55,10 @@ SPL = {}                                    # k -> (b, L[a], hi_init[a])
 for k in range(P):
     S = LV[k] - C[k][A_]
     pneg, ppos = int(-S.min()), int(S.max())
+    if 'pcell' in OPT:                       # per-cell range of the row sum (only the final sum must fit)
+        pn = np.zeros(1 << K, dtype=np.int64); pp = np.zeros(1 << K, dtype=np.int64)
+        np.maximum.at(pn, A_, -S); np.maximum.at(pp, A_, S)
+        pneg, ppos = pn[cells], pp[cells]
     for b in range(1, WID[k]):
         Ck = C[k][cells]
         r = Ck & ((1 << b) - 1)
@@ -196,6 +205,8 @@ def level(k, inverse=False):
             off = km.array(list(off) + list(PAD[:len(tgt) - len(off)]))
         ops.append((off, tgt, x[i]))
     NROWS += len(ops)
+    if 'rows' in OPT and not inverse:
+        print(f'level {k}: b={b} rows (i,len off,len tgt):', [(len(o), len(t_)) for o, t_, _ in ops])
     def carry(fn):                                       # hi +-= vb
         if 'gadd' in OPT:
             (own_add if fn == bld.iadd else own_sub)(km.array([r['vb']]), r['hi'])
@@ -244,7 +255,28 @@ bld.info_tag('@stage:unnorm')
 for a, b in reversed(SH):
     if 'nshift' in OPT: cshift(a, s[b], inverse=True)
     else: bld.right_rotate(x, a, control=s[b])
-    zero_flag(a, s[b])
+    if 'mflag' in OPT:                       # clear the flag by X measurement; phase fix-up only when the outcome is 1
+        mb = bld.alloc_bits(1)
+        bld.hmr(s[b], mb[0])
+        bld.push_condition(mb[0])
+        top = x[22 - a:22]
+        for q in top: bld.x(q)
+        if a == 2:
+            bld.cz(top[0], top[1])
+        else:
+            ch = bld.alloc_qubits(a - 2)       # AND chain of the first a-1 bits, CZ with the last, chain removed by measurement
+            prev = top[0]
+            for j in range(a - 2):
+                bld.init_and(prev, top[j + 1], ch[j]); prev = ch[j]
+            bld.cz(prev, top[-1])
+            for j in range(a - 3, -1, -1):
+                bld.del_and(ch[j - 1] if j else top[0], top[j + 1], ch[j])
+            bld.free(ch)
+        for q in top: bld.x(q)
+        bld.pop_condition()
+        bld.free(mb)
+    else:
+        zero_flag(a, s[b])
 bld.free(s)
 
 circ = bld.finish_circuit()
