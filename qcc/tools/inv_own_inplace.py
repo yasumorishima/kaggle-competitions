@@ -135,15 +135,58 @@ def sqrt_acts():
         A += [('unand', hold, Q[j], f'a{j}'), ('free', f'a{j}')]
     A.append(('x', hold))                        # hold = q_0 again; R >= 0 so R[12] = 0
     A += [('cx', hold, R[12]), ('cx', R[12], hold), ('free', hold)]
-    A += [('free', 'sg'), ('x', 'one'), ('free', 'one')]
+    A += [('free', 'sg')]
     return A
+
+
+def div_acts(k):
+    """S2 (own): in place, (r 2^k, q) -> (d = floor(r 2^k / q), rem = r 2^k mod q), non-restoring like the root:
+    step j = k+1..0: if R >= 0: R -= q 2^j else R += q 2^j ; d_j = (R >= 0); final: if R < 0: R += q.
+    Register: k new low qubits + r (x[0:12]) + a sign; afterwards rem in R[0:11], d_j in R[11 + j].
+    """
+    A = []
+    newq = [f'n{i}' for i in range(k)]
+    A += [('alloc', n) for n in newq] + [('alloc', 'dsg')]
+    R = newq + list(x[0:12]) + ['dsg']
+    qd = list(x[12:22]) + ['one']             # divisor q (11 bits, q_10 = 1)
+    hold = None
+    for j in range(k + 1, -1, -1):
+        wb = k + 13 if j == k + 1 else j + 13
+        tgt = R[j:wb]
+        if j == k + 1:
+            A.append(('add', qd, tgt, True))   # previous sign 0: subtract
+        else:
+            A += [('cx', hold, t) for t in tgt] + [('add', qd, tgt, False)] + [('cx', hold, t) for t in tgt]
+            A.append(('cx', R[wb - 2], R[wb - 1]))                 # clear the sign copy
+            A += [('cx', hold, R[wb - 1]), ('cx', R[wb - 1], hold), ('free', hold)]
+        hold = f'd{j}'
+        top = wb - 1 if j == k + 1 else wb - 2
+        A += [('alloc', hold), ('cx', R[top], hold), ('x', hold)]  # d_j = NOT sign
+    # final fix: if R < 0 (d_0 = 0): R += q on R[0:12]
+    A.append(('x', hold))
+    for i in range(10):
+        A += [('alloc', f'b{i}'), ('and', hold, qd[i], f'b{i}')]
+    A.append(('add', [f'b{i}' for i in range(10)] + [hold], R[0:12], False))
+    for i in range(9, -1, -1):
+        A += [('unand', hold, qd[i], f'b{i}'), ('free', f'b{i}')]
+    A.append(('x', hold))
+    A += [('cx', hold, R[11]), ('cx', R[11], hold), ('free', hold)]
+    return A, R
 
 
 bld.info_tag('@stage:norm'); norm()
 bld.info_tag('@stage:sqrt'); ACTS = sqrt_acts()
+S2K = [int(o[3:]) for o in OPT if o.startswith('s2=')]
+if S2K:
+    DA, DR = div_acts(S2K[0]); ACTS = ACTS + DA
+ACTS = ACTS + [('x', 'one'), ('free', 'one')]
 UPTO = [int(o[5:]) for o in OPT if o.startswith('upto=')]
 if UPTO: ACTS = ACTS[:UPTO[0]]
 run(ACTS)
+if S2K and 'roundtrip' not in OPT:            # physical qubits of the S2 register for the checker
+    import json
+    json.dump([int(str(q_(v)).strip('q()')) if not isinstance(v, str) else int(str(SL[v]).strip('q()')) for v in DR],
+              open(OUT + '.layout.json', 'w'))
 if 'roundtrip' in OPT:
     bld.info_tag('@stage:unsqrt'); run(ACTS, inverse=True)
     bld.info_tag('@stage:unnorm'); norm(inverse=True)
