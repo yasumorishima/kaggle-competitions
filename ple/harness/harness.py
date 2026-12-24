@@ -199,6 +199,7 @@ class Model:
 
     def __init__(self, link, state):
         self.link, self.state = link, state
+        self.durations = []  # wall seconds of each successful model call
         self.name = os.environ["MODEL_NAME"]
         self.url = os.environ["MODEL_BASE_URL"].rstrip("/") + "/chat/completions"
         key = os.environ.get("MODEL_API_KEY") or "none"
@@ -248,6 +249,11 @@ class Model:
             body["reasoning_effort"] = os.environ["PLE_REASONING_EFFORT"]
         return body
 
+    def call_seconds(self):
+        """Typical wall time of one model call so far (upper median of the last 8)."""
+        recent = sorted(self.durations[-8:])
+        return recent[len(recent) // 2] if recent else 0.0
+
     async def chat(self, messages, tools=None):
         error = None
         for attempt in range(8):
@@ -257,8 +263,11 @@ class Model:
             if attempt:
                 await asyncio.sleep(min(2**attempt + random.random(), 60, left))
             try:
+                began = time.monotonic()
                 async with asyncio.timeout(max(left, 1)):
-                    return await self._stream(self.body(messages, tools))
+                    reply = await self._stream(self.body(messages, tools))
+                self.durations.append(time.monotonic() - began)
+                return reply
             except httpx.HTTPStatusError as exc:
                 text = exc.response.text[:600]
                 code = exc.response.status_code
@@ -479,7 +488,8 @@ class Agent:
                     raise
             line += "; deliverables missing: " + (", ".join(missing) if missing else "none")
         line += "]"
-        if missing and not self.pushed and left < self.budget * (1 - EARLY_SHARE):
+        calls_left = left / max(self.model.call_seconds(), 1)
+        if missing and not self.pushed and (left < self.budget * (1 - EARLY_SHARE) or calls_left < 15):
             self.pushed = True
             line += (
                 "\nA deliverable still does not exist. Write a complete first version of every missing "
@@ -645,7 +655,9 @@ class Agent:
             left = self.link.seconds_left()
             if left < 45:
                 break
-            if not self.wrapping_up and (left < wrap_up or turn >= MAX_TURNS - 12):
+            # a slow model gets the closing request early enough for several more calls
+            closing = max(wrap_up, min(4 * self.model.call_seconds(), budget * 0.5))
+            if not self.wrapping_up and (left < closing or turn >= MAX_TURNS - 12):
                 self.wrapping_up = True
                 self.turns.append(
                     {
