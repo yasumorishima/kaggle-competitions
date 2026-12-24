@@ -1,0 +1,52 @@
+# ledger-harness
+
+An agent harness for the competition "Google - Agent Harness on Physical-Engineering's Last Exam".
+All code here is our own. It speaks the kit's serve protocol (version 1) directly and depends only on
+`httpx` and `websockets`.
+
+## How it works
+
+| File | Role |
+|---|---|
+| `serve.py` | WebSocket server; one `TaskLink` per task (exec, write, http, cancel handling) |
+| `harness.py` | model client, project-application (MCP) client, agent loop |
+| `submission.yaml` | install and serve commands, model |
+
+1. **Survey.** Lists the project files and the tools installed in the task container before the first model call.
+2. **Ledger.** The model keeps requirements, facts with their sources and open items in a ledger that is shown on
+   every turn and survives context compaction.
+3. **Compute in the container.** Calculations run as scripts. Long output is saved under `/tmp/ledger` in the task
+   container, and only its head and tail enter the conversation.
+4. **Finish gate.** `finish` first checks that each deliverable exists, changed and parses. The model must then audit
+   it against the instruction (two rounds by default) before the task ends.
+5. **Time.** For the last 15 minutes (at most a quarter of the budget) the model is told to complete the files and finish.
+   On `cancel` the server sends `done` with the summary or the ledger.
+
+## Settings (`env` in `submission.yaml`)
+
+`PLE_MAX_TURNS`, `PLE_AUDIT_ROUNDS`, `PLE_MAX_TOKENS`, `PLE_CONTEXT_TOKENS`, `PLE_CALL_TIMEOUT_SEC`,
+`PLE_WRAP_UP_SEC`, `PLE_REASONING_EFFORT`. Defaults are at the top of `harness.py`. A model server with a small
+context window needs `PLE_CONTEXT_TOKENS` below that window.
+
+## Reproduce
+
+This folder must be the root of its own Git repository. From a clone of
+[google-research/ple](https://github.com/google-research/ple), with Docker, `uv` and Harbor 0.20.0:
+
+```bash
+uv run python -m kit check ../ledger-harness --env-file local.env
+uv run python eval/run.py ../ledger-harness --env-file local.env   # writes artifacts/
+uv run python -m kit artifacts ../ledger-harness
+```
+
+`local.env` stays outside this repository. `MODEL_PROXY_URL` may point at any OpenAI-compatible server that serves
+the name `gemma-4-26b`, for example llama.cpp with `--alias gemma-4-26b --jinja`.
+
+## Status
+
+No PLE task has been run yet and there is no `artifacts/` folder. There is no image input: drawings are read
+through text extraction only.
+
+## License
+
+Apache-2.0
