@@ -111,6 +111,17 @@ jobs:
           for k in $KS; do echo "$k: $(kaggle kernels status yasunorim/$k 2>&1 | tail -1)" | tee -a /tmp/out.txt; done
           mkdir -p /tmp/pout && kaggle kernels output yasunorim/${KS%% *} -p /tmp/pout >/dev/null 2>&1 || true
           ls /tmp/pout | tee -a /tmp/out.txt
+          # "pages": [competition] -> their rules/overview pages, kept only as a one-day artifact (never committed)
+          mkdir -p /tmp/pages; python - <<'PY' | tee -a /tmp/out.txt
+          import json, os, re, time, urllib.request
+          for c in json.load(open("name-that-llm/requests/kaggle.json")).get("pages", []):
+              if not re.fullmatch("[a-z0-9-]+", c): continue
+              for i in range(4):
+                  try:
+                      r = urllib.request.Request(f"https://www.kaggle.com/api/v1/competitions/{c}/pages", headers={"Authorization": "Bearer " + os.environ["KAGGLE_API_TOKEN"]})
+                      b = urllib.request.urlopen(r, timeout=60).read(); open(f"/tmp/pages/{c}.json", "wb").write(b); print("pages", c, len(b)); break
+                  except Exception as e: print("pages", c, str(e)[:60]); time.sleep(15)
+          PY
           # "list": yes -> the open competitions with a prize or medals (public facts only)
           python - <<'PY' | tee -a /tmp/out.txt
           import json, os, time, urllib.request
@@ -148,6 +159,15 @@ jobs:
               txt = "".join(x.get("data", "") for x in L)
               print(txt[:2500]); print("..."); print(txt[-2500:])
           PY
+
+      - name: Keep the pages for a day
+        if: env.ACTION == 'status' && env.SKIP != 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages
+          path: /tmp/pages
+          retention-days: 1
+          if-no-files-found: ignore
 
       - name: Kernel push, wait, (submit)
         if: env.ACTION == 'kernel' && env.SKIP != 'yes'
