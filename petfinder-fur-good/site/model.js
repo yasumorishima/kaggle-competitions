@@ -7,8 +7,8 @@ export function makeModel(m) {
   const predictVec = x => cal(m.trees.reduce((s, t) => s + leaf(t, x), 0));
   const predict = p => predictVec(vec(p));
   const rank = p => { const v = predict(p); let i = 0; while (i < 100 && m.quantiles[i + 1] <= v) i++; return i; };   // percentile among past pets
-  // the score that moves money: photos and text are lifted to a complete profile, so a thinner profile never earns more
-  const complete = p => ({ ...p, photos: Math.max(p.photos, 5), words: Math.max(p.words, 60), has_name: 1 });
+  // the score that moves money: photos, videos, text and name are set to the same values for every pet, so leaving them out changes nothing
+  const complete = p => ({ ...p, photos: 5, words: 60, has_name: 1, videos: 0 });
   const fairScore = p => predict(complete(p));
   // what pushed this pet up or down: swap one answer at a time for the typical pet's
   const typical = { is_cat: 0, age_months: 3, mixed: 1, has_name: 1, gender: 2, size: 2, fur: 1, vaccinated: 2, dewormed: 1, sterilized: 2, health: 1, quantity: 1, fee: 0, photos: 3, videos: 0, words: 50 };
