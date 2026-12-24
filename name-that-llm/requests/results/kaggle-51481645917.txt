@@ -1,0 +1,46 @@
+request: list-1224-1
+run: 51481645917  status: success  action: status  dir: name-that-llm/.  submit: no
+kernel:   version: 
+memo: List the open competitions (no submission).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-12-22 06:00:12.903000,ntl12-glmlik: ntl10-qlr4 + own GLM-5.3-Flash/GLM-5.3 likelihood reader (OOF +0.055) v1 one pass (#26) [run 50985798146],SubmissionStatus.COMPLETE,0.588,
+submission.parquet,2026-12-19 15:39:18.783000,ntl10-qlr4: own stack + rel + pool 18-class + within-family + own Qwen3-4B LoRA reader trained on Open Pool v19 (#26) [run 50496718877],SubmissionStatus.COMPLETE,0.555,
+submission.parquet,2026-12-19 06:52:33.853000,"ntl9-qlr: own stack + own Qwen3-1.7B LoRA reader (w 4, OOF +0.103) on Open Pool v19 (#26) [run 50451181782]",SubmissionStatus.COMPLETE,0.538,
+submission.parquet,2026-12-12 17:04:41.527000,"ntl7-prel: own stack + rel + pool 18-class + within-family + prompt-centred pool readers (style, SVD n-grams), Open Pool v19 as data (#26) [run 48994895077]",SubmissionStatus.COMPLETE,0.471,
+submission.parquet,2026-12-12 09:10:29.357000,"ntl6-p18famev: own stack + rel + own pool 18-class reader + own within-family readers, Open Pool v19 as data (#26) [run 48951917744]",SubmissionStatus.COMPLETE,0.473,
+submission.parquet,2026-12-12 08:36:42.207000,ntl6-famev: own TF-IDF stack + rel head + own within-family readers fit on Open Pool v19 (data only) (#26) [run 48946531304],SubmissionStatus.COMPLETE,0.458,
+submission.parquet,2026-12-08 07:32:07.867000,"ntl4-pin-distinct: public 0.730 stack (credited) + Open Pool pinned to v19 (dennis6886 idea, credited) + own distinct-pair rule (#26) [run 48011100995]",SubmissionStatus.COMPLETE,0.722,
+submission.parquet,2026-12-07 18:45:43.543000,ntl3-guard: public 0.730 stack (credited) + own V1 guard (V1 may only move labels inside the GLM pair) (#26) [run 47894176133],SubmissionStatus.COMPLETE,0.699,
+submission.parquet,2026-12-05 22:24:40.253000,"ntl2-cover: public 0.730 stack (credited) + own pool-cover SVC refit, label clean-up, topic retrieval (#33) [run 47576618274]",SubmissionStatus.COMPLETE,0.716,
+submission.parquet,2026-12-05 03:01:04.870000,ntl1-rel: public 0.730 stack (credited) + own prompt-relative style head (#29) [run 47470674599],SubmissionStatus.COMPLETE,0.724,
+submission.parquet,2026-12-04 16:24:28.313000,"ntl0-rel: own TF-IDF stack + prompt-relative stylometric head (pair of ntl0-argmax 0.424, #26) [run 47363782042]",SubmissionStatus.COMPLETE,0.451,
+submission.parquet,2026-12-04 13:39:48.017000,ntl0-pair: own TF-IDF stack + pair pull (repeated model on one prompt shares evidence); pair of ntl0-argmax 0.424 [run 47334470511],SubmissionStatus.COMPLETE,0.423,
+submission.parquet,2026-12-04 08:36:48.737000,"ntl0-assign: own TF-IDF stack + per-prompt Hungarian (pair of ntl0-argmax, #25; OOF +0.125) [run 47288885416]",SubmissionStatus.COMPLETE,0.366,
+ntl13-tpu: yasunorim/ntl13-tpu has status "KernelWorkerStatus.QUEUED"
+comp playground-series-s6e12 | Predicting Employee Attrition | Playground | 3 Swag | medal False | start 2026-12-01 | end 2026-12-31 | teams 2687 | in False | Roc Auc Score | nb False | Playground Series - Season 6 Episode 12
+comp physical-engineerings-last-exam | Google - Agent Harness on Physical-Engineering's Last Exam | Featured | 400,000 Usd | medal False | start 2026-11-09 | end 2027-01-05 | teams 422 | in True |  | nb False | Build autonomous agent harnesses to solve real-world structural, civil, electrical, and mechanical engineering tasks
+comp nfl-big-data-bowl-2027 | NFL Big Data Bowl 2027 | Featured | 100,000 Usd | medal False | start 2026-10-06 | end 2027-01-06 | teams 1410 | in True |  | nb False | Uncover non-obvious linkages between Combine sensor tracking and regular-season NFL game performance
+comp the-pokemon-company-ptcg-ai-battle-challenge-playground | The Pokémon Company - PTCG AI Battle Challenge Playground | Playground | Swag | medal False | start 2026-09-29 | end 2027-01-08 | teams 1165 | in True | cabt_bo3 | nb False | Build an AI Training Agent to play the Pokémon Trading Card Game
+comp name-that-llm | Name That LLM | Featured | 50,000 Usd | medal True | start 2026-10-14 | end 2027-01-14 | teams 11249 | in True | Balanced Accuracy Score | nb True | Identify the model behind the text
+comp google-verifiable-quantum-circuit-compilation | Google Quantum AI - Verifiable Quantum Circuit Compilation | Featured | 150,000 Usd | medal True | start 2026-10-22 | end 2027-01-20 | teams 5508 | in True | Google Quantum AI Metric | nb False | Reducing the resources required for quantum applications
+comp santa-2026 | Santa 2026 - The Elf Calculator | Featured | 50,000 Usd | medal True | start 2026-11-18 | end 2027-01-28 | teams 7281 | in True | Santa 2026 Metric | nb False | Write arithmetic programs to build large target numbers from small starting values in the fewest steps
+comp 5-day-ai-evaluation-intensive-course-with-google | 5-Day AI Evaluation Intensive Course with Google | Featured | Kudos | medal False | start 2026-12-07 | end 2027-01-29 | teams 0 | in False |  | nb False | January 25 – 29, 2027
+comp petfinder-ai-fur-good | PetFinder.my - AI Fur Good | Research | 50,000 Usd | medal False | start 2026-12-15 | end 2027-02-28 | teams 214 | in False |  | nb False | Use AI to help PetFinder.my, shelters, and rescuers fundraise online
+comp generalist-gaming-agent | Generalist Gaming Agent | Research | 50,000 Usd | medal True | start 2026-11-23 | end 2027-03-01 | teams 3497 | in True | Gaming generalist evaluation  | nb True | Build an agent that can play unfamiliar games
+comp novartis-breastcancer | Novartis - Breast Cancer Progression Prediction | Featured | 50,000 Usd | medal True | start 2026-12-17 | end 2027-03-18 | teams 3407 | in True | Novartis Metric (176269) | nb True | Rank relative risk of earlier disease worsening from early clinical records
+comp squares-in-squares | Squares in Squares | Playground | 50,000 Usd | medal False | start 2026-10-21 | end 2027-07-18 | teams 3510 | in True | Squares in Squares | nb False | Find the smallest enclosing square for N unit squares
+comp spaceship-titanic | Spaceship Titanic | Getting Started | Knowledge | medal False | start 2022-02-23 | end 2030-01-01 | teams 2347 | in True | Categorization Accuracy | nb False | Predict which passengers are transported to an alternate dimension
+comp connectx | Connect X | Getting Started | Knowledge | medal False | start 2020-01-03 | end 2030-01-01 | teams 364 | in True | Connect X | nb False | Connect your checkers in a row before your opponent!
+comp nlp-getting-started | Natural Language Processing with Disaster Tweets | Getting Started | Knowledge | medal False | start 2019-12-23 | end 2030-01-01 | teams 820 | in False | F-Score (Micro) | nb False | Predict which Tweets are about real disasters and which ones are not
+comp house-prices-advanced-regression-techniques | House Prices - Advanced Regression Techniques | Getting Started | Knowledge | medal False | start 2016-08-30 | end 2030-01-01 | teams 4320 | in True | Root Mean Squared Logarithmic Error | nb False | Predict sales prices and practice feature engineering, RFs, and gradient boosting
+comp titanic | Titanic - Machine Learning from Disaster | Getting Started | Knowledge | medal False | start 2012-09-28 | end 2030-01-01 | teams 10325 | in True | Categorization Accuracy | nb False | Start here! Predict survival on the Titanic and get familiar with ML basics
+comp digit-recognizer | Digit Recognizer | Getting Started | Knowledge | medal False | start 2012-07-25 | end 2030-01-01 | teams 1530 | in True | Categorization Accuracy | nb False | Learn computer vision fundamentals with the famous MNIST data
+comp home-data-for-ml-course | Housing Prices Competition for Kaggle Learn Users | Getting Started | Knowledge | medal False | start 2018-07-18 | end 2030-01-01 | teams 3437 | in False | Mean Absolute Error | nb False | Apply what you learned in the Machine Learning course on Kaggle Learn alongside others in the course.
+comp tpu-getting-started | Petals to the Metal - Flower Classification on TPU | Getting Started | Knowledge | medal False | start 2020-06-18 | end 2030-06-03 | teams 120 | in True | F-Score (Macro) | nb True | Getting Started with TPUs on Kaggle!
+comp store-sales-time-series-forecasting | Store Sales - Time Series Forecasting | Getting Started | Knowledge | medal False | start 2021-10-06 | end 2030-06-30 | teams 1347 | in True | Root Mean Squared Logarithmic Error | nb False | Use machine learning to predict grocery sales
+comp llm-classification-finetuning | LLM Classification Finetuning | Getting Started | Knowledge | medal False | start 2024-10-16 | end 2030-07-01 | teams 511 | in True | Log Loss | nb True | Finetune LLMs to Predict Human Preference using Chatbot Arena conversations
+comp contradictory-my-dear-watson | Contradictory, My Dear Watson | Getting Started | Knowledge | medal False | start 2020-07-30 | end 2030-07-01 | teams 128 | in True | Categorization Accuracy | nb True | Detecting contradiction and entailment in multilingual text using TPUs
+
+output files:
