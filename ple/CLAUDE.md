@@ -24,3 +24,4 @@
 - 無料の計算：この環境の CPU で、1 本 約 2〜3 時間の見積り（自動採点の 12 本で約 25〜40 時間・推定）。GitHub Actions は公開 repo なので、課題の中身がログに出ると「再配布しない」に触れる。課題を扱う計算には使わない。
 - 次：申請とトークンが済んだら、自動採点の課題を小さいものから 1 本回して実際の時間を測り、何本回すかを決める。並行して、図面を画像として読む機能を足す（いまは文字の抽出だけ）。
 - 12-24 1x：user が Hugging Face の利用申請とトークンを済ませ、環境の network secret（huggingface.co）に保存。データセットの一覧（29 課題・release v0.4.8）と release.json の取得を確認（HTTP 200）。キットには HF_TOKEN=proxy-injected を渡す（値は proxy が差し替える）。課題のデータは repo に入れない（再配布・学習は禁止）。次：checks の課題を小さいものから 1 本回して時間を測り、何本回せるかを決める。
+- 12-24 14x：checks 課題 12 本を scratchpad に取得（repo には入れない）。1 本目は wind-diaphragm-shear（最小の data-hall-mep-routing は入力が PNG だけで文字専用の harness では読めず後回し）。Gemma 4 26B A4B（IQ3・llama.cpp・CPU・ctx 16k）で実行中だが、4 コアを他の作業と共有して出力 0.5〜1.5 token/秒、1 本 約 6 時間・12 本で 約 76 時間の見込み。harness を直した（会話を追記だけにして cache を使う・残り時間と未作成の成果物を毎ターン表示・30% までに初版・長い返答を 25 分で切らない）。次の手：Kaggle の TPU 機（CPU 約 224 コア）で llama.cpp を並列に回す kernel の設計（モデルは Kaggle Models、課題ファイルの扱いは規約を確かめる）。#48

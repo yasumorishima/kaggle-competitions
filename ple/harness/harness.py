@@ -30,8 +30,11 @@ def env_int(name, default):
 MAX_TURNS = env_int("PLE_MAX_TURNS", 400)
 AUDIT_ROUNDS = env_int("PLE_AUDIT_ROUNDS", 2)
 MAX_TOKENS = env_int("PLE_MAX_TOKENS", 16000)
+# longest silence allowed inside one streamed reply; a reply that keeps streaming is never cut,
+# only bounded by max_tokens and the task's time left
 CALL_TIMEOUT = env_int("PLE_CALL_TIMEOUT_SEC", 1500)
 WRAP_UP_SEC = env_int("PLE_WRAP_UP_SEC", 900)
+EARLY_SHARE = 0.3  # share of the time by which every deliverable should exist in a first version
 
 # Working context per model, kept under each window so that quality and cost hold up.
 CONTEXTS = (("gemini", 250_000), ("claude", 180_000), ("gemma", 120_000), ("gpt-oss", 100_000))
@@ -90,7 +93,7 @@ TOOLS = [
     tool(
         "ledger",
         "Replace your persistent notes: requirements and deliverables, facts with sources, decisions, "
-        "open items. The latest version always stays in view, even after old messages are dropped.",
+        "open items. When old messages are summarised to save space, the latest version is kept.",
         ["notes"],
         notes=TEXT,
     ),
@@ -208,10 +211,26 @@ class Model:
             (size for word, size in CONTEXTS if word in self.name.lower()), 100_000
         )
 
+    async def probe_context(self):
+        """Fits the working context to a self-hosted server's window (llama.cpp's /props).
+
+        A gateway without /props answers 404 and the defaults stay.
+        """
+        if os.environ.get("PLE_CONTEXT_TOKENS"):
+            return
+        root = self.url.rsplit("/chat/completions", 1)[0].removesuffix("/v1")
+        try:
+            reply = await self.http.get(root + "/props", timeout=20)
+            window = int(reply.json()["default_generation_settings"]["n_ctx"])
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            return
+        if window > 4000:
+            self.context = min(self.context, int(window * 0.85))
+
     def body(self, messages, tools):
         if "claude" in self.name.lower():  # Claude caches only where marked
             messages = list(messages)
-            for i in {0, len(messages) - 2}:  # the last message (the ledger) changes every turn
+            for i in {0, len(messages) - 1}:
                 if isinstance(messages[i].get("content"), str) and messages[i]["content"]:
                     mark = {"type": "ephemeral"}
                     part = {"type": "text", "text": messages[i]["content"], "cache_control": mark}
@@ -219,7 +238,7 @@ class Model:
         body = {
             "model": self.name,
             "messages": messages,
-            "max_tokens": min(MAX_TOKENS, self.context // 3),
+            "max_tokens": min(MAX_TOKENS, self.context // 4),
             "stream": True,
             "stream_options": {"include_usage": True},
         }
@@ -238,7 +257,7 @@ class Model:
             if attempt:
                 await asyncio.sleep(min(2**attempt + random.random(), 60, left))
             try:
-                async with asyncio.timeout(min(CALL_TIMEOUT, max(left, 1))):
+                async with asyncio.timeout(max(left, 1)):
                     return await self._stream(self.body(messages, tools))
             except httpx.HTTPStatusError as exc:
                 text = exc.response.text[:600]
@@ -407,6 +426,15 @@ class Apps:
         return ("TOOL ERROR: " if result.get("isError") else "") + body
 
 
+def deliverable_paths(instruction, workdir):
+    """Absolute file paths the instruction asks to write (in backticks, under an output folder)."""
+    found = []
+    for path in re.findall(r"`(/[^`\s]+\.[A-Za-z0-9]{1,5})`", instruction):
+        if re.search(r"/(output|outputs|submission|deliverables?)/", path) and path not in found:
+            found.append(path)
+    return found[:20]
+
+
 def tokens(value):
     """A cautious estimate: engineering text is full of digits, about 3 characters per token."""
     return len(json.dumps(value, ensure_ascii=False)) // 3
@@ -426,17 +454,38 @@ class Agent:
         self.task_start = 0
         self.head = []
         self.turns = []
+        self.targets = []  # deliverable paths named in the instruction
+        self.pushed = False
+        self.budget = link.seconds_left()
 
     # ---- context -------------------------------------------------------------
 
     def messages(self):
-        ledger = self.state.ledger or "(empty: record requirements and deliverables first)"
-        left = max(0, int(self.link.seconds_left() // 60))
-        reminder = {
-            "role": "user",
-            "content": f"[Your ledger]\n{ledger}\n\n[{left} minutes left. Continue with a tool call.]",
-        }
-        return self.head + self.turns + [reminder]
+        # Append-only: nothing after the newest message changes from turn to turn, so the
+        # provider's prompt cache (or llama.cpp's KV cache) covers everything already sent.
+        return self.head + self.turns
+
+    async def status(self, turn):
+        """One line appended to the turn's last tool result: time left and deliverables on disk."""
+        left = self.link.seconds_left()
+        line = f"[{int(left // 60)} minutes left"
+        missing = []
+        if self.targets:
+            probe = "for p in " + " ".join(map(shlex.quote, self.targets)) + '; do [ -s "$p" ] || echo "$p"; done'
+            try:
+                missing = (await self.link.exec(probe, 30))["output"].split()
+            except Exception as exc:  # `ok: false`: the status line is optional
+                if type(exc).__name__ != "RequestFailed":
+                    raise
+            line += "; deliverables missing: " + (", ".join(missing) if missing else "none")
+        line += "]"
+        if missing and not self.pushed and left < self.budget * (1 - EARLY_SHARE):
+            self.pushed = True
+            line += (
+                "\nA deliverable still does not exist. Write a complete first version of every missing "
+                "deliverable now, at its exact path, with your best current values; refine it afterwards."
+            )
+        return line
 
     async def fit(self, target=0.7):
         """Shrinks old tool output, then replaces old turns by a summary."""
@@ -444,6 +493,9 @@ class Agent:
         for message in self.turns[:-8]:
             if tokens(self.messages()) <= limit:
                 return
+            for call in message.get("tool_calls") or []:  # superseded ledger copies
+                if call["function"]["name"] == "ledger" and len(call["function"]["arguments"]) > 200:
+                    call["function"]["arguments"] = json.dumps({"notes": "(superseded by a later version)"})
             content = message.get("content") or ""
             if message["role"] == "tool" and len(content) > 700:
                 where = re.search(r"\[full output: \S+", content)
@@ -479,7 +531,10 @@ class Agent:
             summary = reply["content"]
         except (ModelUnavailable, ContextOverflow) as exc:
             summary = f"(summary unavailable: {exc}) The ledger and the files on disk are the record."
-        self.turns.insert(0, {"role": "user", "content": f"[Summary of earlier work]\n{summary}"})
+        ledger = self.state.ledger or "(empty)"
+        self.turns.insert(
+            0, {"role": "user", "content": f"[Summary of earlier work]\n{summary}\n\n[Your current ledger]\n{ledger}"}
+        )
         await self.link.tell(type="log", text=f"compacted {len(old)} messages")
 
     # ---- tools ---------------------------------------------------------------
@@ -557,11 +612,14 @@ class Agent:
     # ---- loop ----------------------------------------------------------------
 
     async def begin(self):
+        await self.model.probe_context()
+        self.output_chars = min(24_000, int(self.model.context * 0.25))
         await self.link.exec(f"mkdir -p {SCRATCH}")
         await self.link.write(f"{SCRATCH}/inspect.py", INSPECT.encode())
         clock = await self.link.exec("date +%s")
         found = re.search(r"\d{9,}", clock["output"])
         self.task_start = int(found.group(0)) if found else 0
+        self.targets = deliverable_paths(self.link.instruction, self.link.workdir)
         survey = await self.link.exec(SURVEY, 120)
         apps = ""
         if self.link.mcp_servers:
@@ -638,6 +696,7 @@ class Agent:
                 self.turns.append({"role": "tool", "tool_call_id": call["id"], "content": result})
             if self.done:
                 return
+            self.turns[-1]["content"] += "\n\n" + await self.status(turn)
 
 
 async def solve(link, state):
