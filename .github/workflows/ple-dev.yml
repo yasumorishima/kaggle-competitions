@@ -1,0 +1,124 @@
+# PLE dev tasks on public-repo runners: one task per job, local Gemma 4 26B (llama.cpp, CPU).
+# Task files and transcripts never reach the public log or an unencrypted artifact.
+name: ple-dev
+on:
+  push:
+    paths: [ple/requests/run.json]
+  workflow_dispatch:
+    inputs:
+      tasks:
+        description: "comma-separated dev task ids"
+        required: false
+      agent_sec:
+        description: "agent time per task (s); the job limit is 6 h"
+        default: "16200"
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      tasks: ${{ steps.p.outputs.tasks }}
+      agent_sec: ${{ steps.p.outputs.agent_sec }}
+      id: ${{ steps.p.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env:
+          TASKS: ${{ inputs.tasks }}
+          AGENT_SEC: ${{ inputs.agent_sec }}
+        # push: ple/requests/run.json {"id", "tasks": [..] or "a,b", "agent_sec"}; dispatch: the inputs
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'P'
+          import json, os, re
+          req = {}
+          if os.environ.get("GITHUB_EVENT_NAME") == "push":
+              req = json.load(open("ple/requests/run.json"))
+          tasks = req.get("tasks", os.environ.get("TASKS", ""))
+          if isinstance(tasks, str):
+              tasks = re.split(r"[,\s]+", tasks)
+          tasks = [t for t in tasks if re.fullmatch(r"[a-z0-9-]+", str(t))]
+          sec = str(req.get("agent_sec") or os.environ.get("AGENT_SEC") or "16200")
+          assert tasks and sec.isdigit() and int(sec) <= 18000, "bad request"
+          rid = re.sub(r"[^A-Za-z0-9_-]", "", str(req.get("id") or os.environ.get("GITHUB_RUN_ID")))
+          print("tasks=" + json.dumps(tasks)); print("agent_sec=" + sec); print("id=" + rid)
+          P
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        task: ${{ fromJSON(needs.plan.outputs.tasks) }}
+    env:
+      KIT_REV: 40357c967e22240509792623c54ffd4a61e044d3
+      MODEL_URL: https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF/resolve/main/gemma-4-26B-A4B-it-UD-IQ3_S.gguf
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          docker image prune -af >/dev/null
+          df -h / /mnt | tail -2
+      - name: Tools and kit
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null
+          uv tool install harbor==0.20.0 --with websockets >/dev/null
+          git clone -q https://github.com/google-research/ple "$RUNNER_TEMP/kit"
+          git -C "$RUNNER_TEMP/kit" checkout -q "$KIT_REV"
+          # the entry must be the root of its own repository
+          cp -r ple/harness "$RUNNER_TEMP/entry"
+          cd "$RUNNER_TEMP/entry" && git init -q && git add -A && git -c user.name=ci -c user.email=ci@invalid commit -qm entry
+      - name: Model server
+        run: |
+          sudo mkdir -p /mnt/m && sudo chown "$USER" /mnt/m
+          curl -sSL -o /mnt/m/model.gguf "$MODEL_URL"
+          docker run -d --name llm --network host -v /mnt/m:/m:ro ghcr.io/ggml-org/llama.cpp:server \
+            -m /m/model.gguf --alias gemma-4-26b --host 0.0.0.0 --port 4000 --api-key local-only \
+            -c 16384 -np 1 -t 4 --jinja --reasoning-budget 512 >/dev/null
+          for i in $(seq 120); do curl -s localhost:4000/health | grep -q ok && break; sleep 2; done
+      - name: Run task (output kept off the log)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          TASK: ${{ matrix.task }}
+          AGENT_SEC: ${{ needs.plan.outputs.agent_sec }}
+        run: |
+          set +x
+          R="$RUNNER_TEMP"; mkdir -p "$R/out"
+          printf 'MODEL_PROXY_URL=http://localhost:4000\nMODEL_PROXY_KEY=local-only\n' > "$R/local.env"
+          cd "$R/kit"
+          uv run python -I - >"$R/out/download.log" 2>&1 <<'P'
+          import os, pathlib, runpy
+          m = runpy.run_path("eval/run.py")
+          repo = m["dataset_repo"](); rev = m["latest_revision"](repo, os.environ["HF_TOKEN"])
+          m["download_tasks"](repo, rev, [os.environ["TASK"]], pathlib.Path(os.environ["RUNNER_TEMP"]) / "dl", os.environ["HF_TOKEN"])
+          P
+          # local budget: agent time cut to AGENT_SEC so build, run and grading fit the 6-hour job
+          sed -i "/^\[agent\]/,/^\[/ s/^timeout_sec = .*/timeout_sec = $AGENT_SEC/" "$R/dl/tasks/$TASK/task.toml"
+          uv run python eval/run.py "$R/entry" --env-file "$R/local.env" --tasks "$TASK" \
+            --tasks-dir "$R/dl/tasks" --no-export --attempts 1 --out "$R/out/run" >"$R/out/run.log" 2>&1 || true
+          python3 -c "import json;t=json.load(open('$R/out/run/results.json'))['tasks'][0];print(t['id'],t['score'],t['status'][:40],t.get('seconds'),t.get('tokens'))" || echo "no results"
+      - name: Encrypt
+        if: always()
+        env:
+          TASK: ${{ matrix.task }}
+        run: |
+          # hybrid encryption: a fresh AES key per run, wrapped with the public key in ple/gha/ple_pub.pem;
+          # only the session that holds the private key can read the outputs
+          mkdir -p "$RUNNER_TEMP/enc"; cd "$RUNNER_TEMP/out"
+          K=$(openssl rand -hex 32)
+          # run/tasks holds copies of the task folders: left out
+          tar czf - --exclude='run/tasks' --exclude='run/*-replay-tasks' . \
+            | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass "pass:$K" -out "$RUNNER_TEMP/enc/$TASK.tgz.enc" 2>/dev/null || true
+          printf '%s' "$K" | openssl pkeyutl -encrypt -pubin -inkey "$GITHUB_WORKSPACE/ple/gha/ple_pub.pem" \
+            -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -out "$RUNNER_TEMP/enc/$TASK.key.enc"
+          ls -la "$RUNNER_TEMP/enc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ple-${{ needs.plan.outputs.id }}-${{ matrix.task }}
+          path: ${{ runner.temp }}/enc/
+          retention-days: 1
+          if-no-files-found: error
