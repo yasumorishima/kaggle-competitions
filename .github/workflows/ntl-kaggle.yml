@@ -122,6 +122,31 @@ jobs:
                       b = urllib.request.urlopen(r, timeout=60).read(); open(f"/tmp/pages/{c}.json", "wb").write(b); print("pages", c, len(b)); break
                   except Exception as e: print("pages", c, str(e)[:60]); time.sleep(15)
           PY
+          # "klist": [{"competition","search"}] -> public notebook refs and titles (public facts only)
+          # "kmd": [owner/slug] -> the MARKDOWN cells only of those public notebooks (code dropped), one-day artifact, never committed
+          python - <<'PY' | tee -a /tmp/out.txt
+          import json, os, re, subprocess, time, urllib.parse, urllib.request
+          q = json.load(open("name-that-llm/requests/kaggle.json")); H = {"Authorization": "Bearer " + os.environ["KAGGLE_API_TOKEN"]}
+          for k in q.get("klist", []):
+              c, s = k.get("competition", ""), k.get("search", "")
+              if not re.fullmatch("[a-z0-9-]+", c): continue
+              u = "https://www.kaggle.com/api/v1/kernels/list?" + urllib.parse.urlencode({"competition": c, "search": s, "sortBy": "scoreDescending", "pageSize": 40})
+              try:
+                  for x in json.load(urllib.request.urlopen(urllib.request.Request(u, headers=H), timeout=60)):
+                      print("kernel", x.get("ref"), "|", x.get("title"), "|", (x.get("lastRunTime") or "")[:10], "| votes", x.get("totalVotes"))
+              except Exception as e: print("klist", c, str(e)[:60])
+              time.sleep(3)
+          for ref in q.get("kmd", []):
+              if not re.fullmatch("[A-Za-z0-9_-]+/[a-z0-9-]+", ref): continue
+              d = "/tmp/kpull/" + ref.replace("/", "__"); os.makedirs(d, exist_ok=True)
+              subprocess.run(["kaggle", "kernels", "pull", ref, "-p", d], capture_output=True)
+              for f in os.listdir(d):
+                  if not f.endswith(".ipynb"): continue
+                  nb = json.load(open(os.path.join(d, f)))
+                  md = "\n\n".join("".join(c.get("source", [])) for c in nb.get("cells", []) if c.get("cell_type") == "markdown")
+                  open("/tmp/pages/md__" + ref.replace("/", "__") + ".md", "w").write(md); print("kmd", ref, len(md), "chars of markdown")
+              time.sleep(3)
+          PY
           # "list": yes -> the open competitions with a prize or medals (public facts only)
           python - <<'PY' | tee -a /tmp/out.txt
           import json, os, time, urllib.request
