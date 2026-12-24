@@ -1,6 +1,7 @@
 {
- "id": "chem-keygen-1",
- "action": "keygen",
- "dataset": "yasunorim/qcc-chem-key",
- "memo": "Key pair for own chemistry fits: private key only into the private dataset yasunorim/qcc-chem-key (made and filled inside the job, never printed or committed); public key committed as qcc/gha/qcc-chem-key_pub.pem. Own fits (fit_B52 etc.) are then committed only encrypted, so no organiser-derived tensor is readable in this public repo. kaggle-notes #3."
+ "id": "chem-fit-ds-1",
+ "action": "dataset",
+ "dir": "data/chem_enc",
+ "memo": "Private dataset yasunorim/qcc-chem-fit from qcc/data/chem_enc: our own (72,52,6) fit (v3 base) encrypted to qcc/gha/qcc-chem-key_pub.pem; only the private kernel chem_gn1 can decrypt it. kaggle-notes #3.",
+ "message": "own fit_B52 (encrypted)"
 }
