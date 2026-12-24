@@ -1,0 +1,9 @@
+request: ntl13-tpu-2
+run: 51479663347  status: success  action: kernel  dir: name-that-llm/kernels/ntl13tpu  submit: no
+kernel: yasunorim/ntl13-tpu  version: 2
+memo: ntl13 on TPU, second run: the first one (queued 26 h) stopped when the 8 GB backbone was sent to the chips in 755 MB pieces (host DMA mapping limit). Weights now go in 32 MB pieces; nothing else changed. Two trainings from the ntl10 adapter, no submission. Port check: BEFORE must give train gpt 0.612 and gemini 0.560. Gate: OOF gain on top of ntl12 of +0.01 or more. Own code 100%.
+
+01:09 Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/ntl13-tpu
+
+output files:
