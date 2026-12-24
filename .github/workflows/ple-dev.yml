@@ -79,15 +79,13 @@ jobs:
             -m /m/model.gguf --alias gemma-4-26b --host 0.0.0.0 --port 4000 --api-key local-only \
             -c 16384 -np 1 -t 4 --jinja --reasoning-budget 512 >/dev/null
           for i in $(seq 120); do curl -s localhost:4000/health | grep -q ok && break; sleep 2; done
-      - name: Run task (output kept off the log)
+      - name: Download the task (the only step with HF_TOKEN)
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           TASK: ${{ matrix.task }}
-          AGENT_SEC: ${{ needs.plan.outputs.agent_sec }}
         run: |
           set +x
           R="$RUNNER_TEMP"; mkdir -p "$R/out"
-          printf 'MODEL_PROXY_URL=http://localhost:4000\nMODEL_PROXY_KEY=local-only\n' > "$R/local.env"
           cd "$R/kit"
           uv run python -I - >"$R/out/download.log" 2>&1 <<'P'
           import os, pathlib, runpy
@@ -95,6 +93,18 @@ jobs:
           repo = m["dataset_repo"](); rev = m["latest_revision"](repo, os.environ["HF_TOKEN"])
           m["download_tasks"](repo, rev, [os.environ["TASK"]], pathlib.Path(os.environ["RUNNER_TEMP"]) / "dl", os.environ["HF_TOKEN"])
           P
+          test -f "$R/dl/tasks/$TASK/task.toml" && echo "downloaded $TASK" || echo "download failed (see download.log in the encrypted output)"
+
+      - name: Run task (output kept off the log)
+        env:
+          TASK: ${{ matrix.task }}
+          AGENT_SEC: ${{ needs.plan.outputs.agent_sec }}
+        run: |
+          set +x
+          R="$RUNNER_TEMP"; mkdir -p "$R/out"
+          printf 'MODEL_PROXY_URL=http://localhost:4000\nMODEL_PROXY_KEY=local-only\n' > "$R/local.env"
+          cd "$R/kit"
+          test -f "$R/dl/tasks/$TASK/task.toml" || { echo "no task files"; exit 0; }
           # local budget: agent time cut to AGENT_SEC so build, run and grading fit the 6-hour job
           sed -i "/^\[agent\]/,/^\[/ s/^timeout_sec = .*/timeout_sec = $AGENT_SEC/" "$R/dl/tasks/$TASK/task.toml"
           uv run python eval/run.py "$R/entry" --env-file "$R/local.env" --tasks "$TASK" \
