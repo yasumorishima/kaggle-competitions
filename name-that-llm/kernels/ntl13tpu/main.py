@@ -142,6 +142,19 @@ def load_backbone(BASE):
     assert cfg["model_type"] == "qwen3" and not cfg.get("attention_bias") and not cfg.get("use_sliding_window"), cfg
     return c, dict(emb=get("embed_tokens.weight"), norm=get("norm.weight"), lay=lay)
 
+CHUNK = int(os.environ.get("QLR_CHUNK", 16 * 2 ** 20))    # elements per transfer: 32 MB of bfloat16
+def put_big(tree, sharding):
+    """host -> every chip in small pieces, one after the other. The first run (12-23) sent whole arrays: mapping 755 MB of
+    ordinary 4 KB pages for the TPU's DMA went over the host's limit (RESOURCE_EXHAUSTED in vfio), not over the chip's memory."""
+    fill = jax.jit(lambda d, c, o: jax.lax.dynamic_update_slice(d, c, (o,)), donate_argnums=0)
+    def one(x):
+        if x.size <= CHUNK: y = jax.device_put(x, sharding); y.block_until_ready(); return y
+        f = x.reshape(-1); d = jax.jit(lambda: jnp.zeros(f.size, x.dtype), out_shardings=sharding)()
+        for o in range(0, f.size, CHUNK):
+            d = fill(d, jax.device_put(f[o:o + CHUNK], sharding), jnp.int32(o)); d.block_until_ready()
+        y = jax.jit(lambda v: v.reshape(x.shape), out_shardings=sharding, donate_argnums=0)(d); y.block_until_ready(); return y
+    leaves, td = jax.tree.flatten(tree); return jax.tree.unflatten(td, [one(np.asarray(v)) for v in leaves])
+
 def rms(x, w, eps):
     y = x.astype(jnp.float32); return (y * jax.lax.rsqrt(jnp.mean(y * y, -1, keepdims=True) + eps) * w.astype(jnp.float32)).astype(x.dtype)
 
@@ -202,7 +215,7 @@ def run(name, members, families, c, fz, BASE, mesh, budget_s):
     cnt = np.bincount(yf, minlength=K); cw = (len(yf) / (K * np.maximum(cnt, 1))).astype(np.float32)
     ini = sorted(glob.glob(f"{IN}/**/qlr/lora.pt", recursive=True)); assert len(ini) == 1, ini
     repl, shard = NamedSharding(mesh, P()), NamedSharding(mesh, P("d"))
-    tr = jax.device_put(from_torch(torch.load(ini[0], map_location="cpu"), c), repl); log(name, "started from", ini[0])
+    tr = put_big(from_torch(torch.load(ini[0], map_location="cpu"), c), repl); log(name, "started from", ini[0])
     fmj, cwj = jax.device_put(fm, repl), jax.device_put(cw, repl)
     steps = max(1, int(EPOCHS * len(Xf) / BS)); steps = min(steps, STOP_AFTER) if STOP_AFTER else steps; warm = max(1, int(0.05 * steps))
     def lossfn(tr, fz, ids, mask, y, key):
@@ -265,7 +278,7 @@ def main_jax():
     trf = sorted(glob.glob(f"{IN}/**/name-that-llm/train.csv", recursive=True)) or sorted(glob.glob(f"{IN}/**/train.csv", recursive=True))
     MEMBERS_ALL = sorted(pd.read_csv(trf[0]).model.unique()); BASE = find_base(); log("base", BASE)
     mesh = Mesh(np.array(jax.devices()), ("d",)); assert BS % len(jax.devices()) == 0
-    c, fz = load_backbone(BASE); fz = jax.device_put(fz, NamedSharding(mesh, P())); jax.block_until_ready(fz); log("backbone on", len(jax.devices()), "devices", c)
+    c, fz = load_backbone(BASE); fz = put_big(fz, NamedSharding(mesh, P())); log("backbone on", len(jax.devices()), "devices", c)
     fam = dict(FAMILY)
     run("fam", [m for v in fam.values() for m in v], fam, c, fz, BASE, mesh, 3.5 * 3600)      # ntl13 as designed: loss inside gpt / gemini-flash
     run("all18", None, None, c, fz, BASE, mesh, 4.0 * 3600)                                    # every usable pool row of all 18 models, plain 18-way loss

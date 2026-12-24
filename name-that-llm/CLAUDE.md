@@ -127,3 +127,4 @@
 - 12-23 12:3x：ntl13-tpu は約 14 時間半待っても QUEUED。LB（11,157 チーム）：銅 1,115 位 0.758、当方 0.724（公開系・4,175 位）・自前の最良 0.588。**cloud の作業環境が替わり、一時フォルダ（OOF・pool・配布データ）が消えた**。Kaggle の認証は環境「クラウド許可1」のネットワークの秘密（www.kaggle.com）で自動で付くので、トークンのファイルは要らない（`https://www.kaggle.com/api/v1/...` をそのまま呼ぶ）。配布データと pool v19 は取り直し済み、kernel の出力（OOF・読み手の点）は 429 で取り直し中。kernel の状態と全コンペの LB の線は `requests/kaggle.json` の `action: status`（`kernels`・`boards`）で GitHub Actions から取れるようにした。
 - 12-23 16:2x：消えた OOF の土台を作り直し、記録と全数字が一致（今の最良 0.6016・ntl12 の +0.0552）。手順は `tools/restore/`（`refetch.py` → `ntl_oof_base.sh`）。ntl13-tpu は約 18 時間待っても QUEUED。#26
 - 12-23 20:4x：ntl13-tpu は約 23 時間待っても QUEUED。LB：銅 1,122 位 0.760（11,225 チーム）・当方 4,238 位。
+- 12-24 01:0x：**ntl13-tpu は約 26 時間待って動き、34 秒で停止**：重み（755MB の塊）を 8 チップへ送る所で、送り元のメモリの割り当て（vfio）の上限に当たった（RESOURCE_EXHAUSTED。チップの容量や学習コードの問題ではない）。jax 0.11.0・v5e-8・必要な library は揃っていることは確認できた。32MB ずつ送る形（`put_big`）に直し、8 台の模擬で全値一致、**ntl13-tpu-2** として入れ直した。並行の備えは 12-26 の GPU の ntl14。#26
