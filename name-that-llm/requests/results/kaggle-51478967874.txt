@@ -1,0 +1,73 @@
+request: status-12240104
+run: 51478967874  status: success  action: status  dir: name-that-llm/.  submit: no
+kernel:   version: 
+memo: Status check (no submission).
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-12-22 06:00:12.903000,ntl12-glmlik: ntl10-qlr4 + own GLM-5.3-Flash/GLM-5.3 likelihood reader (OOF +0.055) v1 one pass (#26) [run 50985798146],SubmissionStatus.COMPLETE,0.588,
+submission.parquet,2026-12-19 15:39:18.783000,ntl10-qlr4: own stack + rel + pool 18-class + within-family + own Qwen3-4B LoRA reader trained on Open Pool v19 (#26) [run 50496718877],SubmissionStatus.COMPLETE,0.555,
+submission.parquet,2026-12-19 06:52:33.853000,"ntl9-qlr: own stack + own Qwen3-1.7B LoRA reader (w 4, OOF +0.103) on Open Pool v19 (#26) [run 50451181782]",SubmissionStatus.COMPLETE,0.538,
+submission.parquet,2026-12-12 17:04:41.527000,"ntl7-prel: own stack + rel + pool 18-class + within-family + prompt-centred pool readers (style, SVD n-grams), Open Pool v19 as data (#26) [run 48994895077]",SubmissionStatus.COMPLETE,0.471,
+submission.parquet,2026-12-12 09:10:29.357000,"ntl6-p18famev: own stack + rel + own pool 18-class reader + own within-family readers, Open Pool v19 as data (#26) [run 48951917744]",SubmissionStatus.COMPLETE,0.473,
+submission.parquet,2026-12-12 08:36:42.207000,ntl6-famev: own TF-IDF stack + rel head + own within-family readers fit on Open Pool v19 (data only) (#26) [run 48946531304],SubmissionStatus.COMPLETE,0.458,
+submission.parquet,2026-12-08 07:32:07.867000,"ntl4-pin-distinct: public 0.730 stack (credited) + Open Pool pinned to v19 (dennis6886 idea, credited) + own distinct-pair rule (#26) [run 48011100995]",SubmissionStatus.COMPLETE,0.722,
+submission.parquet,2026-12-07 18:45:43.543000,ntl3-guard: public 0.730 stack (credited) + own V1 guard (V1 may only move labels inside the GLM pair) (#26) [run 47894176133],SubmissionStatus.COMPLETE,0.699,
+submission.parquet,2026-12-05 22:24:40.253000,"ntl2-cover: public 0.730 stack (credited) + own pool-cover SVC refit, label clean-up, topic retrieval (#33) [run 47576618274]",SubmissionStatus.COMPLETE,0.716,
+submission.parquet,2026-12-05 03:01:04.870000,ntl1-rel: public 0.730 stack (credited) + own prompt-relative style head (#29) [run 47470674599],SubmissionStatus.COMPLETE,0.724,
+submission.parquet,2026-12-04 16:24:28.313000,"ntl0-rel: own TF-IDF stack + prompt-relative stylometric head (pair of ntl0-argmax 0.424, #26) [run 47363782042]",SubmissionStatus.COMPLETE,0.451,
+submission.parquet,2026-12-04 13:39:48.017000,ntl0-pair: own TF-IDF stack + pair pull (repeated model on one prompt shares evidence); pair of ntl0-argmax 0.424 [run 47334470511],SubmissionStatus.COMPLETE,0.423,
+submission.parquet,2026-12-04 08:36:48.737000,"ntl0-assign: own TF-IDF stack + per-prompt Hungarian (pair of ntl0-argmax, #25; OOF +0.125) [run 47288885416]",SubmissionStatus.COMPLETE,0.366,
+ntl13-tpu: yasunorim/ntl13-tpu has status "KernelWorkerStatus.ERROR"
+ntl13-tpu.log
+board santa-2026 teams 7282 top10% rank 728 123836 mine [(563, '123834')]
+board novartis-breastcancer teams 3408 top10% rank 340 0.72 mine [(1277, '0.71')]
+board squares-in-squares teams 3510 top10% rank 351 22.0551006227 mine [(2659, '22.8623852272')]
+board name-that-llm teams 11247 top10% rank 1124 0.764 mine [(4269, '0.724')]
+board generalist-gaming-agent teams 3497 top10% rank 349 0.400 mine [(1071, '0.370')]
+board google-verifiable-quantum-circuit-compilation teams 5508 top10% rank 550 33.92418 mine [(2063, '33.62690')]
+missing in the image: []
+/usr/local/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:88: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+WARNING: Logging before InitGoogle() is written to STDERR
+E0000 00:00:1798062681.602562       7 common_lib.cc:648] Could not set metric server port: INVALID_ARGUMENT: Could not find SliceBuilder port 8471 in any of the 0 ports provided in `tpu_process_addresses`="local"
+=== Source Location Trace: ===
+learning/45eac/tfrc/runtime/common_lib.cc:238
+[     33s r0] jax 0.11.0 [TpuDevice(id=0, process_index=0, coords=(0,0,0), core_on_chip=0), TpuDevice(id=1, process_index=0, coords=(1,0,0), core_on_chip=0)] 8
+[     34s r0] base /kaggle/input/models/qwen-lm/qwen-3/transformers/4b-base/1
+Traceback (most recent call last):
+  File "/kaggle/src/script.py", line 274, in <module>
+    main_jax()
+  File "/kaggle/src/script.py", line 269, in main_jax
+    c, fz = load_backbone(BASE); fz = jax.device_put(fz, NamedSharding(mesh, P())); jax.block_until_ready(fz); log("backbone on", len(jax.devices()), "devices", c)
+                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/jax/_src/api.py", line 2699, in block_until_ready
+    xc.batched_block_until_ready(arrays)
+jax.errors.JaxRuntimeError: RESOURCE_EXHAUSTED: ioctl failed; when mapping addr 0x7abad8372000 to vaddr 0x20f000000 for 754974784 bytes (requested 184321 bytes) from ioctl: { path: /dev/vfio/vfio, fd: 13 }, return code: 8
+[NbConvertApp] Converting notebook __script__.ipynb to html
+[NbConvertApp] Writing 422702 bytes to __results__.html
+
+...
+missing in the image: []
+/usr/local/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:88: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+WARNING: Logging before InitGoogle() is written to STDERR
+E0000 00:00:1798062681.602562       7 common_lib.cc:648] Could not set metric server port: INVALID_ARGUMENT: Could not find SliceBuilder port 8471 in any of the 0 ports provided in `tpu_process_addresses`="local"
+=== Source Location Trace: ===
+learning/45eac/tfrc/runtime/common_lib.cc:238
+[     33s r0] jax 0.11.0 [TpuDevice(id=0, process_index=0, coords=(0,0,0), core_on_chip=0), TpuDevice(id=1, process_index=0, coords=(1,0,0), core_on_chip=0)] 8
+[     34s r0] base /kaggle/input/models/qwen-lm/qwen-3/transformers/4b-base/1
+Traceback (most recent call last):
+  File "/kaggle/src/script.py", line 274, in <module>
+    main_jax()
+  File "/kaggle/src/script.py", line 269, in main_jax
+    c, fz = load_backbone(BASE); fz = jax.device_put(fz, NamedSharding(mesh, P())); jax.block_until_ready(fz); log("backbone on", len(jax.devices()), "devices", c)
+                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/jax/_src/api.py", line 2699, in block_until_ready
+    xc.batched_block_until_ready(arrays)
+jax.errors.JaxRuntimeError: RESOURCE_EXHAUSTED: ioctl failed; when mapping addr 0x7abad8372000 to vaddr 0x20f000000 for 754974784 bytes (requested 184321 bytes) from ioctl: { path: /dev/vfio/vfio, fd: 13 }, return code: 8
+[NbConvertApp] Converting notebook __script__.ipynb to html
+[NbConvertApp] Writing 422702 bytes to __results__.html
+
+
+output files:
