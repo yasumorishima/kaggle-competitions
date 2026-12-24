@@ -1,0 +1,13 @@
+// Invented pets. No PetFinder.my listing, name or photo is used.
+const P = (id, name, who, place, story, coat, goal, raised, f) => ({ id, name, who, place, story, coat, goal: goal * 100, raised: raised * 100, ...f });
+const b = { has_name: 1, videos: 0, fee: 0, health: 1, quantity: 1 };
+export const PETS = [
+  P(1, "Kopi", "Klang Valley Paws (demo)", "vet check and boosters", "Gentle senior who walks politely and naps through thunder.", ["#5b3a29", "#2f1d14"], 350, 40, { ...b, is_cat: 0, age_months: 84, mixed: 1, gender: 1, size: 3, fur: 1, vaccinated: 1, dewormed: 1, sterilized: 1, photos: 2, words: 34 }),
+  P(2, "Tofu", "Aunty Mei (demo rescuer)", "food for eight weeks", "One-eyed tabby. Loud purr, louder opinions.", ["#c9b79c", "#7d6a4e"], 180, 25, { ...b, is_cat: 1, age_months: 48, mixed: 1, gender: 2, size: 2, fur: 1, vaccinated: 1, dewormed: 1, sterilized: 1, health: 2, photos: 3, words: 52 }),
+  P(3, "Biscuit and Bun", "Subang Street Cats (demo)", "vaccines for two", "Bonded sisters. They come as a pair or not at all.", ["#e0a458", "#b87a2e"], 260, 90, { ...b, is_cat: 1, age_months: 14, mixed: 1, gender: 2, size: 2, fur: 2, vaccinated: 2, dewormed: 1, sterilized: 2, quantity: 2, photos: 4, words: 61 }),
+  P(4, "Ranger", "Penang Dog Help (demo)", "neuter and tick treatment", "Big black dog, small quiet voice. Good with children.", ["#2b2d33", "#111318"], 420, 60, { ...b, is_cat: 0, age_months: 36, mixed: 1, gender: 1, size: 3, fur: 2, vaccinated: 2, dewormed: 2, sterilized: 2, photos: 1, words: 12 }),
+  P(5, "Milo", "Aunty Mei (demo rescuer)", "first vaccines", "Eight weeks old, already convinced he runs the house.", ["#f2efe9", "#c8c2b6"], 150, 120, { ...b, is_cat: 1, age_months: 2, mixed: 1, gender: 1, size: 1, fur: 1, vaccinated: 2, dewormed: 1, sterilized: 2, photos: 7, words: 80 }),
+  P(6, "Ginger", "Johor Tails (demo)", "skin treatment", "Found under a car. Healing well, still shy of brooms.", ["#d9772b", "#a24f12"], 300, 30, { ...b, is_cat: 0, age_months: 60, mixed: 1, gender: 2, size: 2, fur: 1, vaccinated: 1, dewormed: 1, sterilized: 1, health: 2, photos: 2, words: 28 }),
+  P(7, "Pixel", "Klang Valley Paws (demo)", "food for eight weeks", "Four-month pup who thinks shoelaces are a career.", ["#8d99a6", "#58636f"], 160, 110, { ...b, is_cat: 0, age_months: 4, mixed: 1, gender: 2, size: 2, fur: 1, vaccinated: 1, dewormed: 1, sterilized: 2, photos: 6, words: 70 }),
+  P(8, "Mochi", "Subang Street Cats (demo)", "dental work", "Persian mix returned twice. Wants a slow, quiet home.", ["#ece2d0", "#b9a888"], 380, 55, { ...b, is_cat: 1, age_months: 72, mixed: 1, gender: 2, size: 2, fur: 3, vaccinated: 1, dewormed: 1, sterilized: 1, photos: 3, words: 45 }),
+];
