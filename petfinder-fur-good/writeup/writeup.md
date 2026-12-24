@@ -40,36 +40,38 @@ This is the question that matters. Suppose gifts can go to one pet in five. How 
 |---|---|
 | Random pick | 29% (26 to 32) |
 | Oldest first | 40% (38 to 43) |
-| **The rule our site uses** | **52% (49 to 55)** |
+| **The score our site uses** | **51% (48 to 55)** |
 | Raw prediction | 55% (51 to 58) |
 
-The site does not use the raw prediction, and that is deliberate. Photos, text and the name help the prediction, but a rescuer could leave them out to look needier. So the site scores every pet with those answers set to the same values. That costs about 3 points and removes the reason to post a thin profile. The gain over "oldest first" is still 9 to 14 points.
+The site does not use the raw prediction, and that is deliberate. Photos, text and the name help the prediction, but a rescuer could leave them out to look needier. Neutered pets waited longer in this data, but care already given should not decide who gets money. So the site scores every pet with those answers set to the same values. That costs about 3 points and removes the reason to post a thin profile. The gain over "oldest first" is still 9 to 13 points.
+
+The site also weighs what is still missing from each pet's goal. We could not test that part, because the data has no fundraising goals.
 
 ## Who pays, and how the money moves
-1. **Supporters** give once or monthly. Each gift goes to up to four pets, in proportion to the chance of waiting and to what is missing from the goal.
-2. **Sponsors**, such as pet food brands and clinics, fund a match pool. They see which care was paid for.
+1. **Supporters** give once or monthly. Each gift goes to four pets, in proportion to the chance of waiting and to what is missing from the goal, and moves on to others once those goals are full.
+2. **Sponsors**, such as pet food brands and clinics, fund a match pool. The sponsor page lists the pets and the care its match has paid for.
 3. **Payout.** In a live version a payment provider would send the money to each rescuer's own account. Gifts, the sponsor pool and payouts are simulated in the demo.
 
 No pet gets more than its goal. If all goals are met, nothing is charged.
 
-**Against abuse:** matching stops at RM 50 per supporter a day. In the demo that limit is kept in the browser; a live version must enforce it on the server, with verified rescuers. Other answers on the form, such as age, can still be given falsely, so a shelter should confirm a pet before it receives money.
+**Against abuse:** matching stops at RM 50 per supporter a day. In the demo that limit is kept in the browser; a live version must enforce it on the server, with verified rescuers. Age, health and the goal itself can still be stated falsely, so a shelter should confirm them before a pet receives money. That step is not in the demo.
 
 ## Cost per 1,000 active users
 The site is static files and the model (about 80 KB) runs on the visitor's device.
 
 | Per month, 1,000 users | RM |
 |---|---|
-| Hosting (free static hosting) | 0 |
+| Small server for payments and accounts (assumed) | −50 |
 | Running the model | 0 |
 | Gifts: 1.5% give RM 20 (assumed) | 300 |
 | Sponsor match at 50% (assumed) | 150 |
 | Payment fees: 3% + RM 1 a gift (assumed) | −24 |
-| **Reaches rescuers** | **426** |
+| **Reaches rescuers** | **376** |
 
-The giving rate, average gift, match and fees are our assumptions, not measurements. A live version would also need a small server for payments and accounts, which is not in this table.
+The giving rate, average gift, match, fees and server are our assumptions, not measurements. The match is set to half of all gifts because the pool and the daily limit run out. The demo itself is hosted for free and has no server. At 10,000 users the server cost would still be small next to the gifts, because the model adds nothing.
 
 ## Does it work reliably?
-A test compares the browser model with the notebook on 200 random profiles (largest gap 0.000002). Other tests check that no money is lost in a split, no pet goes over its goal, the match limit holds, and that photos and text cannot move money.
+A test compares the browser model with the notebook on 200 random profiles (largest gap 0.000002). Other tests check that no money is lost in a split, no pet goes over its goal, the match limit holds, that a large gift reaches every open goal, and that photos, text and care already given cannot move money.
 
 ## What we do not know
 * The data is from one site and is years old. The model must be refitted before real use.
