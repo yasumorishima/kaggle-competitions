@@ -14,7 +14,7 @@ user の指示（12-24・原文「提出よろしく」「それはローカル�
 
 ## 手順
 1. **YouTube**：`walkthrough.mp4` を投稿。題名 `The Overlooked Fund: walkthrough`。公開範囲は「限定公開」か「公開」（審査員がリンクで見られること。「非公開」は不可）。子ども向けではない、を選ぶ。説明欄は `Prototype for the PetFinder.my - AI Fur Good hackathon. Invented pets, simulated payments, not run by PetFinder.my.`
-2. **ノートの公開**：https://www.kaggle.com/code/yasunorim/overlooked-fund-who-will-wait を開き、最新の版（版 5）が最後まで成功していることを見てから Public にする。
+2. **ノートの公開**：https://www.kaggle.com/code/yasunorim/overlooked-fund-who-will-wait を開き、最新の版（版 4）が最後まで成功していることを見てから Public にする。
 3. **Writeup**：https://www.kaggle.com/competitions/petfinder-ai-fur-good の Writeups → New Writeup。
    - 題名 `The Overlooked Fund`、副題 `Donations that go to the pets most likely to still be waiting after 100 days`
    - 本文は `writeup.md` の `## The problem` から下を貼る（題名と副題は欄に入れる）。`**Video:** [LINK]` の行は本文の先頭に置き、[LINK] を YouTube の URL に替える。表が崩れていないか見る。
