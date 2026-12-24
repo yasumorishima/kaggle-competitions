@@ -89,18 +89,25 @@ res["control: shuffled labels"] = dict(auc=round(roc_auc_score(shuf, ctrl), 4))
 print(pd.DataFrame(res).T.to_string()); print("ours minus age bands, AUC 95% interval", d_auc)
 # %% [md]
 # ## If money follows the prediction, who gets it?
-# The tool gives extra weight to the pets with the highest predicted chance of waiting. Compare four ways to choose the same number
+# The tool gives extra weight to the pets with the highest predicted chance of waiting. Compare five ways to choose the same number
 # of pets: at random, oldest first, longest profile last (thin profiles first), and by the model. The score is the share of chosen
 # pets that really were still waiting after 100 days.
 # %%
 def share(score, b, q): s = score[b]; n = int(len(b) * q); return y[b][np.argsort(-s, kind="stable")[:n]].mean()
+# The website does not split money by the raw prediction. Photos, text and the name are things a rescuer could leave out on purpose,
+# so every profile is scored as if they were filled in the same way (5 photos, 60 words, a name). That costs accuracy; the row
+# "website rule" shows how much.
+def filled(D): return D.assign(photos=5.0, words=60.0, has_name=1.0, videos=0.0)
+fair = np.zeros(len(y))
+for tr, te in folds: fair[te] = lgb.train(PRM, lgb.Dataset(X.iloc[tr], y[tr]), ROUNDS).predict(filled(X.iloc[te]))
 tie = np.random.default_rng(3).random(len(y)) * 1e-6
-RULES = {"at random": tie, "oldest first": X.age_months.values + tie, "thinnest profile first": -(X.photos.values * 20 + X.words.values) + tie, "model (ours)": P[OURS] + tie}
+RULES = {"at random": tie, "oldest first": X.age_months.values + tie, "thinnest profile first": -(X.photos.values * 20 + X.words.values) + tie, "model (ours)": P[OURS] + tie, "website rule": fair + tie}
 al = np.arange(len(y)); pol = {}
 for q in (0.1, 0.2, 0.3):
     for k, s in RULES.items(): pol[f"{k} | top {int(q * 100)}%"] = dict(share_waiting=round(float(share(s, al, q)), 4), ci=ci(lambda b: share(s, b, q)))
 gain = {f"top {int(q * 100)}%": ci(lambda b: share(RULES["model (ours)"], b, q) - share(RULES["oldest first"], b, q)) for q in (0.1, 0.2, 0.3)}
-print(pd.DataFrame(pol).T.to_string()); print("model minus oldest-first, 95% interval", gain)
+print(pd.DataFrame(pol).T.to_string()); fgain = {f"top {int(q * 100)}%": ci(lambda b: share(RULES["website rule"], b, q) - share(RULES["oldest first"], b, q)) for q in (0.1, 0.2, 0.3)}
+print("model minus oldest-first, 95% interval", gain); print("website rule minus oldest-first, 95% interval", fgain, "AUC of the website rule", round(roc_auc_score(y, fair), 4))
 # %% [md]
 # ## Can the percentages be shown to people as they are?
 # %%
@@ -109,7 +116,7 @@ pc = 1 / (1 + np.exp(-(A * np.log(P[OURS] / (1 - P[OURS])) + B))); bins = pd.qcu
 tab = pd.DataFrame(dict(p=pc, y=y)).groupby(bins, observed=True).mean(); ece = float(np.average(np.abs(tab.p - tab.y), weights=pd.Series(pc).groupby(bins, observed=True).size()))
 fig, ax = plt.subplots(1, 2, figsize=(11, 4.2)); ax[0].plot([0, .75], [0, .75], color="#999", lw=1); ax[0].plot(tab.p, tab.y, "o-", color="#0b6e6e")
 ax[0].set(xlabel="predicted chance of waiting 100+ days", ylabel="share that really waited", title=f"Calibration on unseen rescuers (mean gap {100 * ece:.1f} points)")
-qs = np.linspace(.05, .6, 12); cols = {"at random": "#999", "oldest first": "#c77d12", "thinnest profile first": "#7a5ea8", "model (ours)": "#0b6e6e"}
+qs = np.linspace(.05, .6, 12); cols = {"at random": "#999", "oldest first": "#c77d12", "thinnest profile first": "#7a5ea8", "model (ours)": "#0b6e6e", "website rule": "#5aa7a7"}
 for k, s in RULES.items(): ax[1].plot(100 * qs, [100 * share(s, al, q) for q in qs], label=k, color=cols[k], lw=2)
 ax[1].set(xlabel="share of pets chosen (%)", ylabel="chosen pets that really waited (%)", title="Where the money lands"); ax[1].legend(frameon=False); plt.tight_layout(); plt.savefig(f"{OUT}/fig_validation.png", dpi=150); plt.show()
 print("calibration slope, intercept", round(A, 3), round(B, 3), "mean gap", round(ece, 4))
@@ -138,7 +145,7 @@ json.dump(dict(features=FEATS, trees=trees, cal=[A, B], base=float(y.mean()), qu
 r = np.random.default_rng(11); T = pd.DataFrame({c: r.permutation(X[c].values)[:200] for c in FEATS})       # columns shuffled independently: no real profile
 raw = np.clip(final.predict(T), 1e-9, 1 - 1e-9); chk = 1 / (1 + np.exp(-(A * np.log(raw / (1 - raw)) + B)))
 json.dump(dict(x=T.values.tolist(), p=chk.round(8).tolist()), open(f"{OUT}/check.json", "w"))
-json.dump(dict(n=len(y), rescuers=int(len(ug)), base=float(y.mean()), models=res, ours_minus_age_auc_ci=d_auc, policy=pol, model_minus_oldest_ci=gain, ece=ece, groups=err, importance=imp), open(f"{OUT}/metrics.json", "w"), indent=1)
+json.dump(dict(n=len(y), rescuers=int(len(ug)), base=float(y.mean()), models=res, ours_minus_age_auc_ci=d_auc, policy=pol, model_minus_oldest_ci=gain, website_minus_oldest_ci=fgain, website_auc=round(roc_auc_score(y, fair), 4), ece=ece, groups=err, importance=imp), open(f"{OUT}/metrics.json", "w"), indent=1)
 print("model.json", os.path.getsize(f"{OUT}/model.json") // 1024, "KB,", len(trees), "trees")
 # %% [md]
 # ## Limits
