@@ -1,0 +1,16 @@
+request: chem-fit-ds-1
+run: 51667898485  status: success  action: dataset  dir: qcc/data/chem_enc  submit: no
+kernel:   version: 
+memo: Private dataset yasunorim/qcc-chem-fit from qcc/data/chem_enc: our own (72,52,6) fit (v3 base) encrypted to qcc/gha/qcc-chem-key_pub.pem; only the private kernel chem_gn1 can decrypt it. kaggle-notes #3.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+Starting upload for file fit_B52.key.enc
+  0%|          | 0.00/512 [00:00<?, ?B/s]100%|██████████| 512/512 [00:00<00:00, 815B/s]
+Upload successful: fit_B52.key.enc (512B)
+Starting upload for file fit_B52.npz.enc
+  0%|          | 0.00/2.35M [00:00<?, ?B/s] 69%|██████▉   | 1.62M/2.35M [00:00<00:00, 11.3MB/s]100%|██████████| 2.35M/2.35M [00:00<00:00, 3.55MB/s]
+Upload successful: fit_B52.npz.enc (2MB)
+Your private Dataset is being created. Please check progress at https://www.kaggle.com/datasets/yasunorim/qcc-chem-fit
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+ready
+output files:
