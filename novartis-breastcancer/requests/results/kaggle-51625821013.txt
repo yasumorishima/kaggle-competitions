@@ -1,0 +1,50 @@
+request: nv-1224-coxN
+run: 51625821013  status: success  action: kernel  dir: novartis-breastcancer/kernels/coxN  submit: yes
+kernel: yasunorim/novartis-coxn  version: 1
+memo: coxN: coxG with every guessed meaning of a masked column removed (host answer t771591: do not recover the meaning of masked columns). Removed: published priors on RECSTATUS1-3 and METALOC3, mapping comments, unused parts M and J. Masked columns stay as plain numbered inputs with no prior. THERAPY1-5 keep their priors because the data description names them. Hypothesis: same LB as coxG (0.71); this is the rules-safe base for the final pair. Paired 5-fold x 3 seeds vs coxG (own 4 members): obs -0.0008 [-0.0019,+0.0003], P12 -0.0009 [-0.0021,+0.0006]. All decision code own (about 95%); TabPFN v2 weights and package used as a component (Built with PriorLabs-TabPFN, Prior Labs License 1.1).
+
+16:34 Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/novartis-coxn
+[{"stream_name":"stdout","time":13.557105469,"data":"data root /kaggle/input/competitions/novartis-breastcancer\n"}
+,{"stream_name":"stdout","time":23.935524964,"data":"sklearn 1.6.1 torch 2.11.0+cpu cpus 4\n"}
+,{"stream_name":"stdout","time":207.314791509,"data":"tabpfn scored 6 patients in 183 s\n"}
+,{"stream_name":"stdout","time":207.443451218,"data":"n cols 75 train C (in-sample) 0.6893\n"}
+,{"stream_name":"stdout","time":207.488266659,"data":"            USUBJID  prediction\n"}
+,{"stream_name":"stdout","time":207.488319635,"data":"0  4795cdeb28d919b0    4.666667\n"}
+,{"stream_name":"stdout","time":207.488327135,"data":"1  5cb6a749c9ebbc49    6.000000\n"}
+,{"stream_name":"stdout","time":207.488333335,"data":"2  615ce78eb40c918b    4.000000\n"}
+,{"stream_name":"stdout","time":207.488339325,"data":"3  6ce13da84ac72202    1.833333\n"}
+,{"stream_name":"stdout","time":207.488345162,"data":"4  97cdfc22aa0886ca    2.500000 6\n"}
+,{"stream_name":"stderr","time":211.155138347,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":211.155180861,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":211.413107865,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":211.413136883,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":212.368725548,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":213.231639885,"data":"[NbConvertApp] Writing 542178 bytes to __results__.html\n"}
+]Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+fileName,date,description,status,publicScore,privateScore
+submission.csv,2026-12-24 16:38:25.677000,coxN: coxG without any meaning assigned to masked columns. Built with PriorLabs-TabPFN [run 51625821013],SubmissionStatus.PENDING,,
+submission.csv,2026-12-24 15:23:13.880000,coxK: coxG + TabPFN on the IPCW 12-month outcome (weight 2). Built with PriorLabs-TabPFN [run 51612745426],SubmissionStatus.COMPLETE,0.70,
+submission.csv,2026-12-24 08:52:53.023000,coxL: coxG + published liver-metastasis prior (HR~1.25) on the training-chosen site column. Built with PriorLabs-TabPFN [run 51548994788],SubmissionStatus.COMPLETE,0.70,
+
+output files:
+total 16
+drwxr-xr-x  2 runner runner 4096 Dec 24 16:38 .
+drwxrwxrwt 12 root   root   4096 Dec 24 16:38 ..
+-rw-r--r--  1 runner runner 1750 Dec 24 16:38 novartis-coxn.log
+-rw-r--r--  1 runner runner  188 Dec 24 16:38 submission.csv
+[{"stream_name":"stdout","time":13.557105469,"data":"data root /kaggle/input/competitions/novartis-breastcancer\n"}
+,{"stream_name":"stdout","time":23.935524964,"data":"sklearn 1.6.1 torch 2.11.0+cpu cpus 4\n"}
+,{"stream_name":"stdout","time":207.314791509,"data":"tabpfn scored 6 patients in 183 s\n"}
+,{"stream_name":"stdout","time":207.443451218,"data":"n cols 75 train C (in-sample) 0.6893\n"}
+,{"stream_name":"stdout","time":207.488266659,"data":"            USUBJID  prediction\n"}
+,{"stream_name":"stdout","time":207.488319635,"data":"0  4795cdeb28d919b0    4.666667\n"}
+,{"stream_name":"stdout","time":207.488327135,"data":"1  5cb6a749c9ebbc49    6.000000\n"}
+,{"stream_name":"stdout","time":207.488333335,"data":"2  615ce78eb40c918b    4.000000\n"}
+,{"stream_name":"stdout","time":207.488339325,"data":"3  6ce13da84ac72202    1.833333\n"}
+,{"stream_name":"stdout","time":207.488345162,"data":"4  97cdfc22aa0886ca    2.500000 6\n"}
+,{"stream_name":"stderr","time":211.155138347,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":211.155180861,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":211.413107865,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":211.413136883,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in 
