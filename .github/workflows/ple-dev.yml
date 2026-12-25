@@ -14,6 +14,7 @@ on:
         default: "16200"
 permissions:
   contents: read
+  actions: read
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -21,6 +22,7 @@ jobs:
       tasks: ${{ steps.p.outputs.tasks }}
       agent_sec: ${{ steps.p.outputs.agent_sec }}
       id: ${{ steps.p.outputs.id }}
+      par: ${{ steps.cap.outputs.par }}
     steps:
       - uses: actions/checkout@v4
       - id: p
@@ -43,13 +45,30 @@ jobs:
           rid = re.sub(r"[^A-Za-z0-9_-]", "", str(req.get("id") or os.environ.get("GITHUB_RUN_ID")))
           print("tasks=" + json.dumps(tasks)); print("agent_sec=" + sec); print("id=" + rid)
           P
+      # account-wide cap of 16 concurrent jobs (user 12-15; 12-25 "回し過ぎ"): Santa search takes 10, Squares and
+      # quick merge 1 each, other repos about 2. PLE gets at most 2, and waits while this repo already runs 12 or more.
+      - id: cap
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 60); do
+            N=0
+            for r in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs?status=in_progress&per_page=50" --jq '.workflow_runs[].id') $(gh api "repos/$GITHUB_REPOSITORY/actions/runs?status=queued&per_page=50" --jq '.workflow_runs[].id'); do
+              N=$(( N + $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/jobs?per_page=100" --jq '[.jobs[]|select(.status=="in_progress")]|length') ))
+            done
+            echo "running jobs in this repo: $N"
+            [ "$N" -le 12 ] && break
+            sleep 60
+          done
+          P=$(( 14 - N )); [ $P -gt 2 ] && P=2; [ $P -lt 1 ] && P=1
+          echo "par=$P" >> "$GITHUB_OUTPUT"
   run:
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: ${{ fromJSON(needs.plan.outputs.par) }}
       matrix:
         task: ${{ fromJSON(needs.plan.outputs.tasks) }}
     env:
