@@ -21,11 +21,18 @@ All code here is our own. It speaks the kit's serve protocol (version 1) directl
    it against the instruction (two rounds by default) before the task ends.
 5. **Time.** For the last 15 minutes (at most a quarter of the budget) the model is told to complete the files and finish.
    On `cancel` the server sends `done` with the summary or the ledger.
+6. **Safety net.** No task ends without its deliverable. If a deliverable is still missing at 30 % of the time (or when
+   fewer than 15 model calls of the measured length remain), the harness writes a placeholder at the exact path: for a
+   zip, each file the instruction names, taken from the newest file the model wrote under that name, else from the
+   project's `templates/`, else as a minimal file of the right format (xlsx with the named sheets and columns, DXF with
+   the named layers, PDF and Markdown with the ledger). After every step it re-packs the model's newer files into it,
+   and repeats the request more firmly once if the model keeps reading. The last minutes (`PLE_RESERVE_SEC`) are kept
+   free so that this also runs when time or the model runs out. A deliverable the model wrote itself is never changed.
 
 ## Settings (`env` in `submission.yaml`)
 
 `PLE_MAX_TURNS`, `PLE_AUDIT_ROUNDS`, `PLE_MAX_TOKENS`, `PLE_CONTEXT_TOKENS`, `PLE_CALL_TIMEOUT_SEC`,
-`PLE_WRAP_UP_SEC`, `PLE_REASONING_EFFORT`. Defaults are at the top of `harness.py`. A model server with a small
+`PLE_WRAP_UP_SEC`, `PLE_RESERVE_SEC`, `PLE_REASONING_EFFORT`. Defaults are at the top of `harness.py`. A model server with a small
 context window needs `PLE_CONTEXT_TOKENS` below that window.
 
 ## Reproduce
