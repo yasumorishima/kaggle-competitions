@@ -1,8 +1,7 @@
 {
- "id": "chem-gn-2",
- "action": "kernel",
- "dir": "kernels/chem_gn2",
- "wait": "no",
- "memo": "Fit only, no submission. Own sign-coherent DF-THC factorization (9,127,46) (L=1143): cloud GN went 68.5 -> 43.0 mHa in 375 steps (1.5 h cap) and is still falling (~0.25 mHa per 10 steps). Measured on the same e2: few groups with many leaves beat many groups at equal L ((72,16,6) 243 mHa, (36,32,12) 151 mHa by merge-reduction). This run continues the GN fit up to 6,000 steps / 8.5 h on the TPU VM CPU host (JAX float64). Pass if continuous error_2 <= 17 mHa (then 12-bit build ~1.1e9 by own cost model, 7-bit word fit next). Inputs: competition data (FCIDUMP read in place by the organiser loader) and private dataset yasunorim/qcc-chem-fit holding only our own fit_G9 encrypted (fit_G9.npz.enc + fit_G9.key.enc; RSA-OAEP key in private dataset yasunorim/qcc-chem-key). Own code 100 % (kernels/chem_gn2/main.py). Outputs fit_R9B127.npz, summary.json. kaggle-notes #3. Runs on a CPU kernel (TPU batch queue blocked); input fit_G9 from the private dataset qcc-chem-fit (encrypted, own fit).",
- "message": "qcc chem: continue own (9,127,46) GN fit on TPU VM host (no submission) (#3)"
+ "id": "chem-fit-v3",
+ "action": "dataset",
+ "dir": "data/chem_enc",
+ "memo": "Add our own (6,190,69) fit fit_h190 (encrypted; e2 31.5 mHa after L-BFGS 2,900 + GN 230, still falling) to the private dataset qcc-chem-fit.",
+ "message": "qcc chem: encrypted own fit h190 into the private dataset (#3)"
 }
