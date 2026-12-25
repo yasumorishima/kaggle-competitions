@@ -114,7 +114,9 @@ jobs:
           for d in $DS; do echo "ds $d status: $(kaggle datasets status yasunorim/$d 2>&1 | tail -1)" | tee -a /tmp/out.txt
             mkdir -p /tmp/dsc; E=0; kaggle datasets download yasunorim/$d -p /tmp/dsc >/tmp/dsc.log 2>&1 || E=$?; echo "ds $d download exit $E: $(grep -v '%|' /tmp/dsc.log | tail -1 | cut -c1-160) size $(du -sh /tmp/dsc | cut -f1)" | tee -a /tmp/out.txt; rm -rf /tmp/dsc /tmp/dsc.log
             python -m venv /tmp/kv && /tmp/kv/bin/pip install -q -U kaggle >/dev/null 2>&1 || true
-            mkdir -p /tmp/dsc; E=0; /tmp/kv/bin/kaggle datasets download yasunorim/$d -p /tmp/dsc >/tmp/dsc.log 2>&1 || E=$?; echo "ds $d download (kaggle $(/tmp/kv/bin/pip show kaggle 2>/dev/null | grep ^Version | cut -c10-)) exit $E: $(grep -v '%|' /tmp/dsc.log | tail -1 | cut -c1-160) size $(du -sh /tmp/dsc | cut -f1)" | tee -a /tmp/out.txt; rm -rf /tmp/dsc /tmp/dsc.log; done
+            mkdir -p /tmp/dsc; E=0; /tmp/kv/bin/kaggle datasets download yasunorim/$d -p /tmp/dsc >/tmp/dsc.log 2>&1 || E=$?; echo "ds $d download (kaggle $(/tmp/kv/bin/pip show kaggle 2>/dev/null | grep ^Version | cut -c10-)) exit $E: $(grep -v '%|' /tmp/dsc.log | tail -1 | cut -c1-160) size $(du -sh /tmp/dsc | cut -f1)" | tee -a /tmp/out.txt; rm -rf /tmp/dsc /tmp/dsc.log
+            /tmp/kv/bin/kaggle datasets files yasunorim/$d >/tmp/dsf.txt 2>&1 || true; echo "ds $d files: $(grep -vc 'name\|^-' /tmp/dsf.txt) lines; last: $(tail -2 /tmp/dsf.txt | tr '\n' ' ' | cut -c1-200)" | tee -a /tmp/out.txt
+            mkdir -p /tmp/dsc; E=0; /tmp/kv/bin/kaggle datasets download yasunorim/$d -f pool.csv -p /tmp/dsc >/tmp/dsc.log 2>&1 || E=$?; echo "ds $d single file pool.csv exit $E: $(tail -1 /tmp/dsc.log | cut -c1-160) size $(du -sh /tmp/dsc | cut -f1)" | tee -a /tmp/out.txt; rm -rf /tmp/dsc /tmp/dsc.log /tmp/dsf.txt; done
           mkdir -p /tmp/pout && kaggle kernels output yasunorim/${KS%% *} -p /tmp/pout >/dev/null 2>&1 || true
           ls /tmp/pout | tee -a /tmp/out.txt
           # "pages": [competition] -> their rules/overview pages, kept only as a one-day artifact (never committed)
