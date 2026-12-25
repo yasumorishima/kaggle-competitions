@@ -117,9 +117,12 @@ jobs:
             mkdir -p /tmp/dsc; E=0; /tmp/kv/bin/kaggle datasets download yasunorim/$d -p /tmp/dsc >/tmp/dsc.log 2>&1 || E=$?; echo "ds $d download (kaggle $(/tmp/kv/bin/pip show kaggle 2>/dev/null | grep ^Version | cut -c10-)) exit $E: $(grep -v '%|' /tmp/dsc.log | tail -1 | cut -c1-160) size $(du -sh /tmp/dsc | cut -f1)" | tee -a /tmp/out.txt; rm -rf /tmp/dsc /tmp/dsc.log
             /tmp/kv/bin/kaggle datasets files yasunorim/$d >/tmp/dsf.txt 2>&1 || true; echo "ds $d files: $(grep -vc 'name\|^-' /tmp/dsf.txt) lines; last: $(tail -2 /tmp/dsf.txt | tr '\n' ' ' | cut -c1-200)" | tee -a /tmp/out.txt
             mkdir -p /tmp/dsc; E=0; /tmp/kv/bin/kaggle datasets download yasunorim/$d -f pool.csv -p /tmp/dsc >/tmp/dsc.log 2>&1 || E=$?; echo "ds $d single file pool.csv exit $E: $(tail -1 /tmp/dsc.log | cut -c1-160) size $(du -sh /tmp/dsc | cut -f1)" | tee -a /tmp/out.txt; rm -rf /tmp/dsc /tmp/dsc.log /tmp/dsf.txt; done
-          mkdir -p /tmp/pout && kaggle kernels output yasunorim/${KS%% *} -p /tmp/pout >/dev/null 2>&1 || true
-          ls /tmp/pout | tee -a /tmp/out.txt
-          python -c "import json,glob;[print('log', json.dumps(e.get('data',''))[:300]) for f in glob.glob('/tmp/pout/*.log') for e in json.load(open(f))[-25:]]" 2>/dev/null | tee -a /tmp/out.txt || true
+          # first kernel's small outputs (log, json, csv) with the newer CLI; the old one fails on large outputs (12-25 ntl13-tpu)
+          [ -x /tmp/kv/bin/kaggle ] || { python -m venv /tmp/kv && /tmp/kv/bin/pip install -q -U kaggle >/dev/null 2>&1; } || true
+          mkdir -p /tmp/pout && /tmp/kv/bin/kaggle kernels output yasunorim/${KS%% *} -p /tmp/pout --file-pattern '.*\.(log|json|txt|csv)$' >/tmp/pout.err 2>&1 || { echo "output fetch failed: $(tail -2 /tmp/pout.err | tr '\n' ' ' | cut -c1-200)" | tee -a /tmp/out.txt; kaggle kernels output yasunorim/${KS%% *} -p /tmp/pout >/dev/null 2>&1 || true; }
+          find /tmp/pout -type f -size -5M | head -30 | tee -a /tmp/out.txt
+          for f in $(find /tmp/pout -name '*.json' -size -20k | head -5); do echo "== $f"; head -c 1500 $f; echo; done | tee -a /tmp/out.txt
+          python -c "import json,glob;[print('log', json.dumps(e.get('data',''))[:300]) for f in glob.glob('/tmp/pout/**/*.log',recursive=True) for e in json.load(open(f))[-25:]]" 2>/dev/null | tee -a /tmp/out.txt || true
           # "pages": [competition] -> their rules/overview pages, kept only as a one-day artifact (never committed)
           mkdir -p /tmp/pages; python - <<'PY' | tee -a /tmp/out.txt
           import json, os, re, time, urllib.request
@@ -187,7 +190,7 @@ jobs:
           PY
           python - <<'PY' | tee -a /tmp/out.txt
           import glob, json
-          for f in glob.glob("/tmp/pout/*.log"):
+          for f in glob.glob("/tmp/pout/**/*.log", recursive=True):
               try: L = json.load(open(f))
               except Exception: print(open(f).read()[-4000:]); continue
               txt = "".join(x.get("data", "") for x in L)
