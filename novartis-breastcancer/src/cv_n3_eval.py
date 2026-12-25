@@ -4,14 +4,14 @@ usage: [NV_OWNQ=own_<mode>_100.npz] [NV_GQ=tab.npz] [NV_MW=2] python3 -I cv_n3_e
 Rows: +name (extra member, weight NV_MW), +all, shuffled(all) (member ranks permuted over patients), and with NV_OWNQ the
 row '+Q' = own-4 OOF from cv_n3.py (+ NV_GQ instead of the coxN2 TabPFN member when given) in place of coxN2's.
 Within-fold ranks, folds StratifiedKFold(5, shuffle, seed) on PROGRESS, patient bootstrap 400 (rng 1)."""
-import sys, json, warnings; warnings.filterwarnings('ignore'); sys.path.insert(0, sys.argv[1])
+import os, sys, json, warnings; warnings.filterwarnings('ignore'); sys.path.insert(0, sys.argv[1])
 import numpy as np
 from scipy.stats import rankdata, spearmanr
 from sklearn.model_selection import StratifiedKFold
 import nvlib_n2 as L
 ROOT, WORK, GF, OUT = sys.argv[2:6]
 MEM = dict(a.split('=') for a in sys.argv[6:])
-SEEDS = [100, 101, 102]
+SEEDS = [int(x) for x in os.environ.get('NV_SEEDS', '100,101,102').split(',')]   # 12-25: seeds/ref file selectable
 base, tabs = L.load_split(ROOT, 'train'); t = base['PROGRESSDAY'].values.astype(float); e = base['PROGRESS'].values.astype(int); n = len(t)
 F0 = L.build_features(base, tabs)
 PX = ((F0['ecog_ECOG_first'] <= 1) & (F0['THERAPY4'] == 0) & F0['ecog_n'].notna() & F0['qs_n'].notna() & F0['vs_n'].notna()).values
@@ -21,7 +21,7 @@ def frk(v, s):
     for _, va in folds[s]:
         out[va] = rankdata(v[va]) / len(va)
     return out
-Z = np.load(f'{WORK}/ref_n2_oof_100.npz'); own = {s: (Z[f'0_{s}'], Z[f'1_{s}']) for s in SEEDS}
+Z = np.load(f"{WORK}/{os.environ.get('NV_REF', 'ref_n2_oof_100.npz')}"); own = {s: (Z[f'0_{s}'], Z[f'1_{s}']) for s in SEEDS}
 def load(f):
     z = np.load(f); return {s: (frk(z[f'real_{s}'], s), frk(z[f'sim_{s}'], s)) for s in SEEDS}
 G = load(GF); K = {k: load(f) for k, f in MEM.items()}

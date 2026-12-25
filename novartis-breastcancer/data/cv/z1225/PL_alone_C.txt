@@ -1,0 +1,2 @@
+pl100.log:alone C (PL, linear Cox): {100: (np.float64(0.6425), np.float64(0.6368)), 101: (np.float64(0.6375), np.float64(0.6361)), 102: (np.float64(0.6362), np.float64(0.6329))} 411 s
+pl500.log:alone C (PL, linear Cox): {500: (np.float64(0.6415), np.float64(0.6378)), 501: (np.float64(0.6303), np.float64(0.6287)), 502: (np.float64(0.6391), np.float64(0.6328))} 586 s
