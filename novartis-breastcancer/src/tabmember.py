@@ -11,6 +11,9 @@ restricted mean survival, censored patients included. Risk = -prediction.
       icl     TabICL v2 instead of TabPFN, same target and columns as g
       gj      g plus component J (prior-treatment course)
       lite    g on the columns with a published prognostic sign only
+      spfn    SurvivalPFN v0.1 (Qi, Balazadeh et al., Apache 2.0, pretrained on synthetic censored data) on the same
+              columns, fed the censored times directly (no pseudo-value); risk = -restricted mean of its predicted
+              event-time distribution (search1225, 12-25)
 """
 import os
 import sys
@@ -49,6 +52,21 @@ def icl_risk(Xtr, ttr, etr, Xvas, weights_dir, q=0.7, seed=0, n_est=8):
     return [-np.asarray(m.predict(np.asarray(X, np.float32)), float) for X in Xvas]
 
 
+def spfn_risk(Xtr, ttr, etr, Xvas, weights_dir, q=0.7, seed=0):
+    """SurvivalPFN v0.1 as a member: own median imputation + scaling (training fold only), time counted from the
+    Day 99 landmark, risk = -RMST of the predicted distribution. q is unused (kept for the common call)."""
+    import torch
+    from survivalpfn import SurvivalEstimator
+    torch.manual_seed(seed)
+    Xtr = np.asarray(Xtr, float); med = np.nanmedian(Xtr, 0); med = np.where(np.isfinite(med), med, 0.0)
+    prep = lambda X: np.where(np.isnan(np.asarray(X, float)), med, np.asarray(X, float))
+    Z = prep(Xtr); mu = Z.mean(0); sd = Z.std(0); sd[sd == 0] = 1
+    sc = lambda X: np.clip((prep(X) - mu) / sd, -5, 5).astype(np.float32)
+    est = SurvivalEstimator(device='cpu', model_path=os.path.join(weights_dir, 'survivalpfn_v0.1.pt'))
+    est.fit(X=sc(Xtr), delta=np.asarray(etr, np.float32), T=(np.asarray(ttr, float) - 99.0).astype(np.float32))
+    return [-est.predict_event_time(sc(X), type='rmst') for X in Xvas]
+
+
 def tab_risk(Xtr, ttr, etr, Xvas, weights_dir, n_est=8, q=0.7, seed=0):
     from tabpfn import TabPFNRegressor
     tau = float(np.quantile(np.asarray(ttr)[np.asarray(etr) == 1], q))
@@ -85,7 +103,7 @@ if __name__ == '__main__':
         a, b = np.full(n, np.nan), np.full(n, np.nan)
         for tr, va in StratifiedKFold(5, shuffle=True, random_state=s).split(np.arange(n), D.e):
             t0 = time.time()
-            fit = icl_risk if var == 'icl' else tab_risk
+            fit = {'icl': icl_risk, 'spfn': spfn_risk}.get(var, tab_risk)
             P = [fit(FR[cols].values[tr], D.t[tr], D.e[tr], [FR[cols].values[va], FS[cols].values[va]], wd, q=q) for q in qs]
             a[va], b[va] = [np.mean([rank(p[j]) if len(qs) > 1 else p[j] for p in P], 0) for j in (0, 1)]
             print(var, s, len(cols), 'cols', round(time.time() - t0, 1), 's', flush=True)

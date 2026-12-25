@@ -1,0 +1,6 @@
+p 0.15 HRtrue 1.8  C(model b=0.3) 0.7595  C(true b) 0.7607  gain +0.0011  C(no factor) 0.7557
+p 0.15 HRtrue 2.3  C(model b=0.3) 0.7591  C(true b) 0.7633  gain +0.0043  C(no factor) 0.7531
+p 0.30 HRtrue 1.8  C(model b=0.3) 0.7588  C(true b) 0.7609  gain +0.0021  C(no factor) 0.7524
+p 0.30 HRtrue 2.3  C(model b=0.3) 0.7590  C(true b) 0.7654  gain +0.0064  C(no factor) 0.7495
+p 0.45 HRtrue 1.8  C(model b=0.3) 0.7585  C(true b) 0.7610  gain +0.0025  C(no factor) 0.7510
+p 0.45 HRtrue 2.3  C(model b=0.3) 0.7601  C(true b) 0.7683  gain +0.0082  C(no factor) 0.7484

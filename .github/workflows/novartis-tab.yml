@@ -67,6 +67,11 @@ jobs:
           curl -sSfL --retry 5 -o /tmp/nv/w/tabpfn-v2-regressor.ckpt https://huggingface.co/Prior-Labs/TabPFN-v2-reg/resolve/main/tabpfn-v2-regressor.ckpt
           echo "$(cat novartis-breastcancer/datasets/nv-tabpfn/SHA256)  /tmp/nv/w/tabpfn-v2-regressor.ckpt" | sha256sum -c -
           curl -sSfL --retry 5 -o /tmp/nv/w/tabicl-regressor-v2-20260212.ckpt https://huggingface.co/jingang/TabICL/resolve/main/tabicl-regressor-v2-20260212.ckpt
+          if [ "$V" = spfn ]; then       # SurvivalPFN v0.1 (Apache 2.0): pinned package and checkpoint, checked by SHA-256
+            pip install -q 'survivalpfn==0.1.0'
+            curl -sSfL --retry 5 -o /tmp/nv/w/survivalpfn_v0.1.pt https://huggingface.co/shi-ang/SurvivalPFN/resolve/a4ccf9950c73723ca20296f624e649f344e2165a/survivalpfn_v0.1.pt
+            echo "a7b844809ad2dc5a675384704f7b6d85dfb88e96b82031c4542ce90a4fd439bb  /tmp/nv/w/survivalpfn_v0.1.pt" | sha256sum -c -
+          fi
       - name: Fit and score
         run: |
           set -eo pipefail
@@ -78,7 +83,7 @@ jobs:
             python -I cv_feat.py /tmp/nv/x /tmp/g.npz /tmp/g.npz "$B" "$S/data/cv/tab/$RID-$V.json"; exit 0 ;;
           esac
           python tabmember.py /tmp/nv/x /tmp/nv/w /tmp/tab.npz "$SEEDS" "$V"
-          if [ "$V" = icl ]; then        # a new member is tested on top of coxG, so its TabPFN member is needed on the same seeds
+          if [ "$V" = icl ] || [ "$V" = spfn ]; then        # a new member is tested on top of coxG, so its TabPFN member is needed on the same seeds
             python tabmember.py /tmp/nv/x /tmp/nv/w /tmp/g.npz "$SEEDS" g
             python -I cv_tab.py /tmp/nv/x /tmp/tab.npz "$S/data/cv/tab/$RID-$V.json" /tmp/g.npz
           elif [ "$V" = gj ]; then       # component J: a feature change, so the four own members change with the TabPFN member
