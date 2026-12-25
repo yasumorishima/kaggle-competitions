@@ -59,6 +59,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Free disk
         run: |
+          echo "JOB_END=$(( $(date +%s) + 355*60 ))" >> "$GITHUB_ENV"
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
           docker image prune -af >/dev/null
           df -h / /mnt | tail -2
@@ -107,8 +108,12 @@ jobs:
           test -f "$R/dl/tasks/$TASK/task.toml" || { echo "no task files"; exit 0; }
           # local budget: agent time cut to AGENT_SEC so build, run and grading fit the 6-hour job
           sed -i "/^\[agent\]/,/^\[/ s/^timeout_sec = .*/timeout_sec = $AGENT_SEC/" "$R/dl/tasks/$TASK/task.toml"
-          uv run python eval/run.py "$R/entry" --env-file "$R/local.env" --tasks "$TASK" \
-            --tasks-dir "$R/dl/tasks" --no-export --attempts 1 --out "$R/out/run" >"$R/out/run.log" 2>&1 || true
+          # stop before the job limit so the Encrypt step still runs (12-25: run 51686087943 was cancelled at 355 min with no trace)
+          LEFT=$(( JOB_END - $(date +%s) - 900 ))
+          ( while sleep 600; do { date -u +%FT%TZ; docker ps -a --format '{{.Names}} {{.Status}}'; } >> "$R/out/progress.log"; done ) &
+          timeout --signal=INT --kill-after=120 "$LEFT" uv run python eval/run.py "$R/entry" --env-file "$R/local.env" --tasks "$TASK" \
+            --tasks-dir "$R/dl/tasks" --no-export --attempts 1 --out "$R/out/run" >"$R/out/run.log" 2>&1 || echo "eval rc=$? (124 = stopped at the deadline)"
+          docker logs --tail 200 llm > "$R/out/llm.log" 2>&1 || true
           python3 -c "import json;t=json.load(open('$R/out/run/results.json'))['tasks'][0];print(t['id'],t['score'],t['status'][:40],t.get('seconds'),t.get('tokens'))" || echo "no results"
       - name: Encrypt
         if: always()
