@@ -91,7 +91,7 @@ jobs:
           set -o pipefail
           W=/tmp/santa; mkdir -p $W/comp $W/prev $W/shards $W/public $W/work
           kaggle competitions download "$COMP" -p $W/comp >/dev/null && (cd $W/comp && unzip -q -o *.zip)
-          for t in 1 2 3; do sleep $((RANDOM % 15)); rm -rf $W/prev; mkdir -p $W/prev; kaggle datasets download "$OWNER/santa26-work" -p $W/prev --unzip >/dev/null 2>&1 || true; test -f $W/prev/third_party/goodpjw2008/triwalk.cpp && break; echo "santa26-work download try $t failed; retrying"; sleep $((t * 60)); done
+          bash santa-2026/tools/dl_work.sh $W/prev third_party/goodpjw2008/triwalk.cpp || true   # 12-25: whole download 404 -> file-by-file fallback
           # three failed downloads: stop here rather than rebuild the pool without our best solutions (the next cycle tries again)
           test -f $W/prev/pool.csv && echo "previous pool found" || { echo "::error::previous pool not downloaded"; exit 1; }
           for i in $(seq 0 9); do

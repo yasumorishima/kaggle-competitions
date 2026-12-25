@@ -1,1 +1,1 @@
-{"id": "g-1225b", "memo": "Retry with the download error shown, 5 tries with longer waits, staggered jobs, and a hard stop when the pool is missing."}
+{"id": "g-1225c", "memo": "Test the file-by-file fallback for the private dataset download (whole download returned 404 since about 01:00 UTC)."}

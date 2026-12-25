@@ -61,10 +61,9 @@ jobs:
           pip install -q six 'kaggle==2.0.0' 'kagglesdk==0.1.15'
           W=/tmp/santa; mkdir -p $W/comp $W/work
           kaggle competitions download "$COMP" -p $W/comp >/dev/null && (cd $W/comp && unzip -q -o *.zip)
-          # 12-25: every try failed with the output hidden; show the CLI's last error line (it never prints the token),
-          # wait longer (a new dataset version can take minutes to be ready after a cycle) and stagger the 16 jobs.
+          # 12-25: the whole download returned 404 while single files worked; dl_work.sh falls back to file by file.
           sleep $(( ${{ matrix.shard }} * 8 ))
-          for t in 1 2 3 4 5; do rm -rf $W/work; mkdir -p $W/work; kaggle datasets download "$OWNER/santa26-work" -p $W/work --unzip >/tmp/dl.log 2>&1 || true; test -f $W/work/third_party/goodpjw2008/triwalk.cpp && break; echo "santa26-work download try $t failed: $(grep -v '%|' /tmp/dl.log | tail -2 | cut -c1-160 | tr '\n' ' ')"; ls $W/work | head -5; sleep $((t * 90)); done
+          bash santa-2026/tools/dl_work.sh $W/work third_party/goodpjw2008/triwalk.cpp || true   # 12-25: whole download 404 -> file-by-file fallback
           rm -f $W/work/gha_key.pem
           for f in gha_pub.pem pool.csv third_party/goodpjw2008/triwalk.cpp; do test -f $W/work/$f || { echo "missing $f"; exit 1; }; done
           rm -rf ~/.kaggle ~/.config/kaggle
