@@ -1,0 +1,18 @@
+# standalone OOF C of single members (5-fold x seeds 100-102, mean), by therapy group; and LOGO (train 2 groups, rank the 3rd)
+member  obs    w_eq   pre    fulv   ai
+cox(coxG own member, masked priors)  0.6344 0.6215 0.5658 0.6459 0.6319
+R    (plain ridge Cox, control)      0.6334 0.6168 0.5361 0.6631 0.6317
+Rp   (coxN prior Cox, control)       0.6294 0.6148 0.5527 0.6399 0.6284
+HTp  (Rp + group interactions)       0.6290 0.6141 0.5517 0.6393 0.6284
+HT   (R + group interactions)        0.6335 0.6170 0.5349 0.6611 0.6314
+SB   (stratified baseline, -RMST)    0.6257 0.6068 0.5171 0.6568 0.6256
+DRO  (group-robust Cox)              0.6317 0.6131 0.5363 0.6660 0.6301
+WS   (within-group standardised)     0.6327 0.6178 0.5476 0.6674 0.6329
+GBg  (GBDT + per-group boosting)     0.6246 0.6097 0.5381 0.6510 0.6221
+gb   (coxG own GBDT)                 0.6258 0.6137 0.5441 0.6596 0.6208
+KN   (12-25)                         0.6271 0.6143 0.5452 0.6602 0.6238
+LOGO  pre    fulv   ai
+R     0.5213 0.6701 0.6301
+WS    0.5338 0.6773 0.6316
+HT    0.5198 0.6700 0.6287
+Rp    0.5474 0.6436 0.6271
