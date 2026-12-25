@@ -1,5 +1,5 @@
 {
- "id": "ple-gha-1",
- "tasks": ["mv-conveyance-study"],
- "agent_sec": 16200
+ "id": "ple-gha-2",
+ "tasks": ["mv-conveyance-study", "division-26-specifications"],
+ "agent_sec": 10800
 }
