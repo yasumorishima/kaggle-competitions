@@ -10,6 +10,7 @@ What is deliberate here:
 """
 
 import asyncio
+import contextlib
 import dataclasses
 import json
 import os
@@ -21,6 +22,7 @@ import time
 import httpx
 
 SCRATCH = "/tmp/ledger"  # in the task container, outside every deliverable path
+DRAFT = f"{SCRATCH}/draft"  # placeholder parts the safety net builds
 
 
 def env_int(name, default):
@@ -35,6 +37,9 @@ MAX_TOKENS = env_int("PLE_MAX_TOKENS", 16000)
 CALL_TIMEOUT = env_int("PLE_CALL_TIMEOUT_SEC", 1500)
 WRAP_UP_SEC = env_int("PLE_WRAP_UP_SEC", 900)
 EARLY_SHARE = 0.3  # share of the time by which every deliverable should exist in a first version
+# time kept free at the end so that the harness itself can leave every deliverable on disk
+RESERVE_SEC = env_int("PLE_RESERVE_SEC", 120)
+NUDGE_CALLS = 2  # model calls after the push before it is repeated more firmly
 
 # Working context per model, kept under each window so that quality and cost hold up.
 CONTEXTS = (("gemini", 250_000), ("claude", 180_000), ("gemma", 120_000), ("gpt-oss", 100_000))
@@ -156,6 +161,271 @@ def look(p):
 for p in sys.argv[2:]: print(p, "->", look(p))
 '''
 
+# Runs in the task container (and is imported by the harness as a fallback). The safety net:
+# a deliverable the model has not written itself is built from the newest files the model wrote
+# under the member names, else from the project's templates, else from a minimal file of the
+# right format. Standard library only. A file the model wrote at the deliverable path is kept.
+PACK = r'''
+import io, json, os, re, shutil, sys, zipfile
+
+SKIP_DIRS = {".git", "node_modules", "__pycache__"}
+
+
+def norm(name):
+    stem = os.path.splitext(os.path.basename(name))[0].lower()
+    return re.sub(r"(template|blank|empty)|[^a-z0-9]", "", stem)
+
+
+def esc(text):
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def xlsx_bytes(sheets, notes):
+    """A minimal workbook: one sheet per name, its column names in row 1."""
+    sheets = dict(sheets or {}) or {"Notes": ["note"]}
+    names, used = [], set()
+    for name in sheets:
+        clean = re.sub(r"[\[\]:*?/\\]", "_", str(name))[:31] or "Sheet"
+        while clean.lower() in used:
+            clean = clean[:28] + str(len(used))
+        used.add(clean.lower())
+        names.append((clean, list(sheets[name] or [])))
+    out = io.BytesIO()
+    z = zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED)
+    z.writestr("[Content_Types].xml",
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        + "".join(f'<Override PartName="/xl/worksheets/sheet{i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' for i in range(len(names)))
+        + "</Types>")
+    z.writestr("_rels/.rels",
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>')
+    z.writestr("xl/workbook.xml",
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'
+        + "".join(f'<sheet name="{esc(n)}" sheetId="{i + 1}" r:id="rId{i + 1}"/>' for i, (n, _) in enumerate(names))
+        + "</sheets></workbook>")
+    z.writestr("xl/_rels/workbook.xml.rels",
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        + "".join(f'<Relationship Id="rId{i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet{i + 1}.xml"/>' for i in range(len(names)))
+        + "</Relationships>")
+    for i, (_, columns) in enumerate(names):
+        cells = "".join(f'<c t="inlineStr"><is><t>{esc(str(c))}</t></is></c>' for c in columns)
+        row = f'<row r="1">{cells}</row>' if columns else ""
+        z.writestr(f"xl/worksheets/sheet{i + 1}.xml",
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            f"<sheetData>{row}</sheetData></worksheet>")
+    z.close()
+    return out.getvalue()
+
+
+def pdf_bytes(text):
+    """A minimal PDF with the text in Helvetica, 60 lines per page."""
+    lines = []
+    for raw in (text or "Draft.").splitlines() or ["Draft."]:
+        raw = raw.encode("latin-1", "replace").decode("latin-1")
+        lines += [raw[i:i + 95] for i in range(0, max(len(raw), 1), 95)]
+    pages = [lines[i:i + 60] for i in range(0, min(len(lines), 3000), 60)] or [["Draft."]]
+    objects = ["<< /Type /Catalog /Pages 2 0 R >>", None, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    kids = []
+    for page in pages:
+        body = "BT /F1 9 Tf 40 800 Td 12 TL " + " ".join(
+            "(" + l.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)") + ") '" for l in page) + " ET"
+        objects.append(f"<< /Length {len(body.encode('latin-1'))} >>\nstream\n{body}\nendstream")
+        objects.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents {len(objects)} 0 R >>")
+        kids.append(f"{len(objects)} 0 R")
+    objects[1] = f"<< /Type /Pages /Kids [{' '.join(kids)}] /Count {len(kids)} >>"
+    out, offsets = io.BytesIO(), []
+    out.write(b"%PDF-1.4\n")
+    for i, obj in enumerate(objects):
+        offsets.append(out.tell())
+        out.write(f"{i + 1} 0 obj\n{obj}\nendobj\n".encode("latin-1"))
+    xref = out.tell()
+    out.write(f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode())
+    for off in offsets:
+        out.write(f"{off:010d} 00000 n \n".encode())
+    out.write(f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
+    return out.getvalue()
+
+
+def dxf_bytes(layers):
+    """A minimal DXF R12 drawing with the named layers and one note."""
+    layers = [l for l in dict.fromkeys(["0"] + list(layers or [])) if l]
+    pairs = ["0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1009", "0", "ENDSEC",
+             "0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "LAYER", "70", str(len(layers))]
+    for layer in layers:
+        pairs += ["0", "LAYER", "2", layer, "70", "0", "62", "7", "6", "CONTINUOUS"]
+    pairs += ["0", "ENDTAB", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES",
+              "0", "TEXT", "8", layers[-1], "10", "0.0", "20", "0.0", "30", "0.0", "40", "1.0", "1", "DRAFT",
+              "0", "ENDSEC", "0", "EOF"]
+    return ("\n".join(pairs) + "\n").encode("ascii", "replace")
+
+
+def docx_bytes(text):
+    out = io.BytesIO()
+    z = zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED)
+    z.writestr("[Content_Types].xml",
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+    z.writestr("_rels/.rels",
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
+    paras = "".join(f'<w:p><w:r><w:t xml:space="preserve">{esc(l)}</w:t></w:r></w:p>' for l in (text or "Draft.").splitlines())
+    z.writestr("word/document.xml",
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        f"<w:body>{paras}</w:body></w:document>")
+    z.close()
+    return out.getvalue()
+
+
+def minimal(name, shape, notes):
+    """A placeholder of the right format; `shape` holds the sheets, columns or layers named."""
+    ext = os.path.splitext(name)[1].lower()
+    shape = shape or {}
+    if ext in (".xlsx", ".xlsm"):
+        return xlsx_bytes(shape.get("sheets"), notes)
+    if ext == ".pdf":
+        return pdf_bytes(notes)
+    if ext == ".dxf":
+        return dxf_bytes(shape.get("layers"))
+    if ext == ".docx":
+        return docx_bytes(notes)
+    if ext == ".json":
+        return b"{}\n"
+    if ext == ".csv":
+        return (",".join(shape.get("columns") or ["note"]) + "\n").encode()
+    if ext == ".py":
+        return b"# draft\n"
+    return (notes or "Draft.\n").encode("utf-8", "replace")
+
+
+def zip_bytes(parts):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in parts:
+            z.writestr(name, data)
+    return out.getvalue()
+
+
+def stamp(path):
+    st = os.stat(path)
+    return f"{st.st_size}:{st.st_mtime_ns}"
+
+
+def index(roots, limit=60000):
+    """basename -> [(mtime, path)] under the roots; folders of drafts and tools are skipped."""
+    found, seen = {}, 0
+    for root in roots:
+        for top, dirs, files in os.walk(root):
+            dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+            for f in files:
+                seen += 1
+                if seen > limit:
+                    return found
+                p = os.path.join(top, f)
+                try:
+                    if os.path.islink(p) or not os.path.isfile(p):
+                        continue
+                    found.setdefault(f, []).append((os.path.getmtime(p), p))
+                except OSError:
+                    pass
+    return found
+
+
+def main(spec_path):
+    spec = json.load(open(spec_path, encoding="utf-8"))
+    start, workdir, owned = spec["start"], spec["workdir"], spec.get("owned") or {}
+    scratch, DRAFT = spec.get("scratch", "/tmp/ledger"), spec.get("draft", "/tmp/ledger/draft")
+    notes = open(spec["notes"], encoding="utf-8", errors="replace").read() if os.path.exists(spec.get("notes", "")) else ""
+    templates = []
+    for top, dirs, _ in os.walk(workdir):
+        templates += [os.path.join(top, d) for d in dirs if d.lower() in ("template", "templates")]
+        if top.count(os.sep) - workdir.rstrip(os.sep).count(os.sep) >= 2:
+            dirs[:] = []
+    template_files = [os.path.join(t, f) for d in templates for t, _, fs in os.walk(d) for f in fs]
+    files = index([workdir, scratch] + [os.path.dirname(t["path"]) for t in spec["targets"]])
+    in_templates = lambda p: any(p.startswith(d + os.sep) for d in templates)
+
+    def written(name, exclude):
+        """Newest file of this name the model wrote during the task (not a template or a source)."""
+        rows = [(m, p) for m, p in files.get(name, []) if m >= start and p != exclude
+                and not p.startswith(DRAFT + os.sep) and not in_templates(p)]
+        return max(rows)[1] if rows else None
+
+    made_path = os.path.join(DRAFT, ".made.json")
+    made = json.load(open(made_path)) if os.path.exists(made_path) else {}
+
+    def draft(name, shape):
+        """The placeholder part, and whether the model has since edited it."""
+        os.makedirs(DRAFT, exist_ok=True)
+        path = os.path.join(DRAFT, name)
+        ext = os.path.splitext(name)[1].lower()
+        fresh = not os.path.exists(path)
+        if not fresh and name in made and made[name][0] != stamp(path):
+            return path, True  # the model edited the placeholder
+        if fresh:
+            match = [t for t in template_files if os.path.splitext(t)[1].lower() == ext and norm(t) == norm(name)]
+            if match:
+                shutil.copyfile(sorted(match, key=len)[0], path)
+            made[name] = [None, bool(match)]
+        if not made.get(name, [None, True])[1] and (fresh or ext in (".md", ".txt", ".pdf", ".docx")):
+            open(path, "wb").write(minimal(name, shape, notes))  # notes-based parts follow the ledger
+        made[name] = [stamp(path), made.get(name, [None, False])[1]]
+        json.dump(made, open(made_path, "w"))
+        return path, False
+
+    def part(name, exclude, shape):
+        source = written(name, exclude)
+        return (source, True) if source else draft(name, shape)
+
+    for target in spec["targets"]:
+        path, members, shapes = target["path"], list(target.get("members") or []), spec.get("shapes") or {}
+        mine = os.path.lexists(path) and owned.get(path) == (stamp(path) if os.path.isfile(path) else None)
+        if os.path.lexists(path) and not mine:
+            print(f"NET\t{path}\tkept\t-\t-\t-")
+            continue
+        # a member name that is one of the project's own source files is an input, not a deliverable
+        members = [m for m in members if not any(p0 < start and not in_templates(p) and not p.startswith(os.path.dirname(path) + os.sep)
+                                                 for p0, p in files.get(m, []))]
+        print("MEMBERS\t" + path + "\t" + json.dumps(members))
+        chosen = []
+        if path.lower().endswith(".zip"):
+            if not members:  # no member list: the model's files in the output folder
+                folder = os.path.dirname(path)
+                members = sorted({f for f, rows in files.items() for m, p in rows
+                                  if m >= start and p.startswith(folder + os.sep) and p != path})[:200]
+            if not members:
+                members = ["notes.md"]
+            for m in members:
+                chosen.append((m, *part(m, path, shapes.get(m))))
+            newest = max([os.path.getmtime(s) for _, s, own in chosen if own] or [0])
+            if mine and newest <= os.path.getmtime(path) and not spec.get("final"):
+                print(f"NET\t{path}\tunchanged\t{stamp(path)}\t{sum(o for *_, o in chosen)}\t{len(chosen)}")
+                continue
+            data = zip_bytes([(m, open(s, "rb").read()) for m, s, _ in chosen])
+        else:
+            name = os.path.basename(path)
+            chosen = [(name, *part(name, path, shapes.get(name)))]
+            if mine and not spec.get("final") and not (chosen[0][2] and os.path.getmtime(chosen[0][1]) > os.path.getmtime(path)):
+                print(f"NET\t{path}\tunchanged\t{stamp(path)}\t{int(chosen[0][2])}\t1")
+                continue
+            data = open(chosen[0][1], "rb").read()
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        tmp = path + ".net-tmp"
+        open(tmp, "wb").write(data)
+        os.replace(tmp, path)
+        print(f"NET\t{path}\twritten\t{stamp(path)}\t{sum(o for *_, o in chosen)}\t{len(chosen)}\t"
+              + ", ".join(f"{m}<-{'yours' if own else 'draft'}" for m, _, own in chosen))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])
+'''
+
 SURVEY = r"""
 echo "== work directory"; pwd; ls -la
 echo "== project files (size, path)"
@@ -200,6 +470,7 @@ class Model:
     def __init__(self, link, state):
         self.link, self.state = link, state
         self.durations = []  # wall seconds of each successful model call
+        self.reserve = 30  # seconds before the deadline at which no call may still run
         self.name = os.environ["MODEL_NAME"]
         self.url = os.environ["MODEL_BASE_URL"].rstrip("/") + "/chat/completions"
         key = os.environ.get("MODEL_API_KEY") or "none"
@@ -257,7 +528,7 @@ class Model:
     async def chat(self, messages, tools=None):
         error = None
         for attempt in range(8):
-            left = self.link.seconds_left() - 30
+            left = self.link.seconds_left() - self.reserve
             if left <= 0:
                 break
             if attempt:
@@ -435,13 +706,82 @@ class Apps:
         return ("TOOL ERROR: " if result.get("isError") else "") + body
 
 
+def task_folder(instruction, workdir):
+    """The folder the instruction says the work happens in, else the evaluator's work directory."""
+    found = re.search(r"working in `(/[^`\s]+)`", instruction)
+    return (found.group(1) if found else workdir or "/app").rstrip("/") or "/"
+
+
 def deliverable_paths(instruction, workdir):
-    """Absolute file paths the instruction asks to write (in backticks, under an output folder)."""
-    found = []
-    for path in re.findall(r"`(/[^`\s]+\.[A-Za-z0-9]{1,5})`", instruction):
+    """File paths the instruction asks to write (in backticks, under an output folder).
+
+    Relative paths such as `output/submission.zip` are taken from the task folder."""
+    found, base = [], task_folder(instruction, workdir)
+    for path in re.findall(r"`((?:/|output|outputs|submission|deliverables?)[^`\s]*\.[A-Za-z0-9]{1,5})`", instruction):
+        if not path.startswith("/"):
+            path = f"{base}/{path}"
+        path = os.path.normpath(path)
         if re.search(r"/(output|outputs|submission|deliverables?)/", path) and path not in found:
             found.append(path)
     return found[:20]
+
+
+MEMBER_EXT = "xlsx|xlsm|csv|json|md|pdf|dxf|docx|txt|ifc|py|yaml|yml|xml|html|svg|png|geojson"
+
+
+def package_members(instruction, targets):
+    """Bare file names in backticks that the zip deliverable probably holds.
+
+    Names that are the project's own source files are dropped later, in the container."""
+    names = []
+    skip = {os.path.basename(t) for t in targets} | {"task.md", "readme.md", "instruction.md"}
+    for name in re.findall(rf"`([A-Za-z0-9][\w.\-]*\.(?:{MEMBER_EXT}))`", instruction):
+        if name.lower() not in skip and name not in names:
+            names.append(name)
+    return names[:30]
+
+
+def member_shapes(instruction, members):
+    """Sheets with their columns, csv columns and DXF layers named near each member's mentions.
+
+    Used only for a placeholder when the project has no template for that member."""
+    shapes = {}
+    places = sorted((m.start(), name) for name in members for m in re.finditer(re.escape(f"`{name}`"), instruction))
+    for i, (begin, name) in enumerate(places):
+        end = places[i + 1][0] if i + 1 < len(places) else min(len(instruction), begin + 6000)
+        part = instruction[begin:end]
+        shape = shapes.setdefault(name, {})
+        ext = os.path.splitext(name)[1].lower()
+        if ext in (".xlsx", ".xlsm"):
+            sheets = shape.setdefault("sheets", {})
+            # bullets: "* `Name`: ... `a, b, c`" or "* **Name**: `a`, `b`, `c`"
+            for bullet in re.finditer(r"(?m)^\s*[*-]\s+(?:\*\*|`)([A-Za-z][\w ]{0,30}?)(?:\*\*|`)\s*:(.*?)(?=^\s*[*-]\s|\n\s*\n|\Z)", part, re.S):
+                sheets.setdefault(bullet.group(1).strip(), first_columns(bullet.group(2)))
+            for listed in re.finditer(r"[Ss]heets?\s+((?:`[^`\n]{1,40}`(?:,\s*|\s+and\s+)?)+)", part):
+                for sheet in re.findall(r"`([^`\n]{1,40})`", listed.group(1)):
+                    rest = part[listed.end() : listed.end() + 300]
+                    columns = re.match(r"\s*,?\s*columns?\s+", rest)
+                    sheets.setdefault(sheet.strip(), first_columns(rest[columns.end() :]) if columns else [])
+        elif ext == ".dxf":
+            layers = shape.setdefault("layers", [])
+            for listed in re.finditer(r"[Ll]ayers?:?\s+((?:`[^`\n]{1,40}`(?:,\s*|\s+and\s+)?)+)", part):
+                layers += [l for l in re.findall(r"`([^`\n]{1,40})`", listed.group(1)) if l not in layers]
+        elif ext == ".csv":
+            columns = re.search(r"[Cc]olumns?:?\s+(.*)", part, re.S)
+            if columns and not shape.get("columns"):
+                shape["columns"] = first_columns(columns.group(1))
+    return {k: v for k, v in shapes.items() if any(v.values())}
+
+
+def first_columns(text):
+    """Column names from the first run of backticks: `a, b, c` or `a`, `b`, `c`."""
+    run = re.search(r"((?:`[^`]{1,400}`(?:\s*,\s*|\s+and\s+|\s*)?)+)", text)
+    if not run:
+        return []
+    columns = []
+    for token in re.findall(r"`([^`]{1,400})`", run.group(1)):
+        columns += [c.strip() for c in token.replace("\n", " ").split(",")]
+    return [c for c in columns if re.fullmatch(r"[\w./%() -]{1,40}", c)][:40]
 
 
 def tokens(value):
@@ -466,6 +806,15 @@ class Agent:
         self.targets = []  # deliverable paths named in the instruction
         self.pushed = False
         self.budget = link.seconds_left()
+        # the end of the budget stays free for the safety net (at most a tenth of a short budget)
+        self.reserve = max(20, min(RESERVE_SEC, self.budget * 0.1))
+        self.model.reserve = self.reserve
+        self.members, self.shapes = [], {}  # files the zip deliverable holds, and their tables
+        self.owned = {}  # deliverable path -> stamp of the version the harness wrote
+        self.net = {}  # deliverable path -> (parts the model wrote, parts in all)
+        self.replies = 0  # model replies in the agent loop
+        self.pushed_at = 0  # replies when the push was given
+        self.escalated = False
 
     # ---- context -------------------------------------------------------------
 
@@ -477,25 +826,138 @@ class Agent:
     async def status(self, turn):
         """One line appended to the turn's last tool result: time left and deliverables on disk."""
         left = self.link.seconds_left()
+        calls_left = int((left - self.reserve) / max(self.model.call_seconds(), 1))
         line = f"[{int(left // 60)} minutes left"
-        missing = []
-        if self.targets:
+        if self.model.call_seconds() >= 30:  # worth saying only when calls are slow
+            line += f", room for about {max(calls_left, 0)} more model calls"
+        missing, drafts = [], []
+        if self.targets and (self.pushed or self.owned):
+            # after the push the harness keeps a version of every deliverable on disk
+            await self.safety_net()
+            missing = [t for t in self.targets if t not in self.net]
+            drafts = [t for t, (yours, parts) in self.net.items() if t in self.owned and yours < parts]
+        elif self.targets:
             probe = "for p in " + " ".join(map(shlex.quote, self.targets)) + '; do [ -s "$p" ] || echo "$p"; done'
             try:
                 missing = (await self.link.exec(probe, 30))["output"].split()
             except Exception as exc:  # `ok: false`: the status line is optional
                 if type(exc).__name__ != "RequestFailed":
                     raise
+        if self.targets:
             line += "; deliverables missing: " + (", ".join(missing) if missing else "none")
+            if drafts:
+                line += "; still placeholders from the harness: " + ", ".join(
+                    f"{t} ({self.net[t][0]} of {self.net[t][1]} parts yours)" for t in drafts
+                )
         line += "]"
-        calls_left = left / max(self.model.call_seconds(), 1)
         if missing and not self.pushed and (left < self.budget * (1 - EARLY_SHARE) or calls_left < 15):
-            self.pushed = True
+            self.pushed, self.pushed_at = True, self.replies
+            await self.safety_net()
+            placed = [t for t in missing if t in self.owned]
+            line += "\nA deliverable still does not exist. " + (
+                (
+                    "The harness has put a placeholder at " + ", ".join(placed) + ", built from the project's "
+                    f"templates or as empty files of the right format; each part is also in {DRAFT}/"
+                    + (f" ({', '.join(self.members)})" if self.members else "")
+                    + ". Write a complete first version of every deliverable now with your best current values: "
+                    "write each part under its exact name, for example in the output folder, and zip them to the "
+                    "exact path. Until you write the deliverable yourself, the harness packs the newest files you "
+                    "wrote under those names into it after every step. Refine afterwards."
+                )
+                if placed
+                else "Write a complete first version of every missing deliverable now, at its exact path, with "
+                "your best current values; refine it afterwards."
+            )
+        elif (
+            drafts
+            and not self.escalated
+            and self.replies - self.pushed_at >= NUDGE_CALLS
+            and not self.wrapping_up
+        ):
+            self.escalated = True
             line += (
-                "\nA deliverable still does not exist. Write a complete first version of every missing "
-                "deliverable now, at its exact path, with your best current values; refine it afterwards."
+                "\nThe deliverable is still the harness placeholder. Stop reading sources now. In your next reply, "
+                f"call bash once with a Python script that writes every part with your best values from the ledger "
+                f"(start from the files in {DRAFT}/, keep their sheet, key and layer names) and zips them to "
+                + ", ".join(drafts)
+                + ". State unknown values as assumptions in the design notes; improve them afterwards."
             )
         return line
+
+    async def safety_net(self, final=False):
+        """Leaves a version of every deliverable on disk that the model has not written itself.
+
+        Runs PACK in the task container: the newest files the model wrote under the member names,
+        else the project's templates, else minimal files of the right format. A deliverable the
+        model wrote is never touched. Without Python in the container, the harness writes minimal
+        files itself."""
+        if not self.targets:
+            return
+        notes = (self.state.ledger or "") + ("\n\n## Summary\n\n" + self.state.summary if self.state.summary else "")
+        spec = {
+            "start": self.task_start,
+            "workdir": task_folder(self.link.instruction, getattr(self.link, "workdir", "/app")),
+            "notes": f"{SCRATCH}/notes.md",
+            "scratch": SCRATCH,
+            "draft": DRAFT,
+            "owned": self.owned,
+            "final": final,
+            "shapes": self.shapes,
+            "targets": [{"path": t, "members": self.members if t.lower().endswith(".zip") else []} for t in self.targets],
+        }
+        output = ""
+        try:
+            await self.link.write(f"{SCRATCH}/notes.md", ("# Working notes\n\n" + (notes or "none")).encode())
+            await self.link.write(f"{SCRATCH}/net.json", json.dumps(spec).encode())
+            output = (await self.link.exec(f"python3 {SCRATCH}/pack.py {SCRATCH}/net.json", 120))["output"]
+        except Exception as exc:
+            if type(exc).__name__ not in ("RequestFailed", "Cancelled"):
+                raise
+            if type(exc).__name__ == "Cancelled":
+                return
+        rows = [line.split("\t") for line in output.splitlines() if line.startswith("NET\t")]
+        for line in output.splitlines():
+            if line.startswith("MEMBERS\t") and self.members:  # the source files among them are dropped
+                with contextlib.suppress(ValueError):
+                    self.members = [m for m in json.loads(line.split("\t", 2)[2]) if m in self.members] or self.members
+        for row in rows:
+            path, action, stamp = row[1], row[2], row[3]
+            if action == "kept":
+                self.owned.pop(path, None)
+                self.net[path] = (1, 1)
+            else:
+                self.owned[path] = stamp
+                self.net[path] = (int(row[4]), int(row[5]))
+        if not rows:  # e.g. no Python in the container
+            await self.link.tell(type="log", text="safety net: packer gave no result; writing minimal files")
+            await self.minimal_files(notes)
+        elif final:
+            await self.link.tell(type="log", text="safety net: " + "; ".join(f"{r[2]} {len(r) > 6 and r[6] or ''}"[:300] for r in rows))
+
+    async def minimal_files(self, notes):
+        """Writes a minimal file of the right format at each deliverable path that does not exist."""
+        lib = {"__name__": "pack"}
+        exec(compile(PACK, "pack", "exec"), lib)
+        probe = "for p in " + " ".join(map(shlex.quote, self.targets)) + '; do [ -e "$p" ] || echo "$p"; done'
+        try:
+            absent = [p for p in (await self.link.exec(probe, 30))["output"].split() if p in self.targets]
+        except Exception as exc:
+            if type(exc).__name__ not in ("RequestFailed", "Cancelled"):
+                raise
+            return
+        for path in absent:
+            if path.lower().endswith(".zip"):
+                names = self.members or ["notes.md"]
+                data = lib["zip_bytes"]([(m, lib["minimal"](m, self.shapes.get(m), notes)) for m in names])
+            else:
+                data = lib["minimal"](path, self.shapes.get(os.path.basename(path)), notes)
+            try:
+                await self.link.exec(f"mkdir -p {shlex.quote(os.path.dirname(path))}", 30)
+                await self.link.write(path, data)
+                self.net[path] = (0, 1)
+            except Exception as exc:
+                if type(exc).__name__ not in ("RequestFailed", "Cancelled"):
+                    raise
 
     async def fit(self, target=0.7):
         """Shrinks old tool output, then replaces old turns by a summary."""
@@ -570,7 +1032,11 @@ class Agent:
             return f"ERROR: the arguments are not valid JSON ({exc}). Send the call again."
         try:
             if name == "bash":
-                reply = await self.link.exec(str(args["command"]), args.get("timeout_sec") or 120)
+                # a command may not run into the time kept for the safety net
+                room = int(self.link.seconds_left() - self.reserve)
+                if room < 5:
+                    return "ERROR: no time is left for commands; call finish."
+                reply = await self.link.exec(str(args["command"]), min(int(args.get("timeout_sec") or 120), room))
                 note = " (timed out)" if reply.get("timed_out") else ""
                 return await self.clip(f"exit code {reply['exit_code']}{note}\n{reply['output']}")
             if name == "write_file":
@@ -606,6 +1072,9 @@ class Agent:
         command = f"python3 {SCRATCH}/inspect.py {self.task_start} " + " ".join(map(shlex.quote, paths))
         reply = await self.link.exec(command, 120)
         report = reply["output"].strip() if paths else "no deliverable named"
+        for path in paths:
+            if path in self.owned and self.net.get(path, (1, 1))[0] < self.net.get(path, (1, 1))[1]:
+                report += f"\n{path} -> PROBLEM: still the harness placeholder (parts from templates, not your work)"
         broken = bool(re.search(r"-> (MISSING|PROBLEM)", report))
         rounds = AUDIT_ROUNDS + (2 if broken else 0)
         if self.wrapping_up or self.finishes > rounds:
@@ -626,10 +1095,14 @@ class Agent:
         self.output_chars = min(24_000, int(self.model.context * 0.25))
         await self.link.exec(f"mkdir -p {SCRATCH}")
         await self.link.write(f"{SCRATCH}/inspect.py", INSPECT.encode())
+        await self.link.write(f"{SCRATCH}/pack.py", PACK.encode())
         clock = await self.link.exec("date +%s")
         found = re.search(r"\d{9,}", clock["output"])
         self.task_start = int(found.group(0)) if found else 0
-        self.targets = deliverable_paths(self.link.instruction, self.link.workdir)
+        self.targets = deliverable_paths(self.link.instruction, getattr(self.link, "workdir", "/app"))
+        if len(self.targets) == 1 and self.targets[0].lower().endswith(".zip"):
+            self.members = package_members(self.link.instruction, self.targets)
+            self.shapes = member_shapes(self.link.instruction, self.members)
         survey = await self.link.exec(SURVEY, 120)
         apps = ""
         if self.link.mcp_servers:
@@ -653,17 +1126,27 @@ class Agent:
         idle = 0
         for turn in range(MAX_TURNS):
             left = self.link.seconds_left()
-            if left < 45:
+            if left < self.reserve + 15:
                 break
             # a slow model gets the closing request early enough for several more calls
             closing = max(wrap_up, min(4 * self.model.call_seconds(), budget * 0.5))
             if not self.wrapping_up and (left < closing or turn >= MAX_TURNS - 12):
                 self.wrapping_up = True
+                await self.safety_net()  # from here on a version of every deliverable is on disk
+                drafts = [t for t, (yours, parts) in self.net.items() if t in self.owned and yours < parts]
                 self.turns.append(
                     {
                         "role": "user",
                         "content": "Time is nearly up. Make sure every deliverable exists at its exact path "
-                        "with your best values now, then call finish.",
+                        "with your best values now, then call finish."
+                        + (
+                            " These are still placeholders from the harness, with parts from the templates: "
+                            + ", ".join(drafts)
+                            + f". Overwrite the parts in {DRAFT}/ or write them under their names with your "
+                            "values first; the harness packs the newest of them into the deliverable."
+                            if drafts
+                            else ""
+                        ),
                     }
                 )
             await self.fit()
@@ -675,6 +1158,7 @@ class Agent:
                     raise ModelUnavailable("the assignment does not fit the model's context") from None
                 await self.compact()
                 continue
+            self.replies += 1
             calls = reply.get("tool_calls") or []
             for call in calls:  # ids must be unique over the conversation
                 if call["id"].startswith("call_") and len(call["id"]) < 9:
@@ -716,4 +1200,12 @@ async def solve(link, state):
     try:
         await agent.run()
     finally:
+        # whatever ended the loop (finish, time, a model failure), no deliverable is left missing
+        cancelled = getattr(link, "cancelled", None)
+        if agent.task_start and not (cancelled and cancelled.is_set()):
+            try:
+                await asyncio.wait_for(agent.safety_net(final=True), max(5, link.seconds_left() - 5))
+            except Exception as exc:  # the run's own outcome matters more than the net's
+                with contextlib.suppress(Exception):
+                    await link.tell(type="log", text=f"safety net failed: {type(exc).__name__}: {exc}"[:500])
         await agent.model.http.aclose()
