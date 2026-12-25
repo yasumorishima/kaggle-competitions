@@ -4,7 +4,7 @@
 # Same merge-into-the-weights inference as kernels/ntl9/ours_qlr.py (W += s * B @ A, done on the GPU in fp32, then cast),
 # plus: one merged copy per visible GPU (T4 x2 = two copies of ~8 GB fp16), each scoring a strided share of the
 # length-sorted rows in its own thread. Falls back to one GPU if the second copy does not load. Returns (n, 18) row-wise
-# z-scored logits in the order of `cls`.
+# z-scored logits in the order of `cls`. 12-25: `adapter` picks the output folder (ntl13-tpu writes qlr_all18/ and qlr_fam/).
 import glob, json, os, time, threading
 import numpy as np
 
@@ -31,14 +31,16 @@ def _load_merged(bc, sd, rep, dev, amp, log):
     return bb, head, n
 
 
-def qlr4_scores(texts, cls, maxlen=256, bs=16, log=print, root_in="/kaggle/input", size="4b", max_gpus=2, raw=False, devices=None):
+def qlr4_scores(texts, cls, maxlen=256, bs=16, log=print, root_in="/kaggle/input", size="4b", max_gpus=2, raw=False, devices=None, adapter="qlr"):
     import torch
     from transformers import AutoTokenizer
     t0 = time.time()
-    lp = sorted(glob.glob(f"{root_in}/**/qlr/lora.pt", recursive=True), key=len); assert lp, "no qlr/lora.pt"
-    assert len(lp) == 1, f"more than one qlr/lora.pt mounted: {lp}"
+    # adapter: the output folder holding lora.pt + report.json ("qlr" = ntl10 GPU session; "qlr_all18" / "qlr_fam" = the JAX
+    # TPU session yasunorim/ntl13-tpu, same torch names, its report names the base under "base" instead of "model")
+    lp = sorted(glob.glob(f"{root_in}/**/{adapter}/lora.pt", recursive=True), key=len); assert lp, f"no {adapter}/lora.pt"
+    assert len(lp) == 1, f"more than one {adapter}/lora.pt mounted: {lp}"
     root = os.path.dirname(lp[0]); rep = json.load(open(f"{root}/report.json")); assert list(rep["classes"]) == list(cls), "class order"
-    assert f"qwen3-{size}-base" in rep.get("model", ""), f"adapter is not for {size}: {rep.get('model')}"
+    assert f"qwen3-{size}-base" in rep.get("model", "") or f"/{size}-base/" in rep.get("base", "").lower(), f"adapter is not for {size}: {rep.get('model') or rep.get('base')}"
     if "finished" in rep and not rep["finished"]: log("WARNING: the adapter's training stopped before the planned steps", rep.get("steps"), rep.get("steps_planned"))
     bc = sorted({os.path.dirname(p) for p in glob.glob(f"{root_in}/**/config.json", recursive=True)
                  if "qwen" in p.lower() and f"/{size}-base/" in p.lower()}, key=len); assert bc, f"no qwen3 {size}-base"

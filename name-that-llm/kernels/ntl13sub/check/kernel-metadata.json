@@ -1,0 +1,21 @@
+{
+ "id": "yasunorim/ntl13-check",
+ "title": "ntl13-check",
+ "code_file": "main.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_tpu": false,
+ "enable_internet": false,
+ "dataset_sources": [],
+ "competition_sources": [
+  "name-that-llm"
+ ],
+ "kernel_sources": [
+  "yasunorim/ntl13-tpu"
+ ],
+ "model_sources": [
+  "qwen-lm/qwen-3/Transformers/4b-base/1"
+ ]
+}
