@@ -1,0 +1,28 @@
+request: chem-fit-v3
+run: 51767022392  status: success  action: dataset  dir: qcc/data/chem_enc  submit: no
+kernel:   version: 
+memo: Add our own (6,190,69) fit fit_h190 (encrypted; e2 31.5 mHa after L-BFGS 2,900 + GN 230, still falling) to the private dataset qcc-chem-fit.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+Starting upload for file fit_B52.key.enc
+  0%|          | 0.00/512 [00:00<?, ?B/s]100%|██████████| 512/512 [00:00<00:00, 1.24kB/s]
+Upload successful: fit_B52.key.enc (512B)
+Starting upload for file fit_h190.npz.enc
+  0%|          | 0.00/1.27M [00:00<?, ?B/s]100%|██████████| 1.27M/1.27M [00:00<00:00, 3.15MB/s]
+Upload successful: fit_h190.npz.enc (1MB)
+Starting upload for file fit_h190.key.enc
+  0%|          | 0.00/512 [00:00<?, ?B/s]100%|██████████| 512/512 [00:00<00:00, 1.23kB/s]
+Upload successful: fit_h190.key.enc (512B)
+Starting upload for file fit_G9.key.enc
+  0%|          | 0.00/512 [00:00<?, ?B/s]100%|██████████| 512/512 [00:00<00:00, 1.14kB/s]
+Upload successful: fit_G9.key.enc (512B)
+Starting upload for file fit_B52.npz.enc
+  0%|          | 0.00/2.35M [00:00<?, ?B/s]100%|██████████| 2.35M/2.35M [00:00<00:00, 5.71MB/s]
+Upload successful: fit_B52.npz.enc (2MB)
+Starting upload for file fit_G9.npz.enc
+  0%|          | 0.00/1.07M [00:00<?, ?B/s] 86%|████████▋ | 944k/1.07M [00:00<00:00, 8.83MB/s]100%|██████████| 1.07M/1.07M [00:00<00:00, 2.61MB/s]
+Upload successful: fit_G9.npz.enc (1MB)
+Dataset version is being created. Please check progress at https://www.kaggle.com/datasets/yasunorim/qcc-chem-fit
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+ready
+output files:
