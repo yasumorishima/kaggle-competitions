@@ -112,7 +112,9 @@ jobs:
           # "datasets": our own private datasets -> status, version list head and whether a download works (nothing kept)
           DS=$(python -c "import json,re;print(' '.join(k for k in json.load(open('name-that-llm/requests/kaggle.json')).get('datasets',[]) if re.fullmatch('[a-z0-9-]+',k)))")
           for d in $DS; do echo "ds $d status: $(kaggle datasets status yasunorim/$d 2>&1 | tail -1)" | tee -a /tmp/out.txt
-            mkdir -p /tmp/dsc; kaggle datasets download yasunorim/$d -p /tmp/dsc >/tmp/dsc.log 2>&1; echo "ds $d download exit $?: $(grep -v '%|' /tmp/dsc.log | tail -1 | cut -c1-160)" | tee -a /tmp/out.txt; rm -rf /tmp/dsc /tmp/dsc.log; done
+            mkdir -p /tmp/dsc; E=0; kaggle datasets download yasunorim/$d -p /tmp/dsc >/tmp/dsc.log 2>&1 || E=$?; echo "ds $d download exit $E: $(grep -v '%|' /tmp/dsc.log | tail -1 | cut -c1-160) size $(du -sh /tmp/dsc | cut -f1)" | tee -a /tmp/out.txt; rm -rf /tmp/dsc /tmp/dsc.log
+            python -m venv /tmp/kv && /tmp/kv/bin/pip install -q -U kaggle >/dev/null 2>&1 || true
+            mkdir -p /tmp/dsc; E=0; /tmp/kv/bin/kaggle datasets download yasunorim/$d -p /tmp/dsc >/tmp/dsc.log 2>&1 || E=$?; echo "ds $d download (kaggle $(/tmp/kv/bin/pip show kaggle 2>/dev/null | grep ^Version | cut -c10-)) exit $E: $(grep -v '%|' /tmp/dsc.log | tail -1 | cut -c1-160) size $(du -sh /tmp/dsc | cut -f1)" | tee -a /tmp/out.txt; rm -rf /tmp/dsc /tmp/dsc.log; done
           mkdir -p /tmp/pout && kaggle kernels output yasunorim/${KS%% *} -p /tmp/pout >/dev/null 2>&1 || true
           ls /tmp/pout | tee -a /tmp/out.txt
           # "pages": [competition] -> their rules/overview pages, kept only as a one-day artifact (never committed)
