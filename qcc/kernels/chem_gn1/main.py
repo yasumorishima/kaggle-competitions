@@ -16,7 +16,7 @@ def log(*s): print('[%7.0fs]' % (time.time() - T0), *s, flush=True)
 SCHED = json.loads(os.environ.get('SCHED', '[["prune", 42], ["fit", 4000]]'))
 CG, MU, RANK = 30, 1e-3, 1361
 # ---- inputs
-comp = os.environ.get('COMP_DIR') or glob.glob('/kaggle/input/*verifiable-quantum*')[0]
+comp = os.environ.get('COMP_DIR') or sorted(glob.glob('/kaggle/input/*verifiable-quantum*') + glob.glob('/kaggle/input/*/*verifiable-quantum*'), key=len)[0]
 V = os.path.join(comp, 'verifiers'); sys.path.insert(0, V); sys.path.insert(0, os.path.join(comp, 'kickmix'))
 from dfthcsos.verify import load_inputs                      # organiser loader (FCIDUMP checksum + float32 rule)
 def find(name):
