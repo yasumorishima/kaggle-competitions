@@ -180,8 +180,8 @@ def esc(text):
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
-def xlsx_bytes(sheets, notes):
-    """A minimal workbook: one sheet per name, its column names in row 1."""
+def xlsx_bytes(sheets, notes, table=False):
+    """A minimal workbook: one sheet per name, its column names in row 1 (table=True: a list of rows)."""
     sheets = dict(sheets or {}) or {"Notes": ["note"]}
     names, used = [], set()
     for name in sheets:
@@ -212,13 +212,55 @@ def xlsx_bytes(sheets, notes):
         + "".join(f'<Relationship Id="rId{i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet{i + 1}.xml"/>' for i in range(len(names)))
         + "</Relationships>")
     for i, (_, columns) in enumerate(names):
-        cells = "".join(f'<c t="inlineStr"><is><t>{esc(str(c))}</t></is></c>' for c in columns)
-        row = f'<row r="1">{cells}</row>' if columns else ""
+        rows = columns if table else ([columns] if columns else [])
+        xml = "".join(f'<row r="{r + 1}">' + "".join(cell(v) for v in row) + "</row>" for r, row in enumerate(rows))
         z.writestr(f"xl/worksheets/sheet{i + 1}.xml",
             '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            f"<sheetData>{row}</sheetData></worksheet>")
+            f"<sheetData>{xml}</sheetData></worksheet>")
     z.close()
     return out.getvalue()
+
+
+def cell(value):
+    text = str(value).strip()
+    if re.fullmatch(r"-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?", text) and len(text) < 16:
+        return f"<c><v>{text}</v></c>"
+    return f'<c t="inlineStr"><is><t>{esc(text)}</t></is></c>'
+
+
+def csv_blocks(text):
+    """Tables in text the model wrote as csv: blocks split by blank lines, each a list of rows."""
+    import csv as _csv
+    blocks = [b for b in re.split(r"\n\s*\n", text.replace("\r\n", "\n")) if b.strip()]
+    return [list(_csv.reader(io.StringIO(b.strip()))) for b in blocks]
+
+
+def fix_format(name, data, shape):
+    """A file of an office/PDF format that is not one (e.g. csv text saved as .xlsx) becomes a real one.
+
+    12-25: mv-conveyance-study scored 0 because conveyance_study.xlsx held csv text (BadZipFile)."""
+    ext = os.path.splitext(name)[1].lower()
+    try:
+        if ext in (".xlsx", ".xlsm", ".docx", ".pptx", ".zip"):
+            if zipfile.is_zipfile(io.BytesIO(data)):
+                return data, False
+            text = data.decode("utf-8-sig", "replace")
+            if ext in (".xlsx", ".xlsm"):
+                tables = csv_blocks(text) or [[["note"]]]
+                wanted = list(((shape or {}).get("sheets") or {}).keys())
+                sheets = {}
+                for k, rows in enumerate(tables):
+                    title = wanted[k] if k < len(wanted) else f"Sheet{k + 1}"
+                    sheets[title] = rows
+                return xlsx_bytes(sheets, "", table=True), True
+            if ext == ".docx":
+                return docx_bytes(text), True
+            return data, False
+        if ext == ".pdf" and not data.startswith(b"%PDF-"):
+            return pdf_bytes(data.decode("utf-8", "replace")), True
+    except Exception as e:
+        print(f"FIXFAIL\t{name}\t{type(e).__name__}: {e}")
+    return data, False
 
 
 def pdf_bytes(text):
@@ -406,14 +448,22 @@ def main(spec_path):
             if mine and newest <= os.path.getmtime(path) and not spec.get("final"):
                 print(f"NET\t{path}\tunchanged\t{stamp(path)}\t{sum(o for *_, o in chosen)}\t{len(chosen)}")
                 continue
-            data = zip_bytes([(m, open(s, "rb").read()) for m, s, _ in chosen])
+            parts = []
+            for m, s, _ in chosen:
+                blob, fixed = fix_format(m, open(s, "rb").read(), shapes.get(m))
+                if fixed:
+                    print(f"FIXED\t{m}\t(converted to a real {os.path.splitext(m)[1]})")
+                parts.append((m, blob))
+            data = zip_bytes(parts)
         else:
             name = os.path.basename(path)
             chosen = [(name, *part(name, path, shapes.get(name)))]
             if mine and not spec.get("final") and not (chosen[0][2] and os.path.getmtime(chosen[0][1]) > os.path.getmtime(path)):
                 print(f"NET\t{path}\tunchanged\t{stamp(path)}\t{int(chosen[0][2])}\t1")
                 continue
-            data = open(chosen[0][1], "rb").read()
+            data, fixed = fix_format(name, open(chosen[0][1], "rb").read(), shapes.get(name))
+            if fixed:
+                print(f"FIXED\t{name}\t(converted to a real {os.path.splitext(name)[1]})")
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
         tmp = path + ".net-tmp"
         open(tmp, "wb").write(data)

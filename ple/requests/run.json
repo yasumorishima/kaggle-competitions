@@ -1,5 +1,5 @@
 {
- "id": "ple-gha-2",
- "tasks": ["mv-conveyance-study", "division-26-specifications"],
+ "id": "ple-gha-3",
+ "tasks": ["mv-conveyance-study", "wind-diaphragm-shear", "roof-deck-design", "seismic-diaphragm-shear", "data-hall-device-takeoff", "frame-extension-method", "heat-rejection-life-cycle-cost"],
  "agent_sec": 10800
 }
