@@ -2,10 +2,17 @@
 # the torch weights) reproduce the logits that the JAX TPU session yasunorim/ntl13-tpu wrote for the train rows
 # (qlr_all18/train_logits.npy, bf16 JAX forward)? The OOF judgement uses those JAX logits; the submission scores the test
 # rows with ours_qlr4.py, so the two must agree. CPU kernel (fp32), 48 train rows (seed 0) + the 3 public test rows.
-#   python3 build_check.py   -> kernels/ntl13sub/check (yasunorim/ntl13-check)
+#   python3 build_check.py [tpu]   -> kernels/ntl13sub/check (yasunorim/ntl13-check, CPU) or check_tpu (yasunorim/ntl13-check-tpu:
+#   the same torch CPU code on the TPU VM's CPUs, used when the 5 CPU sessions are full)
+import sys
+TPU = "tpu" in sys.argv[1:]
 import json, pathlib
 here = pathlib.Path(__file__).parent; lib = (here.parent / "ntl10" / "ours_qlr4.py").read_text()
-main = f'''# ntl13-check (yasunorim): torch merged-LoRA inference vs the JAX train logits of yasunorim/ntl13-tpu
+pre = '''import importlib.util as _iu, subprocess as _sp, sys as _sy
+_miss = [m for m in ("transformers", "safetensors", "tokenizers") if _iu.find_spec(m) is None]
+if _miss: _sp.run([_sy.executable, "-m", "pip", "install", "-q"] + _miss, check=True)
+''' if TPU else ''
+main = pre + f'''# ntl13-check (yasunorim): torch merged-LoRA inference vs the JAX train logits of yasunorim/ntl13-tpu
 _L = {{"__name__": "ours_qlr4"}}
 exec({lib!r}, _L)
 qlr4_scores = _L["qlr4_scores"]
@@ -28,8 +35,9 @@ for ad in ("qlr_all18",):
     print(ad, json.dumps(res[ad]), flush=True)
 json.dump(res, open(f"{{OUT}}/check.json", "w"), indent=1)
 '''
-compile(main, "main", "exec"); d = here / "check"; d.mkdir(exist_ok=True); (d / "main.py").write_text(main)
-meta = dict(id="yasunorim/ntl13-check", title="ntl13-check", code_file="main.py", language="python", kernel_type="script", is_private=True,
-            enable_gpu=False, enable_tpu=False, enable_internet=False, dataset_sources=[], competition_sources=["name-that-llm"],
+compile(main, "main", "exec"); d = here / ("check_tpu" if TPU else "check"); d.mkdir(exist_ok=True); (d / "main.py").write_text(main)
+meta = dict(id="yasunorim/ntl13-check" + ("-tpu" if TPU else ""), title="ntl13-check" + ("-tpu" if TPU else ""), code_file="main.py", language="python", kernel_type="script", is_private=True,
+            enable_gpu=False, enable_tpu=TPU, enable_internet=TPU, dataset_sources=[], competition_sources=["name-that-llm"],
             kernel_sources=["yasunorim/ntl13-tpu"], model_sources=["qwen-lm/qwen-3/Transformers/4b-base/1"])
+meta.update(machine_shape="TpuV5E8") if TPU else None
 (d / "kernel-metadata.json").write_text(json.dumps(meta, indent=1)); print("wrote", d, len(main))
