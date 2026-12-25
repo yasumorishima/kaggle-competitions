@@ -1,0 +1,4 @@
+all 14 spearman 0.48 kendall 0.29
+TabPFN 8 spearman -0.90 kendall -0.76
+no-TabPFN 6 spearman 0.37 kendall 0.33
+mean LB rank TabPFN 4.875 no-TabPFN 11.0

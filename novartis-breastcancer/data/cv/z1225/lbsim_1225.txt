@@ -1,0 +1,8 @@
+observed spearman -0.9
+a=0.5 sd_diff=0.002: mean rho +0.48  P(rho<=obs) 0.0000
+a=0.5 sd_diff=0.004: mean rho +0.26  P(rho<=obs) 0.0005
+a=0.5 sd_diff=0.0075: mean rho +0.14  P(rho<=obs) 0.0011
+a=1.0 sd_diff=0.002: mean rho +0.75  P(rho<=obs) 0.0000
+a=1.0 sd_diff=0.004: mean rho +0.49  P(rho<=obs) 0.0001
+a=1.0 sd_diff=0.0075: mean rho +0.28  P(rho<=obs) 0.0001
+null (no signal): P(rho<=obs) 0.0026
