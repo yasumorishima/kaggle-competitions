@@ -119,6 +119,7 @@ jobs:
             mkdir -p /tmp/dsc; E=0; /tmp/kv/bin/kaggle datasets download yasunorim/$d -f pool.csv -p /tmp/dsc >/tmp/dsc.log 2>&1 || E=$?; echo "ds $d single file pool.csv exit $E: $(tail -1 /tmp/dsc.log | cut -c1-160) size $(du -sh /tmp/dsc | cut -f1)" | tee -a /tmp/out.txt; rm -rf /tmp/dsc /tmp/dsc.log /tmp/dsf.txt; done
           mkdir -p /tmp/pout && kaggle kernels output yasunorim/${KS%% *} -p /tmp/pout >/dev/null 2>&1 || true
           ls /tmp/pout | tee -a /tmp/out.txt
+          python -c "import json,glob;[print('log', json.dumps(e.get('data',''))[:300]) for f in glob.glob('/tmp/pout/*.log') for e in json.load(open(f))[-25:]]" 2>/dev/null | tee -a /tmp/out.txt || true
           # "pages": [competition] -> their rules/overview pages, kept only as a one-day artifact (never committed)
           mkdir -p /tmp/pages; python - <<'PY' | tee -a /tmp/out.txt
           import json, os, re, time, urllib.request
