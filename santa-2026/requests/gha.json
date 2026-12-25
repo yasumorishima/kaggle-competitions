@@ -1,1 +1,1 @@
-{"id": "g-1225a", "memo": "Run the search from this branch, which has the retry fix for the pool download (27c16f01); workflow_run uses the main copy without it."}
+{"id": "g-1225b", "memo": "Retry with the download error shown, 5 tries with longer waits, staggered jobs, and a hard stop when the pool is missing."}
