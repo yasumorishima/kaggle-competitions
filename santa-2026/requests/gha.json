@@ -1,1 +1,1 @@
-{"id": "g-1225c", "memo": "Test the file-by-file fallback for the private dataset download (whole download returned 404 since about 01:00 UTC)."}
+{"id": "g-1225d", "memo": "File-by-file fallback with per-file retries for 429 and passes that fetch only missing files."}
