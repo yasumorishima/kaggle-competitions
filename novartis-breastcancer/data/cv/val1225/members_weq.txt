@@ -1,0 +1,19 @@
+base obs 0.6453 weq 0.6334
+-cox             obs -0.0013 weq -0.0014
+-wb              obs -0.0003 weq -0.0002
+-gb              obs +0.0014 weq +0.0010
+-rsf             obs +0.0004 weq -0.0003
+-G               obs -0.0074 weq -0.0074
+PL4+2G           obs +0.0007 weq -0.0035
+cox4+2G          obs +0.0003 weq -0.0006
+gb+rsf only+2G   obs -0.0053 weq -0.0051
+cox+wb only+2G   obs -0.0004 weq -0.0017
+alone cox        obs -0.0108 weq -0.0117
+alone gb         obs -0.0180 weq -0.0182
+alone rsf        obs -0.0171 weq -0.0169
+alone G          obs -0.0096 weq -0.0075
+alone NN         obs -0.0187 weq -0.0261
+alone PL         obs -0.0058 weq -0.0117
+alone KN         obs -0.0121 weq -0.0113
++KN w1           obs +0.0027 weq +0.0033
++NN w1           obs -0.0001 weq -0.0016
