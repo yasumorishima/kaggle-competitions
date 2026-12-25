@@ -1,0 +1,16 @@
+full-registry OOF C {'cox0': np.float64(0.6223), 'coxC': np.float64(0.6347), 'coxD': np.float64(0.6365), 'coxF': np.float64(0.6388), 'coxDE': np.float64(0.6378), 'coxN2': np.float64(0.647), 'own4N2': np.float64(0.6397)}
+('cox0', 'coxD') score-diff from obs half: mean -0.0070 sd 0.0075  P(first>second) 0.175 rho 0.864
+('cox0', 'coxC') score-diff from obs half: mean -0.0061 sd 0.0071  P(first>second) 0.196 rho 0.871
+('cox0', 'coxF') score-diff from obs half: mean -0.0083 sd 0.0075  P(first>second) 0.137 rho 0.854
+('coxF', 'coxD') score-diff from obs half: mean +0.0013 sd 0.0035  P(first>second) 0.635 rho 0.971
+('coxN2', 'coxF') score-diff from obs half: mean +0.0041 sd 0.0048  P(first>second) 0.805 rho 0.939
+('coxN2', 'own4N2') score-diff from obs half: mean +0.0037 sd 0.0034  P(first>second) 0.867 rho 0.97
+('coxDE', 'coxD') score-diff from obs half: mean +0.0007 sd 0.0021  P(first>second) 0.617 rho 0.991
+--- 121-patient (public trial size) probe
+('cox0', 'coxD') mean -0.0053 sd 0.0093
+('cox0', 'coxC') mean -0.0049 sd 0.0091
+('cox0', 'coxF') mean -0.0058 sd 0.0093
+('coxF', 'coxD') mean +0.0004 sd 0.0043
+('coxN2', 'coxF') mean +0.0052 sd 0.0062
+('coxN2', 'own4N2') mean +0.0037 sd 0.0046
+('coxDE', 'coxD') mean +0.0006 sd 0.0028
