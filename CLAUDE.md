@@ -140,6 +140,11 @@ GitHub の無料枠（個人アカウント）：Actions は**非公開リポジ
 - **GitHub Actions は公開リポジトリか self-hosted runner（RPi5）でだけ回す。** 非公開リポジトリで重い処理（ベンチ・学習・掃引・長い待ち）を ubuntu-latest で回さない。
   - 非公開が必要なコンペ（例：SIGNATE の配布物を扱う `signate-comp`）は、ジョブを `runs-on: self-hosted`（RPi5）にするか、計算を cloud コンテナか Kaggle Notebook に移す。
   - `kaggle-competitions`（公開）の GHA は無料。ただし larger runner（GPU・大きいマシン）は公開でも有料なので使わない。
+- **GitHub Actions の同時実行は、アカウント全体（ほかの repo を含む）で 16 job まで（2026-12-15 user 指示・2026-12-25 再指示・原文「回し過ぎでしょ、何件までって、そもそもKaggle案件決まってたはずなのに、調子乗り過ぎでは？」）。**
+  - 12-25 に PLE の 7 job を足して実行中 20 job（無料の上限）になり、ほかの repo の CI と Pages が 1 時間以上待たされた。上限が Santa の workflow のコメントにしか書かれておらず、足し算をせずに起動したのが原因。
+  - 持ち分の目安：Santa の検索 10・Squares 1・Santa の合流 1・ほかの repo 約 2。残りは 2 つ程度なので、新しい workflow の max-parallel は 2 以下にする。
+  - job を起動する前（依頼の push の前）に、実行中の job を job 単位で数える（run が queued でも中の job が動いていることがある）。足すと 16 を超えるなら起動しない。
+  - cloud から run は取り消せない（403）。上限を超えたら、止めてほしい run を user に伝える。
 - **待つだけのジョブを長く走らせない**（例：Kaggle kernel の完了待ちで 100 分ランナーを占有）。公開なら無料だが、非公開に同じ形を持ち込まない。
 - **重い計算の置き場所の優先順**：cloud コンテナ（無料）→ Kaggle Notebook（GPU 週 30 時間まで無料）→ 公開リポジトリの GHA → self-hosted（RPi5）。**有料になるもの（非公開の GitHub ランナー・Codespaces・larger runner・有料 API）は使わない。**
   - **TPU を先に使う（2026-11-03 user 指示・原文「先に、TPU使おうか、なるべく」「GPUは他の評価でも何かと使いたくなるし。TPUはマニアックだし」）。** GPU が残っていても、TPU で回せる計算はまず TPU に回す。GPU は、GPU でしか出せない提出（enveda・Notebook 提出で TPU が 400 になるもの）と、TPU に載らない評価のために取っておく。
