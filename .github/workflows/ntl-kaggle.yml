@@ -109,6 +109,10 @@ jobs:
           kaggle competitions submissions "$COMP" -v 2>&1 | head -15 | tee /tmp/out.txt
           KS=$(python -c "import json,re;print(' '.join(k for k in json.load(open('name-that-llm/requests/kaggle.json')).get('kernels',['ntl12-glmlik']) if re.fullmatch('[a-z0-9-]+',k)))")
           for k in $KS; do echo "$k: $(kaggle kernels status yasunorim/$k 2>&1 | tail -1)" | tee -a /tmp/out.txt; done
+          # "datasets": our own private datasets -> status, version list head and whether a download works (nothing kept)
+          DS=$(python -c "import json,re;print(' '.join(k for k in json.load(open('name-that-llm/requests/kaggle.json')).get('datasets',[]) if re.fullmatch('[a-z0-9-]+',k)))")
+          for d in $DS; do echo "ds $d status: $(kaggle datasets status yasunorim/$d 2>&1 | tail -1)" | tee -a /tmp/out.txt
+            mkdir -p /tmp/dsc; kaggle datasets download yasunorim/$d -p /tmp/dsc >/tmp/dsc.log 2>&1; echo "ds $d download exit $?: $(grep -v '%|' /tmp/dsc.log | tail -1 | cut -c1-160)" | tee -a /tmp/out.txt; rm -rf /tmp/dsc /tmp/dsc.log; done
           mkdir -p /tmp/pout && kaggle kernels output yasunorim/${KS%% *} -p /tmp/pout >/dev/null 2>&1 || true
           ls /tmp/pout | tee -a /tmp/out.txt
           # "pages": [competition] -> their rules/overview pages, kept only as a one-day artifact (never committed)
