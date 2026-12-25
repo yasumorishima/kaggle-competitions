@@ -1,0 +1,8 @@
+{
+ "id": "nv-1225-coxN3",
+ "action": "kernel",
+ "dir": "kernels/coxN3",
+ "submit": "submit",
+ "memo": "coxN3: coxN2 for the registry rows; the trial-stratum rows (STUDYTYPE 1) re-ranked by a copy of coxN2's own 4 members (same columns, priors, settings) trained only on the 742 trial-like training patients (first ECOG <= 1, no chemotherapy partner, ECOG/QoL/vital records present), plus coxN2's TabPFN RMST member (all patients) x 2. Only within-stratum ranks are scored, so the registry half is unchanged. Hypothesis: members fitted on trial-like patients rank trial patients better. Paired 5-fold x 3 seeds (100-102) vs coxN2 on the trial-like validation patients: P1 -0.0020 [-0.0065, +0.0023], P12 -0.0021 [-0.0065, +0.0031], every seed negative (P12 -0.0014/-0.0021/-0.0027); random-subset control (same n) P12 -0.0053. Inside the noise (seed SD of coxN2: P1 0.0053, P12 0.0048) with a negative point estimate; submitted as a risk-allowed test of the trial-stratum question, which cannot be measured locally. Training the TabPFN member on the subset too was clearly negative (seed 100: P12 -0.0094 [-0.0194, -0.0001]) and is not used. Expected score change: about -0.001 (half of P12) to 0, not readable on the 2-decimal LB. Runtime: coxN2 + about 10 s. Decision code 100% own; TabPFN v2 weights and package used as a component (Built with PriorLabs-TabPFN, Prior Labs License 1.1).",
+ "message": "coxN3: coxN2 + trial stratum ranked by own members trained on trial-like patients. Built with PriorLabs-TabPFN"
+}
