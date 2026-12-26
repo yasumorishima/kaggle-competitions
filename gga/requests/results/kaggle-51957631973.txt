@@ -1,0 +1,9 @@
+request: owneval-3
+run: 51957631973  status: success  action: kernel  dir: gga/kernels/owneval  submit: no
+kernel: yasunorim/gga-owneval  version: 2
+memo: GPU の対（提出なし・約 1 時間 40 分）：own8（OWN_FIX8=1）と own7（OWN_FIX8=0）を、0 点の 5 本（maze・hopper・gaps・stars・bricks）＋点の出ている 2 本（odd・slide）で 5 分ずつ。変えるのは OWN_FIX8 だけ。own8＝(a) 移動キーだけの keep は捨てる（列の唯一の手なら 400 ms）・動くゲームで keep を勧めない、(b) 無変化の列の鍵と未使用の移動キーを依頼文に書き、無変化 3 本で未使用の移動キーを 1 回ずつ打つ。根拠：owneval-2 の trace（stars 114/123・bricks 129/139 が矢印の keep で終わり行き過ぎ、maze は 66 本中 44 本が壁へ Down/Right で 5 分同じ行き止まり）。問い：対の差（ゲームごと・平均と SE）、own7 側は owneval-2 の own7 の再走として 1 本ごとの揺れも測る。判定：差の平均が 2×SE を超えたら採る。自前 100%。
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/gga-owneval
+
+output files:
