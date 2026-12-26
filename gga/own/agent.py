@@ -26,6 +26,13 @@ Layers
   counted the rest of the movement twice, 1.0 against 6.3 stars). It sees two frames (motion, or before / after its last
   program) and what its recent programs did to the screen and the score. The still-screen
   rule no longer overrides it. No recent answer -> the own6 fast layer plays. Switch: OWN_DIRECT=0 restores own6.
+- own8 (12-26, from the owneval-2 trace of own7 on our own games; switch OWN_FIX8=0 restores own7):
+  (a) a keep step of movement keys only is played as a KEEP_MOVE_MS hold, and the prompt no longer asks for a keep
+  in every moving game: own7 ended 114/123 star-field and 129/139 brick-wall programs with an arrow keep, held through
+  the whole next answer (about 1.4 s, 330 px at 240 px/s), and swung past the target (stars stuck at 2 for 10 programs).
+  (b) the keys of the programs that changed nothing are named in the request with the movement keys not yet tried,
+  and after DEAD_MOVE_SWEEP such play programs each untried movement key is tapped once: in the maze own7 sat at one
+  dead end for 5 minutes writing Down/Right programs into walls (44/66 programs), told only "use a different key".
 - Hold policy: measures the reply latency the harness reports (last_action.wall_latency_s) and sets how long a
   movement hold lasts and when the next reply should replace it, so a hold never runs out before the next reply can
   take effect (the measured cost of reply latency in this game is large: the authors of the public agents report
@@ -95,6 +102,9 @@ CHANGE_LEVEL = 20      # grey step that counts as a changed pixel on the 160x90 
 DEAD_PCT = 0.02        # percent of changed pixels at or below which a program "changed nothing" (3 px of 14400)
 DEAD_HINT, DEAD_SWEEP = 2, 6   # programs in a row that changed nothing: tell the LLM / play our unstick inputs once
 MENU_SWEEP = 4         # programs in a row on a menu / result screen: play our start inputs and button spots once
+FIX8 = os.environ.get("OWN_FIX8", "1") != "0"   # own8 switch (0 = own7): see the own8 notes in the docstring
+KEEP_MOVE_MS = int(os.environ.get("OWN_KEEP_MOVE_MS", "0"))  # own8: a keep step of movement keys only is held this long; 0 = dropped (cloud bench 12-26: stars 34 vs 26 at 400 ms vs 23 for own7)
+DEAD_MOVE_SWEEP = 3    # own8: play programs in a row that changed nothing -> tap each untried movement key once
 STALL_DIRECT_S = 30.0  # as NO_GAIN_S, for the direct actor (one program is about 1 s, a plan was several)
 # ---- hold policy ---------------------------------------------------------------------------------------------
 HOLD_MIN_MS, HOLD_MAX_MS = 200, 2000
@@ -361,9 +371,18 @@ def build_direct_text(info: dict, notes: dict, progress: list | None = None) -> 
     lines += list(progress or [])
     dead = notes.get("dead", 0)
     if dead >= DEAD_HINT:
-        lines.append(f"Your last {dead} programs changed nothing on the screen: use a different key or click a "
-                     "different place.")
-    if notes.get("moving"):
+        dk, ok = notes.get("dead_keys") or [], notes.get("other_keys") or []
+        if FIX8 and dk:
+            lines.append(f"Your last {dead} programs changed nothing on the screen: {', '.join(dk)} did not move anything "
+                         f"here (a wall or an edge blocks them). Try {', '.join(ok) or 'a different key'} instead.")
+        else:
+            lines.append(f"Your last {dead} programs changed nothing on the screen: use a different key or click a "
+                         "different place.")
+    if notes.get("moving") and FIX8:
+        lines.append("The game moves by itself. Write a program of 0.5 to 2 s in total. Movement keys are released when "
+                     "it ends; end with a keep step only for a key that must stay down all the time (accelerate, thrust, "
+                     "fire).")
+    elif notes.get("moving"):
         lines.append("The game moves by itself. Write a program of 0.5 to 2 s in total; end it with a keep step if a key should stay "
                      "down while you think.")
     else:
@@ -506,16 +525,26 @@ def parse_do(text: str):
         if kind == "wait":
             ms, tap, n = ms or 200, False, 1
         keep = kind == "keys" and re.search(r"\bkeep\b", tail, re.I) is not None
+        if keep and FIX8 and keys and not buttons and all(k in MOVE_KEYS for k in keys):
+            keep, tap, n, ms = False, False, 1, min(ms or KEEP_MOVE_MS, KEEP_MOVE_MS)   # own8 (a): a timed hold, then released
         if keep:
             tap, n, ms = False, 1, ms or 200
+        drop = FIX8 and kind == "keys" and not keep and not tap and ms is not None and ms <= 0
+        if drop:                                                  # own8 (a) with KEEP_MOVE_MS = 0: the keep is dropped,
+            ms = 400                                              # unless it is the program's only input (then 400 ms)
         ms = TAP_MS if ms is None else max(DO_STEP_MS[0], min(DO_STEP_MS[1], ms))
         steps.append({"kind": kind, "keys": keys[:4], "buttons": buttons[:1], "xy": xy,
                       "xy2": pairs[1] if kind == "drag" else None, "ms": ms, "n": n, "tap": tap, "keep": keep})
+        if drop:
+            steps[-1]["drop"] = True
         name = "+".join(keys + [("click" if b == "left" else "rclick") for b in buttons]) or kind
         shown.append(name + "".join(f" {a:g},{b:g}" for a, b in pairs[:2 if kind == "drag" else 1])
                      + (f" x{n}" if n > 1 else "") + ("" if tap else " keep" if keep else f" {ms}"))
         if len(steps) >= DO_MAX_STEPS:
             break
+    if any(s.get("drop") for s in steps) and any(s["kind"] != "wait" and not s.get("drop") for s in steps):
+        kept = [i for i, s in enumerate(steps) if not s.get("drop")]
+        steps, shown = [steps[i] for i in kept], [shown[i] for i in kept]
     return steps, "; ".join(shown)
 
 
@@ -1121,6 +1150,7 @@ class Agent:
         self.d_end = None           # when it ends (game time)
         self.d_counted = None       # the program already counted in d_dead
         self.d_dead = 0             # programs in a row that changed nothing
+        self.d_dead_keys: list = []  # own8: the keys those programs used (play screens)
         self.d_change = None
         self.d_menu = 0             # programs in a row played on a menu / result screen (an animated one never looks dead)
         self.d_n = 0                # programs played this game
@@ -1229,14 +1259,28 @@ class Agent:
             change = changed_pct(v, self.d_before[1])
             if self.d_counted is not self.d_plan:          # once per program, however often we ask after it
                 dead = self.d_dead + 1 if change is not None and change <= DEAD_PCT else 0
+                if dead == 0:
+                    self.d_dead_keys = []
+                elif self.d_plan.phase == "play":
+                    for st in self.d_plan.prog:
+                        for k in st.get("keys") or []:
+                            if k not in self.d_dead_keys:
+                                self.d_dead_keys.append(k)
         if moving or self.d_before is None:
             before, two = (self.recent[0], f"{GRID_S * (len(self.recent) - 1):.1f} s earlier") if len(self.recent) > 1 else (None, "")
         else:
             before, two = self.d_before[0], "the screen before your last program"
         notes = {"elapsed": obs.elapsed_s, "total": total, "moving": moving, "start": lead, "two": two, "dead": dead,
-                 "change": change, "still": change is not None and change <= DEAD_PCT}
+                 "change": change, "still": change is not None and change <= DEAD_PCT,
+                 "dead_keys": list(self.d_dead_keys), "other_keys": self._untried_moves()}
         if self.planner.ask(before, obs.image, notes):
             self.d_dead, self.d_counted = dead, self.d_plan
+
+    def _untried_moves(self):
+        """own8: the brief's movement keys that the recent programs which changed nothing did not use."""
+        if self.brief is None or not self.d_dead_keys:
+            return []
+        return [k for k in self.brief.move_keys() if k not in self.d_dead_keys]
 
     def _direct_plan(self, obs):
         p = self.planner.current()
@@ -1253,6 +1297,11 @@ class Agent:
             if self.queue:
                 return None
             self.d_sweep = False
+        elif FIX8 and p.phase == "play" and self.d_dead >= DEAD_MOVE_SWEEP and self.d_dead_keys and self._untried_moves():
+            self.queue = [("key", k) for k in self._untried_moves()]   # own8 (b): one tap of each untried move key
+            self.d_dead, self.d_sweep, self.d_dead_keys = 0, True, []
+            self.stucks += 1
+            return None
         elif self.d_dead >= DEAD_SWEEP or self.d_menu >= MENU_SWEEP:
             self.d_dead, self.d_menu, self.d_sweep = 0, 0, True
             self.stucks += 1

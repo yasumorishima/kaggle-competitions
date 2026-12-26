@@ -129,7 +129,7 @@ jobs:
           OUTD=$(python -c "import json,re;k=json.load(open('gga/requests/kaggle.json')).get('out','owneval_trace');assert re.fullmatch('[a-z0-9_]+',k);print(k)")
           echo "OUTD=$OUTD" >> "$GITHUB_ENV"
           python -m venv /tmp/kv && /tmp/kv/bin/pip install -q -U kaggle pillow >/dev/null 2>&1
-          mkdir -p /tmp/fout && /tmp/kv/bin/kaggle kernels output yasunorim/$K -p /tmp/fout --file-pattern '.*trace_.*' >/tmp/fout.err 2>&1 || echo "fetch failed: $(tail -3 /tmp/fout.err | tr '\n' ' ' | cut -c1-300)" | tee -a /tmp/out.txt
+          mkdir -p /tmp/fout && /tmp/kv/bin/kaggle kernels output yasunorim/$K -p /tmp/fout --file-pattern '.*(trace_|report).*' >/tmp/fout.err 2>&1 || echo "fetch failed: $(tail -3 /tmp/fout.err | tr '\n' ' ' | cut -c1-300)" | tee -a /tmp/out.txt
           echo "fetched $(find /tmp/fout -type f | wc -l) files" | tee -a /tmp/out.txt
           /tmp/kv/bin/python gga/own/tracedigest.py /tmp/fout "gga/data/$OUTD" 2>&1 | tee -a /tmp/out.txt
 

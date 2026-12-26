@@ -31,6 +31,8 @@ def fields(text):
 def main(src, out, want):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
+    for rep in sorted(Path(src).rglob("report.txt")):
+        print(f"### {rep}\n{rep.read_text()[-6000:]}")
     for tdir in sorted(Path(src).rglob("trace.jsonl")):
         tdir = tdir.parent
         rows = [json.loads(x) for x in (tdir / "trace.jsonl").read_text().splitlines() if x.strip()]
@@ -66,7 +68,7 @@ def main(src, out, want):
                             if p.exists():
                                 im = Image.open(p).convert("RGB")
                                 im.thumbnail((640, 640))
-                                im.save(out / f"{name}_{r['n']}{tag}.jpg", quality=70)
+                                im.save(out / f"{tdir.name}_{name}_{r['n']}{tag}.jpg", quality=70)
             except Exception as e:
                 print("frames:", type(e).__name__, e)
 

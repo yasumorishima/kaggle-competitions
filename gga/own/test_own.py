@@ -396,8 +396,18 @@ check("trim_wait: what the first wait cannot absorb comes out of the next; only-
 _pl = D.Planner(None)
 _pl.stats["lat"] = [0.5] * 8 + [0.75] * 7
 check("lead: p80 answer time to the grid, plus the effect point", abs(_pl.lead() - 1.0) < 1e-9)
-check("do: keep stays held, only as the last step", held("ArrowLeft 300; ArrowUp keep") == [("ArrowLeft", 300), ("ArrowUp", 200)]
+check("do: keep stays held, only as the last step", held("ArrowLeft 300; Space keep") == [("ArrowLeft", 300), ("Space", 200)]
       and held("w keep; Space")[-1] == ("", 0) and seq("w+click 50,50 keep")[-1]["buttons"] == ["left"])
+if D.FIX8:
+    check("own8: a keep of movement keys only is a timed hold, then released",
+          held("ArrowLeft 300; ArrowUp keep") == ([("ArrowLeft", 300), ("ArrowUp", D.KEEP_MOVE_MS), ("", 0)] if D.KEEP_MOVE_MS
+                                                  else [("ArrowLeft", 300), ("", 0)])
+          and held("ArrowRight 2000 keep")[-1] == ("", 0) and held("ArrowUp+Space keep")[-1] != ("", 0)
+          and held("ArrowUp keep")[0][0] == "ArrowUp" and held("wait 300; ArrowUp keep")[-2][0] == "ArrowUp")
+    _t = D.build_direct_text({"description": "d", "controls": "c"}, {"dead": 3, "dead_keys": ["ArrowDown", "ArrowRight"],
+                                                                      "other_keys": ["ArrowUp", "ArrowLeft"]})
+    check("own8: the dead keys and the untried ones are named", "ArrowDown, ArrowRight did not move" in _t
+          and "Try ArrowUp, ArrowLeft" in _t)
 p = D.parse_plan("PHASE: play\nSEE: player left, gap ahead\nGOAL: jump\nDO: ArrowRight 400; ArrowRight+Space 300\nSCORE: 1,250")
 check("parse five lines", p and p.score == 1250 and len(p.prog) == 2 and p.do == "ArrowRight 400; ArrowRight+Space 300")
 x, y = D.view(jpeg()), D.view(jpeg(shift=6))
