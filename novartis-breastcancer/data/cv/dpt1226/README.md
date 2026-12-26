@@ -27,6 +27,6 @@
 - 試した数：主 1（重み 1）＋副次 3（重み 2・入れ替え・半々）。どれも多重比較の前から雑音の内。
 
 ## kernel（提出はしていない）
-- `kernels/coxDPT`（yasunorim/novartis-coxdpt）：coxN＋DPT（重み 1）。版 1 は完了・submission.csv あり（6 行の見本で TabPFN 191 秒・TabDPT 50 秒）。版 2 は同梱の部品の写し先を /tmp に替えただけ（出力に他人のコードを残さない）。版 2 の完了は、Kaggle API の 429（Retry-After 約 17 分が続いた）で 12-26 04:2x までに確かめられていない。
+- `kernels/coxDPT`（yasunorim/novartis-coxdpt）：coxN＋DPT（重み 1）。版 1 は完了・submission.csv あり（6 行の見本で TabPFN 191 秒・TabDPT 50 秒）。版 2 は同梱の部品の写し先を /tmp に替えただけ（出力に他人のコードを残さない）。版 2 の完了は、Kaggle API の 429（Retry-After 約 17 分が続いた）で 12-26 01:2x の時点で確かめられていない。
 - 部品の dataset：非公開 `yasunorim/nv-tabdpt`（重み＋tabdpt 1.3.2 を平らにして 2 か所を直したもの。作り方は `datasets/nv-tabdpt/prepare.sh`、作り直しで中身が一致することを確認）。
 - 自前の割合：判断のコードは約 95%（TabPFN v2・TabDPT の重みと package を部品として除く。`src/dptmember.py`・`src/predict_coxDPT.py` は 100% 自前）。
