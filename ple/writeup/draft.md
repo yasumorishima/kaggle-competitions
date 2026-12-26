@@ -1,42 +1,42 @@
 # Ledger harness: a checklist-driven agent loop for long engineering deliverables
 
-<!-- Draft 2026-12-26. No task content. [Brackets]: numbers that need a model run. -->
-
 ## 1. Summary
 
 Ledger harness is a single-agent loop written from scratch (Python, `httpx` and `websockets` only) that speaks the
 kit's serve protocol directly. It rests on three ideas: the agent keeps a **ledger** (requirements, facts with
 sources, open items) that survives context compaction; the harness derives a **deliverable checklist** from the
 instruction and the project's templates and tracks, turn by turn, which sheets and sections still hold nothing;
-and **no task ends without a deliverable in the right format**. We ran the organiser's own graders locally on
-everything the harness writes without a model: on the 12 auto-graded dev tasks, 8 graders run to a clean status
-and 3 mark the output valid. [Model scores: not yet measured — see Section 4.]
+and **no task ends without a deliverable in the right format**. We have no score from a capable model: our only
+model runs used a small open model on a shared CPU, and all scored 0.0. What we did measure is how far the
+harness's own output gets through the organiser's graders, run locally: on the 12 auto-graded dev tasks, 8
+graders run to a clean status and 3 mark the output valid without any model.
 
 ## 2. What the tasks demand of a harness
 
 The tasks are long professional assignments: many project documents of mixed formats, a time budget of hours, and
 deliverables that are structured files (workbooks with fixed sheets and headers, reports, drawings, scripts)
-graded by deterministic checks or a rubric. Our first dev runs, with a small open model on a shared CPU, all scored
-0.0, and every zero came from one of five causes that have nothing to do with engineering skill:
+graded by deterministic checks or a rubric. Our model runs used Gemma 4 26B A4B (3-bit, llama.cpp) on a shared
+4-core CPU. Every one scored 0.0, from the first three causes below or, once, a crash of the model server; causes
+4 and 5 were found later, by the no-model sweep of Section 4. None is about engineering skill:
 
-1. reading until the time runs out, so that no file is written (most local runs);
+1. reading until the time runs out, so that no file is written;
 2. writing a file that is not what its extension says (comma-separated text saved as `.xlsx`), so that the grader
-   cannot open the package (1 run on GitHub Actions);
-3. writing a valid file in which most required sheets hold only their header row (the same task after the format
-   repair: 9 of 11 sheets empty);
+   cannot open the package;
+3. writing a valid file in which most required sheets hold only their header row (9 of 11 in our one graded
+   model-written package);
 4. leaving a starting file in place: some projects ship a stub at the deliverable path, which a grader refuses;
 5. naming files literally as the instruction writes them when the name is a pattern (one file per item of a list).
 
-Each part of the design answers one of these. Causes 4 and 5 were found by the validity sweep in Section 4.
-
 ## 3. Design
 
-**Figure 1** (`figs/fig1_architecture.png`) — the evaluator talks to `serve.py` over a WebSocket; the agent loop
-calls the model through a small client and acts in the task container through the evaluator's exec and write
-channel. The blue components are harness-side: they run small standard-library scripts in the container and never
-depend on the model.
+How the parts map to the failures:
 
-![Architecture](figs/fig1_architecture.png)
+- causes 1 and 3: the checklist, the status line and the stall and time pushes (3.1, 3.4, 3.5);
+- causes 2, 4 and 5: the safety net, format repair and stub detection (3.6), with the finish gate as the last
+  check (3.7);
+- long runs on small context windows: the ledger and compaction (3.2, 3.3).
+
+**Figure 1** shows the parts; the blue ones never depend on the model.
 
 ### 3.1 Survey and checklist before the first model call
 
@@ -50,30 +50,27 @@ model is asked to plan one ledger line per item.
 
 ### 3.2 The ledger
 
-The model keeps its notes through a `ledger` tool that replaces the previous version. The newest ledger is shown
-again whenever old turns are summarised, so a model with a small context window can work for hours without losing
-the requirements.
+The model keeps its notes through a `ledger` tool that replaces the previous version; the newest ledger is shown
+again whenever old turns are summarised, so the requirements survive hours of work.
 
 ### 3.3 Compute in the container, keep the context small
 
-All calculation runs as scripts in the task container. Long tool output is saved under a scratch folder and only
-its head and tail enter the conversation, with the path to read more. The conversation is append-only between
-compactions, so a provider's prompt cache (or a local server's KV cache) covers everything already sent; in our
-first CPU run, 97,164 of 130,572 input tokens were served from cache. When the context fills, old tool output
-shrinks to a pointer, then old turns are summarised; the summary lists the files already read and what each gave,
-and the still-empty checklist items are appended.
+All calculation runs as scripts in the task container; project applications, where a task has them, are reached
+through two tools that search and call them. Long tool output is saved under a scratch folder; only its head
+and tail enter the conversation. The conversation is append-only between compactions,
+so a provider's prompt cache (or a local server's KV cache) covers everything already sent. When the context fills, old tool output shrinks to a
+pointer, then old turns are summarised; the summary lists the files already read and what each gave, and the
+still-empty checklist items are appended.
 
 ### 3.4 Status line and stall control
 
-**Figure 2** (`figs/fig2_control_loop.png`) — every tool result ends with one harness line: minutes left (and,
-for slow models, the number of model calls that fit), deliverables still missing or still the project's stub, and
-the checklist state, e.g. `[checklist: 5 of 14 sheets/sections hold content; still empty: …]`. A sheet with only
-its header row, or no more rows than its template, counts as empty; so does a heading with no text under it. If
-`PLE_STALL_CALLS` replies pass without a newly filled item, the harness tells the model to stop reading and fill
-the next empty item, naming its columns. A read-only command that the model already ran gets a note to use the
-ledger instead.
-
-![Control loop](figs/fig2_control_loop.png)
+**Figure 2** shows the control loop. Every tool result ends with one harness line: minutes left (and, for slow
+models, the number of model calls that fit), deliverables still missing or still the project's stub, and the
+checklist state, e.g. `[checklist: 5 of 14 sheets/sections hold content; still empty: …]`. A sheet with only its
+header row, or no more rows than its template, counts as empty; so does a heading with no text under it. If
+`PLE_STALL_CALLS` replies (default 10) pass without a newly filled item, the harness tells the model to stop
+reading and fill the next empty item, naming its columns. A read-only command that the model already ran gets a
+note to use the ledger instead.
 
 ### 3.5 Time
 
@@ -94,27 +91,26 @@ is reported to the model as not yet written. A deliverable the model wrote itsel
 ### 3.7 Finish gate
 
 `finish` is a gate, not an exit. The harness opens each named deliverable (exists, changed during the task, parses,
-not an unchanged stub; lists the members of a zip) and adds every still-empty checklist item as a problem. The
-model then audits its work as a reviewer for two rounds (four when problems were found): quote the value that
-answers each requirement, check units, names and format, and recompute the key results by an independent method.
+not an unchanged stub; lists the members of a zip) and adds every still-empty checklist item as a problem. Either
+way the model then audits its work as a reviewer, for two rounds or four when problems were found: quote the value
+that answers each requirement, check units, names and format, and recompute the key results by an independent
+method. The task ends when the audit rounds are done, or when time or the model runs out, after a final pass of
+the safety net.
 
 ### 3.8 Model calls
 
-Streaming Chat Completions with retries. Provider-specific fields of tool calls (such as thought signatures) are
-sent back unchanged. HTTP 429 is retried after the provider's `Retry-After` or `retryDelay`; an optional minimum
-gap between calls respects a requests-per-minute limit. The harness reads only the `MODEL_*` variables, so it runs
-unchanged on any of the sponsored models.
+Streaming Chat Completions with retries; provider-specific fields of tool calls (such as
+thought signatures) are sent back unchanged. HTTP 429 is retried after the provider's `Retry-After` or `retryDelay`; an optional minimum
+gap between calls respects a requests-per-minute limit. The harness reads only the `MODEL_*` variables and uses
+no provider-specific API, so it should run on any of the sponsored models; we have run it only with the local model.
 
 ## 4. Results on the dev set
 
-**What we measured.** We did not send task documents to any hosted model: the dataset licence forbids using the
-data for training, and we could not confirm that a free API tier excludes that. Local scores with a model are
-therefore limited to the first CPU runs below. What we could measure without a model is whether the harness's own
-output gets past the graders' format and structure gates. For each of the 12 dev tasks graded by deterministic
-checks, we built the organiser's verifier image from the task's `tests/` folder (or the task image, where the task
-says so), ran the harness's opening survey and its final safety net against the task's project files with a model
-endpoint that answers nothing, and graded the resulting deliverable with the organiser's `test.sh`. The same sweep
-was run with the harness before and after the fixes it prompted.
+**What we measured.** We sent no task documents to any hosted model, so local model scores are limited to the CPU
+runs. Without a model we measured whether the harness's own output gets past the graders' format and structure
+gates. For each of the 12 dev tasks graded by deterministic checks, we built the organiser's verifier image, ran
+the harness's opening survey and final safety net on the task's project files with a model endpoint that answers
+nothing, and graded the result with the organiser's `test.sh`, before and after the fixes this sweep prompted.
 
 | Outcome (12 checks tasks, no model) | Before fixes | After fixes |
 |---|---|---|
@@ -124,49 +120,39 @@ was run with the harness before and after the fixes it prompted.
 | Grader marks the output valid | 3 | 3 |
 | Mean reward | 0.005 | 0.005 |
 
-**Figure 3** (`figs/fig3_validity.png`) shows, per task, the furthest grading stage reached. Placeholders alone
-reach "valid" on three tasks (one earns a reward of 0.059 from template content); on seven the grader stops at a
-content check, which only a model can pass (on one of them it also lacks per-section documents whose names depend
-on content); two tasks ship a stub script that must be replaced
-by real work. The sweep found three generic harness bugs, now fixed and covered by an offline test with
-synthetic files (`harness/tests/test_net.py`):
+**Figure 3** shows, per task, the furthest grading stage reached. Placeholders alone reach "valid" on three tasks
+(one earns a reward of 0.059 from template content). On seven the grader stops at a content check, which only a
+model can pass; on one of them it also lacks per-section documents whose names depend on content. Two tasks ship a
+stub script that only real work replaces. The sweep found three generic bugs, now fixed and covered by an offline test with synthetic
+files (`harness/tests/test_net.py`):
 
 - a deliverable named as a plain path, not in backticks, was not detected;
 - a stub at the deliverable path counted as written, so the model was never pushed to replace it;
 - a file name with a range placeholder was written literally, so the grader found 2 of 8 required files; the
   checklist also missed sheets listed in a Markdown table.
 
-The bottom row of Figure 3 is the one model-written deliverable we have graded: on GitHub Actions, the CPU model's
-workbook was comma-separated text, and the grader could not open the package (valid 0); with format repair the
-same task's next run was valid 1, with 9 of 11 sheets still empty (score 0.0). That run motivated the checklist.
+The two bottom rows of Figure 3 are separate model runs of one task on GitHub Actions, graded locally with the
+organiser's verifier. Without format repair, the CPU model's workbook was comma-separated text and the grader
+could not open the package (valid 0). With format repair, the next run was valid 1, with 9 of 11 sheets still
+empty (score 0.0). That run motivated the checklist.
 
-![Validity](figs/fig3_validity.png)
-
-Models used locally (competition rules require naming them): Gemma 4 26B A4B (3-bit, llama.cpp, shared 4-core CPU,
-0.1–4 output tokens/s) for protocol and safety-net tests only; every dev task it ran scored 0.0. Final evaluation
-model: [google-cloud/<id> declared in submission.yaml].
-
-| Run | Model | Tasks | Mean score | Valid | Notes |
-|---|---|---|---|---|---|
-| 12-24/25, local | Gemma 4 26B A4B, CPU | 5 | 0.0 | 0 of 5 | no file in time, or the model server crashed |
-| 12-25, GHA | same | 1 | 0.0 | 0 → 1 | unreadable workbook, then valid with empty sheets |
-| 12-26, local | none (safety net only) | 12 | 0.005 | 3 of 12 | Figure 3 |
+The CPU model ran five dev tasks locally (all 0.0: no file in time, or the model server crashed; the first used 20
+model calls in six hours) and two on GitHub Actions (the two runs above). Final evaluation model: google-cloud/gemini-4-hydrogen. We have not run it locally, because we decided not to
+send task data to any hosted model API; for model names containing "gemini" the harness sets a 250k-token working
+context and sends thought signatures back unchanged.
 
 ## 5. What did not work, and limits
 
-- A slow model cannot finish these tasks in the budget: 20 calls in six hours on the first task. The time logic
-  keeps a valid file on disk but cannot add engineering content.
-- No model scores beyond the CPU runs: the checklist and stall control are tested on synthetic tasks and on one
-  real model-written package, not on full runs with a capable model. [Results with the sponsored model.]
+- A slow model cannot finish these tasks in the budget; the time logic keeps a valid file on disk, not content.
 - Placeholders pass format gates but not content gates; on seven of twelve tasks the grader's validity flag itself
   depends on content, so "valid" there needs the model.
 - No image input: drawings are read through text extraction only. Two dev tasks give their inputs mainly as images.
 - The checklist is only as good as the templates and the instruction's wording. Five of the twelve tasks ship
-  template folders; a folder of documents whose names depend on content (one file per specification section) cannot be
-  listed in advance.
+  template folders; a folder of documents whose names depend on content cannot be listed in advance.
 
 ## 6. Reproducing
 
-Repository: [URL]. `submission.yaml` declares the model and settings; `uv run python -m kit check <entry>`,
-`uv run python eval/run.py <entry>` and `uv run python -m kit artifacts <entry>` reproduce the dev artifacts in
-`artifacts/`. `python3 tests/test_net.py` runs the offline tests. All harness code is our own (Apache-2.0).
+Repository: [REPO URL]. It holds the harness (`submission.yaml`, `serve.py`, `harness.py`), the offline test
+(`python3 tests/test_net.py`) and the script that draws the figures. `uv run python -m kit check <entry>` builds
+and smoke-tests the harness; `uv run python eval/run.py <entry>` runs the dev set and writes `artifacts/`, which
+`uv run python -m kit artifacts <entry>` checks. All harness code is our own (Apache-2.0).
