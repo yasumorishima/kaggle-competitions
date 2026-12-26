@@ -1,13 +1,13 @@
-**Commit SHA:** d145e525431728a9e936ada4f00abe4e0f0494ea
+d145e525431728a9e936ada4f00abe4e0f0494ea (commit SHA)
 **Repo:** https://github.com/yasumorishima/ple-ledger-harness
 **Primary model_api:** google-cloud/gemini-4-hydrogen (declared in `submission.yaml`; not run by us, see below)
 **Other models tested:** Gemma 4 26B A4B, 3-bit quantised, llama.cpp on a shared 4-core CPU (local, open weights)
-**Dev score (29 tasks):** 0.002, measured without any model: the mean reward of the 12 auto-graded tasks (sum 0.059) divided by 29, with the 17 judge-graded tasks counted as 0 because they were not graded.
-**Judge configuration:** none. We used no model API, so the 17 tasks graded by an LLM judge (rubric and checks-plus-judge) were not graded locally; the organiser regrades our `artifacts/` with the official judge.
+**Dev score (29 tasks):** 0.002, measured without any model: the sum of rewards over the 12 auto-graded tasks (0.059) divided by 29, with the 17 judge-graded tasks counted as 0 because they were not graded.
+**Judge configuration:** none. We used no model API, so the 17 tasks graded by an LLM judge (rubric and checks-plus-judge) were not graded locally and are absent from `artifacts/` (they count as 0 in the dev score).
 
 ## Key findings
 
-Ledger harness is a single-agent loop written from scratch (Python, `httpx` and `websockets` only) that speaks the kit's serve protocol directly. It keeps a **ledger** of requirements, facts and open items that survives context compaction; it derives a **deliverable checklist** from the instruction and the project templates and reports every turn which sheets and sections are still empty; and **no task ends without a deliverable in the right format**. We decided not to send task data to any hosted model, so we have no score from a capable model: every model run used a small open model on a CPU and scored 0.0. What we did measure is how far the harness's own output gets through the organiser's graders, run locally: on the 12 auto-graded dev tasks, 8 graders run to a clean status and 3 mark the output valid without any model. The main lessons, for readers outside construction engineering:
+Ledger harness is a single-agent loop written from scratch (Python, `httpx` and `websockets` only) that speaks the kit's serve protocol directly. It keeps a **ledger** of requirements, facts and open items that survives context compaction; it derives a **deliverable checklist** from the instruction and the project templates and reports every turn which sheets and sections are still empty; and **no task ends without a deliverable in the right format**. We decided not to send task data to any hosted model, so we have no score from a capable model: every model run used a small open model on a CPU and scored 0.0. What we did measure is how far the harness's own output gets through the organiser's graders, run locally: on the 12 auto-graded dev tasks, the grader runs to completion on 8 and 3 mark the output valid without any model. The main lessons, for readers outside construction engineering:
 
 1. On these tasks a model fails on file mechanics long before engineering skill is tested: no file written in time, a spreadsheet that is really comma-separated text, sheets left with only their header row.
 2. A grader's "valid" flag is not a format check: on 7 of 12 auto-graded tasks it already depends on content, so placeholders alone cannot pass.
@@ -39,7 +39,7 @@ All rows are graded with the organiser's grader. The first three rows are one co
 | Change | Measure | Before | After |
 |---|---|---|---|
 | Detect deliverables named as plain paths, not only in backticks | deliverable path detected (12 tasks) | 11 | 12 |
-| Expand file-name patterns into one file per item; read sheet lists given as tables | grader locates all files (9 zip tasks) | 7 | 8 |
+| Expand file-name patterns into one file per item; read sheet lists given as tables | grader locates all files (heat-rejection-life-cycle-cost) | 2 of 8 | 8 of 8 |
 | All three fixes together | grader status `ok` / valid / mean reward (12 tasks) | 8 / 3 / 0.005 | 8 / 3 / 0.005 |
 | Format repair (convert a mislabelled file into its real format) | mv-conveyance-study, CPU model: valid / reward | 0 / 0.0 | 1 / 0.0 |
 
@@ -61,11 +61,11 @@ Figure 1 shows the parts; the blue ones never depend on the model.
 
 The harness reads only the `MODEL_*` variables and uses no provider-specific API. For model names containing "gemini" it sets a 250k-token working context and sends thought signatures back unchanged.
 
-**Walk-through: mv-conveyance-study** (electrical; a conveyance study for a 13.8 kV site distribution, i.e. how the site's medium-voltage feeders are routed and carried). A qualified engineer would typically read the site layout and the distribution diagram, list each feeder with its load and route, size cables and their raceway from code tables (current capacity, derating, fill), compare route alternatives on cost and constructability, and record findings and assumptions in the required workbook, checking units throughout. In run 2 (CPU model, GitHub Actions, 189 steps, 844k tokens) the harness surveyed the project, found the zip deliverable and the 11 sheets its template requires, and kept a ledger while the model read the documents. Where the process held: the model wrote a workbook and a short report; format repair was in place and the grader opened the package and marked it valid. Where it cut corners: the model spent most of its budget reading, filled two sheets (7 and 34 rows), and left 9 sheets with headers only, so every graded item scored 0. The skill that decided the outcome was not cable sizing but completeness of structured output; the engineering judgement never reached the grader. This run motivated the checklist and the stall push, which were added afterwards and have not yet been run with a model on this task.
+**Walk-through: mv-conveyance-study** (electrical; a conveyance study for a site's medium-voltage distribution, i.e. how the site's medium-voltage feeders are routed and carried). A qualified engineer would typically read the site layout and the distribution diagram, list each feeder with its load and route, size cables and their raceway from code tables (current capacity, derating, fill), compare route alternatives on cost and constructability, and record findings and assumptions in the required workbook, checking units throughout. In run 2 (CPU model, GitHub Actions, 189 steps, 844k tokens) the harness surveyed the project, found the zip deliverable and the 11 sheets its template requires, and kept a ledger while the model read the documents. Where the process held: the model wrote a workbook and a short report; format repair was in place and the grader opened the package and marked it valid. Where it cut corners: the model spent most of its budget reading, filled two sheets (7 and 34 rows), and left 9 sheets with headers only, so every graded item scored 0. The skill that decided the outcome was not cable sizing but completeness of structured output; the engineering judgement never reached the grader. This run motivated the checklist and the stall push, which were added afterwards and have not yet been run with a model on this task.
 
 ## 3. Cross-Model Generalizability
 
-Both rows use the same harness and the organiser's graders, run locally. Tasks not run count as 0 in the 29-task mean.
+Both rows use the organiser's graders, run locally; the model runs span harness versions (seismic used an earlier harness, mv-conveyance-study run 1 had no format repair). Tasks not run count as 0 in the 29-task mean.
 
 | Configuration | Tasks run (of 29) | Graded runs | Valid runs | Mean reward, tasks run | Mean reward, 29 tasks | Model tokens per run | Notes |
 |---|---|---|---|---|---|---|---|
@@ -78,7 +78,7 @@ We did not run the final model, google-cloud/gemini-4-hydrogen, or any other spo
 
 ![Figure 2](figs/fig2_score_cost.png)
 
-Figure 2 plots each graded run's reward against its model tokens (input including cache hits, plus output), the one cost measure recorded for every run; wall-clock time is missing for one run. The no-model runs cost 0 tokens and about 4 minutes of CPU per task (47 minutes for the 12 tasks). The CPU model runs cost 13k to 844k tokens and 3.1 to 6 hours each, at 0.13 to 4 output tokens per second. There is no plateau to mark: reward is 0.0 at every token count we measured, so the curve is flat at zero, not saturated. The only measured headroom statement is the gap itself: 0.002 over 29 tasks without a model, against the 0.138 mean the prize requires on the hidden tasks; how much of it a capable model closes is unmeasured.
+Figure 2 plots each graded run's reward against its model tokens (input including cache hits, plus output), the one cost measure recorded for every run; wall-clock time is missing for one run. The no-model runs cost 0 tokens and about 4 minutes of CPU per task (47 minutes for the 12 tasks). The CPU model runs cost 13k to 844k tokens and 3.1 to 6 hours each, at 0.09 to 2.2 output tokens per second averaged over each run (no time for run 2). There is no plateau to mark: reward is 0.0 at every token count we measured, so the curve is flat at zero, not saturated. The only measured headroom statement is the gap itself: 0.002 over 29 tasks without a model, against the 0.138 mean the prize requires on the hidden tasks; how much of it a capable model closes is unmeasured.
 
 ## 5. Reproducibility
 
