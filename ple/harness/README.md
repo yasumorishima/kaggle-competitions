@@ -14,8 +14,10 @@ All code here is our own. It speaks the kit's serve protocol (version 1) directl
 
 1. **Survey.** Lists the project files and the tools installed in the task container before the first model call.
 2. **Deliverable checklist.** Before the first model call the harness reads the project's template files (sheets
-   with their header rows, document headings) and the sheets the instruction names next to each deliverable file,
-   and puts the list in the opening message. After a first version exists, every turn's status line says how many
+   with their header rows, document headings) and the sheets the instruction names next to each deliverable file
+   (bullets, sentences or Markdown tables), and puts the list in the opening message. Deliverable paths are taken
+   from backticks or plain `output/...` text; a file name with a placeholder the instruction ranges over ("for each
+   P in {A, B}") becomes one file per value. After a first version exists, every turn's status line says how many
    checklist items hold content and which sheets or sections are still empty (a sheet with only its header row
    counts as empty). After `PLE_STALL_CALLS` replies without a newly filled item, the model is sent to the next
    empty one with its columns. `finish` reports empty items as problems. A read-only command run a second time
@@ -35,6 +37,8 @@ All code here is our own. It speaks the kit's serve protocol (version 1) directl
    the named layers, PDF and Markdown with the ledger). After every step it re-packs the model's newer files into it,
    and repeats the request more firmly once if the model keeps reading. The last minutes (`PLE_RESERVE_SEC`) are kept
    free so that this also runs when time or the model runs out. A deliverable the model wrote itself is never changed.
+   A starting file the project put at a deliverable path (a stub) is left in place but reported as not yet written in
+   the status line and by `finish`.
 
 ## Settings (`env` in `submission.yaml`)
 
@@ -43,6 +47,11 @@ All code here is our own. It speaks the kit's serve protocol (version 1) directl
 (smallest gap between model calls, for a provider with a requests-per-minute limit). HTTP 429 is retried with the
 provider's `Retry-After` or `retryDelay`. Defaults are at the top of `harness.py`. A model server with a small
 context window needs `PLE_CONTEXT_TOKENS` below that window.
+
+## Tests
+
+`python3 tests/test_net.py` checks deliverable detection, range expansion, table sheets, stub handling and the
+safety net on synthetic files, with no model and no network.
 
 ## Reproduce
 
