@@ -1342,6 +1342,7 @@ class Reflex:
         self.gap_y = None
         self.haz = []                 # moving things near the character on the last frame (centres)
         self.haz_v = []               # the same with velocities and sizes (own9b dodge)
+        self.parked = 0               # own9b: grid points in a row the character sat on its target
         self.ground_y = None          # platformer: the height of the last take-off, and jumps from there in a row
         self.jumps_here = 0
         self.runup = (0.0, 0)         # (until, direction): walk away from the target to take a run-up
@@ -1636,6 +1637,13 @@ class Reflex:
         else:                                               # to: reach the target
             tx, ty = tgt.x + tgt.vx * 0.3, tgt.y + tgt.vy * 0.3
             dx, dy = tx - mx, ty - my
+            if VALVE and not tr["jump"]:                    # own9b: standing on the target and nothing happens: it is
+                near = math.hypot(tgt.x - me.x, tgt.y - me.y) < 1.2 * max(me.w, me.h, tgt.w, tgt.h)
+                self.parked = self.parked + 1 if near else 0       # not a thing to collect (a counter, a tile)
+                if self.parked >= 8:
+                    self.why, self.failed, self.parked = "target reached, nothing happened", self.plan, 0
+                    self.off()
+                    return None
             if tr["avoid"] and DODGE:
                 self._hazard_push(a, me)
                 if self.haz_v:
