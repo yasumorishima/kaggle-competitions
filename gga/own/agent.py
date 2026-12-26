@@ -104,6 +104,7 @@ DEAD_HINT, DEAD_SWEEP = 2, 6   # programs in a row that changed nothing: tell th
 MENU_SWEEP = 4         # programs in a row on a menu / result screen: play our start inputs and button spots once
 FIX8 = os.environ.get("OWN_FIX8", "1") != "0"   # own8 switch (0 = own7): see the own8 notes in the docstring
 FIX9 = os.environ.get("OWN_FIX9", "1") != "0"   # own9 switch (0 = own8): the TRACK line, the reflex layer, move+Space
+DODGE = os.environ.get("OWN_DODGE", "0") != "0"   # own9b switch: 'avoid' picks the best of 8 directions over the next 0.6 s instead of a push
 VALVE = os.environ.get("OWN_VALVE", "0") != "0"   # own9b switch: per game, keep the reflex layer only if it raises the score faster than the DO programs
 VALVE_RX_S, VALVE_DO_S, VALVE_TRIAL_S = 60.0, 20.0, 30.0   # reflex play before the check (at the next game over, or at
                        # 2.5x this), DO play needed, length of a DO trial
@@ -1340,6 +1341,7 @@ class Reflex:
         self.vf = None                # px/s a flap gives (negative = up)
         self.gap_y = None
         self.haz = []                 # moving things near the character on the last frame (centres)
+        self.haz_v = []               # the same with velocities and sizes (own9b dodge)
         self.ground_y = None          # platformer: the height of the last take-off, and jumps from there in a row
         self.jumps_here = 0
         self.runup = (0.0, 0)         # (until, direction): walk away from the target to take a run-up
@@ -1489,6 +1491,7 @@ class Reflex:
         R = W * 0.12
         fx = fy = 0.0
         now = []
+        self.haz_v = []
         for (cy, cx), s, m in zip(com, size, mov):
             if s < 2 or s > 8 * me.size or m < 0.2 * s:
                 continue
@@ -1501,6 +1504,7 @@ class Reflex:
             vx = vy = 0.0
             if pv is not None and math.hypot(pv[0] - cx, pv[1] - cy) < 0.08 * W:
                 vx, vy = (cx - pv[0]) / GRID_S, (cy - pv[1]) / GRID_S
+            self.haz_v.append((cx, cy, vx, vy, math.sqrt(s)))
             d = min(math.hypot(cx + vx * tt - me.x, cy + vy * tt - me.y) for tt in (0.0, 0.2, 0.4, 0.6))
             if d < R:                                   # closest approach over the next 0.6 s, if we stood still
                 w = (R - d) / R
@@ -1510,6 +1514,31 @@ class Reflex:
                 fy += (me.y - hy) / dd * w
         self.haz = now
         return fx, fy
+
+    def _dodge(self, me, mx, my, tx, ty, W):
+        """own9b: of 8 directions and standing still, the one with the best progress toward the target over the next
+        0.6 s minus the danger of passing near a moving thing (each moving on its measured velocity)."""
+        sp = max(self.speed.get("x", 0.3 * W), 1.0)
+        hit = 0.6 * max(me.w, me.h)
+        best, bd = None, None
+        d0 = math.hypot(tx - mx, ty - my)
+        for ux, uy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (0.7, -0.7), (-0.7, 0.7), (-0.7, -0.7)):
+            danger = 0.0
+            for hx, hy, hvx, hvy, hr in self.haz_v:
+                dm = min(math.hypot(mx + ux * sp * tt - hx - hvx * (tt + GRID_S), my + uy * sp * tt - hy - hvy * (tt + GRID_S))
+                         for tt in (0.0, 0.2, 0.4, 0.6))
+                safe = hit + hr + 0.04 * W
+                if dm < safe:
+                    danger += (safe - dm) / safe
+            ex, ey = mx + ux * sp * 0.6, my + uy * sp * 0.6
+            gain = (d0 - math.hypot(tx - ex, ty - ey)) / (sp * 0.6)
+            v = gain - 3.0 * danger
+            if bd is None or v > bd:
+                best, bd = (ux, uy), v
+        ux, uy = best
+        if ux == 0 and uy == 0:
+            return 0.0, 0.0
+        return ux * W, uy * W
 
     def _gap(self, a, me):
         """The opening of the nearest obstacle ahead (to the right) of the character: the centre of the run of free
@@ -1607,7 +1636,11 @@ class Reflex:
         else:                                               # to: reach the target
             tx, ty = tgt.x + tgt.vx * 0.3, tgt.y + tgt.vy * 0.3
             dx, dy = tx - mx, ty - my
-            if tr["avoid"]:
+            if tr["avoid"] and DODGE:
+                self._hazard_push(a, me)
+                if self.haz_v:
+                    dx, dy = self._dodge(me, mx, my, tx, ty, W)
+            elif tr["avoid"]:
                 fx, fy = self._hazard_push(a, me)
                 if fx or fy:
                     d = max(1.0, math.hypot(dx, dy))
