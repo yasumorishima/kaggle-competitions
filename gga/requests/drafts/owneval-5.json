@@ -1,0 +1,7 @@
+{
+ "id": "owneval-5",
+ "action": "kernel",
+ "dir": "kernels/owneval",
+ "wait": "no",
+ "memo": "下書き（未依頼）。入れる前に kernels/owneval/eval.env を OWN_EVAL_SIDES=\"own9b:OWN_FIX9=1,OWN_VALVE=1;own8:OWN_FIX9=0\"・同じ 9 本（自作 7＋bee_b_13・gauntlet13c）・5 分にして build.sh で main.py を組み直す。GPU の対（提出なし・約 2 時間 20 分）。own9b＝own9＋安全弁（ゲームごとに、LLM の読む点の伸びを速い層と DO で比べ、60 秒の速い層のあと次のゲームオーバーで DO を 30 秒試し、遅い方の速い層を止める）。問い：gauntlet13c の −0.15 が戻るか、gaps・bricks・stars の伸びが残るか。判定：own9b − own8 の対の差が 2×SE を超えるか、かつ gauntlet13c が own8 の −0.05 以内か。自前 100%。"
+}

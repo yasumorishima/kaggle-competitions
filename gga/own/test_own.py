@@ -562,5 +562,27 @@ for i in range(30):
 check(f"own9: no character at the TRACK point -> own8's DO program plays ({ag9.counts})",
       ag9.counts["reflex"] == 0 and ag9.counts["plan"] >= 2 and ag9.rx.why.startswith("no character"))
 
+# own9b: the safety valve (OWN_VALVE=1)
+ag9 = D9.Agent()
+ag9.step(obs(0.0, scene((40, 40), (260, 140)), la={}, info=info9), [])
+class _P:  # a planner stand-in that hands out the answers we set
+    def __init__(self): self.p = None
+    def current(self): return self.p
+ag9.planner = _P()
+ag9.rx.plan = "x"                              # the reflex layer counts as active
+def _ans(score, phase="play"):
+    pl = D9.Plan(phase, game=ag9.games, score=score)
+    ag9.planner.p = pl
+t9, sc = 0.0, 0
+for i in range(70):                            # 70 s of reflex play, score +1 every 2 s
+    t9 += 1.0; sc += i % 2; _ans(sc); ok9 = ag9._valve(obs(t9, b""))
+_ans(0, "over"); t9 += 1.0; ok_over = ag9._valve(obs(t9, b""))
+ag9.rx.plan = None
+for i in range(31):                            # the DO trial: score +1 every second (faster)
+    t9 += 1.0; sc = i; _ans(sc); ag9._valve(obs(t9, b""))
+t9 += 1.0; ok_after = ag9._valve(obs(t9, b""))
+check(f"own9b: DO trial after a game over, the faster DO wins and the reflex layer stays off ({ag9.vt}, {ag9.vg})",
+      ok9 and not ok_over and not ok_after and ag9.v_off)
+
 print(f"\n{'ALL PASS' if not FAILS else 'FAILED: ' + ', '.join(FAILS)} (validate={'on' if validate else 'off'})")
 sys.exit(1 if FAILS else 0)

@@ -104,6 +104,9 @@ DEAD_HINT, DEAD_SWEEP = 2, 6   # programs in a row that changed nothing: tell th
 MENU_SWEEP = 4         # programs in a row on a menu / result screen: play our start inputs and button spots once
 FIX8 = os.environ.get("OWN_FIX8", "1") != "0"   # own8 switch (0 = own7): see the own8 notes in the docstring
 FIX9 = os.environ.get("OWN_FIX9", "1") != "0"   # own9 switch (0 = own8): the TRACK line, the reflex layer, move+Space
+VALVE = os.environ.get("OWN_VALVE", "0") != "0"   # own9b switch: per game, keep the reflex layer only if it raises the score faster than the DO programs
+VALVE_RX_S, VALVE_DO_S, VALVE_TRIAL_S = 60.0, 20.0, 30.0   # reflex play before the check (at the next game over, or at
+                       # 2.5x this), DO play needed, length of a DO trial
 KEEP_MOVE_MS = int(os.environ.get("OWN_KEEP_MOVE_MS", "0"))  # own8: a keep step of movement keys only is held this long; 0 = dropped (cloud bench 12-26: stars 34 vs 26 at 400 ms vs 23 for own7)
 DEAD_MOVE_SWEEP = 3    # own8: play programs in a row that changed nothing -> tap each untried movement key once
 STALL_DIRECT_S = 30.0  # as NO_GAIN_S, for the direct actor (one program is about 1 s, a plan was several)
@@ -1767,6 +1770,14 @@ class Agent:
         self.plan_used = None       # the plan whose one-off click / phase inputs were queued
         self.counts = {"fast": 0, "plan": 0, "skip": 0, "open": 0, "reflex": 0}
         self.rx = Reflex(self.brief) if FIX9 and np is not None and ndi is not None else None   # own9
+        self.vt = {"rx": 0.0, "do": 0.0}      # own9b: play seconds and score gained under each layer (LLM SCORE readings)
+        self.vg = {"rx": 0.0, "do": 0.0}
+        self.v_last = None                    # (plan, game time, score, layer) of the last scored play answer
+        self.v_trial = None                   # game time a DO trial ends
+        self.v_done = False
+        self.v_off = False                    # the reflex layer is off for the rest of this game
+        self.v_seen = None
+        self.v_reset = -99.0                  # game time a run last ended (game over, or the score fell)
         # own7 (direct actor)
         self.recent: deque = deque(maxlen=MOTION_BACK + 1)     # the last frames, oldest first
         self.v_prev = None          # view of the last frame
@@ -1902,8 +1913,52 @@ class Agent:
         if self.planner.ask(before, obs.image, notes):
             self.d_dead, self.d_counted = dead, self.d_plan
 
+    def _valve(self, obs):
+        """own9b (OWN_VALVE=1): the reflex layer can hurt in a game we never saw (owneval-4: gauntlet13c 0.30 -> 0.15). From
+        the score the LLM reads on each play answer we keep the score gained per play second under the reflex layer and
+        under the DO programs (rises only: a game over resets the score). After VALVE_RX_S of reflex play with less than
+        VALVE_DO_S of DO play, the DO programs get a VALVE_TRIAL_S trial; then the slower layer is switched off for this
+        game. Returns True when the reflex layer may act now."""
+        p, now = self.planner.current(), obs.elapsed_s
+        layer = "rx" if self.rx.active() else "do"
+        if p is not None and p.game == self.games and p is not self.v_seen:
+            self.v_seen = p
+            if p.phase == "over" or (p.score is not None and self.v_last is not None and p.score < self.v_last[2]):
+                self.v_reset = now                          # a run ended: a trial now costs no running score
+        if p is not None and p.game == self.games and p.phase == "play" and p.score is not None and (
+                self.v_last is None or p is not self.v_last[0]):
+            if self.v_last is not None and 0 < now - self.v_last[1] < 10:
+                L = self.v_last[3]
+                self.vt[L] += now - self.v_last[1]
+                self.vg[L] += max(0.0, p.score - self.v_last[2])
+            self.v_last = (p, now, p.score, layer)
+        if self.v_off:
+            return False
+        if self.v_trial is not None:
+            if now < self.v_trial:
+                return False
+            self.v_trial, self.v_done = None, True
+            r_rx, r_do = self.vg["rx"] / max(1.0, self.vt["rx"]), self.vg["do"] / max(1.0, self.vt["do"])
+            if r_do > r_rx and self.vt["do"] >= VALVE_DO_S:
+                self.v_off = True
+                print(f"own9b: reflex off for game {self.games}: {r_rx:.3f} vs DO {r_do:.3f} per s", flush=True)
+                return False
+        elif not self.v_done and self.vt["rx"] >= VALVE_RX_S and (now - self.v_reset < 4.0 or self.vt["rx"] >= 2.5 * VALVE_RX_S):
+            if self.vt["do"] < VALVE_DO_S:
+                self.v_trial = now + VALVE_TRIAL_S
+                return False
+            self.v_done = True
+            if self.vg["do"] / max(1.0, self.vt["do"]) > self.vg["rx"] / max(1.0, self.vt["rx"]):
+                self.v_off = True
+                return False
+        return True
+
     def _reflex(self, obs, total):
         """own9: the reflex layer's action while the latest answer has a TRACK it can follow, else None (own8)."""
+        if VALVE and not self._valve(obs):
+            if self.rx.active():
+                self.rx.off()
+            return None
         p, rx = self._direct_plan(obs), self.rx
         if p is None or p.phase != "play" or p.track is None or p is rx.failed:
             if rx.active():
