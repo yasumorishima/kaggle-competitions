@@ -103,6 +103,7 @@ DEAD_PCT = 0.02        # percent of changed pixels at or below which a program "
 DEAD_HINT, DEAD_SWEEP = 2, 6   # programs in a row that changed nothing: tell the LLM / play our unstick inputs once
 MENU_SWEEP = 4         # programs in a row on a menu / result screen: play our start inputs and button spots once
 FIX8 = os.environ.get("OWN_FIX8", "1") != "0"   # own8 switch (0 = own7): see the own8 notes in the docstring
+FIX9 = os.environ.get("OWN_FIX9", "1") != "0"   # own9 switch (0 = own8): the TRACK line, the reflex layer, move+Space
 KEEP_MOVE_MS = int(os.environ.get("OWN_KEEP_MOVE_MS", "0"))  # own8: a keep step of movement keys only is held this long; 0 = dropped (cloud bench 12-26: stars 34 vs 26 at 400 ms vs 23 for own7)
 DEAD_MOVE_SWEEP = 3    # own8: play programs in a row that changed nothing -> tap each untried movement key once
 STALL_DIRECT_S = 30.0  # as NO_GAIN_S, for the direct actor (one program is about 1 s, a plan was several)
@@ -279,7 +280,7 @@ class HoldPolicy:
 # ---- slow layer (ours) ----------------------------------------------------------------------------------------
 class Plan:
     __slots__ = ("phase", "move", "act", "click", "goal", "game", "made_at", "raw", "score", "filled",
-                 "prog", "do")
+                 "prog", "do", "track", "img")
 
     def __init__(self, phase="play", move=(), act=None, click=None, goal="", game=0, made_at=0.0, raw="", score=None):
         self.phase, self.move, self.act, self.click, self.goal = phase, tuple(move), act, click, goal
@@ -287,6 +288,8 @@ class Plan:
         self.prog: list = []        # own7: program steps (see parse_do)
         self.do = ""                # own7: the program in its own short notation, for the feedback lines
         self.filled = None          # own6: how an empty play plan was completed ("goal", "prev", "explore")
+        self.track = None           # own9: the TRACK line (parse_track)
+        self.img = None             # own9: the frame the answer is about
 
     def empty(self) -> bool:
         return not self.move and self.act is None and self.click is None
@@ -356,9 +359,26 @@ SYSTEM_PROMPT_DIRECT = (    # own7: the LLM writes the inputs themselves
     "restarts the game, or press the key it names.")
 
 
+SYSTEM_PROMPT_DIRECT9 = SYSTEM_PROMPT_DIRECT.replace(
+    "Answer with exactly five lines and nothing else:", "Answer with these lines and nothing else:").replace(
+    "SCORE: the main score number on the screen, or none\n",
+    "SCORE: the main score number on the screen, or none\n"
+    "TRACK: none, or for a game that needs fast reactions (steering, catching, dodging, flying, jumping to things) "
+    "where your character is and what it should follow; a fast controller then steers it every 0.2 s until your next "
+    "answer (your DO runs only if it loses the character):\n"
+    "  me X,Y to X,Y        go to the thing at the second point (collect it, reach it)\n"
+    "  me X,Y under X,Y     stay below / level with the thing on the left-right axis (a paddle under a ball)\n"
+    "  me X,Y height H      stay at height H percent of the screen (flying, swimming)\n"
+    "  then add: flap KEY (KEY pushes it up against gravity), jump KEY (the key that jumps), avoid (keep clear of "
+    "moving dangers and fly through the openings of obstacles)\n"
+    "  e.g. TRACK: me 20,60 height 45 flap Space avoid   or   TRACK: me 50,90 under 47,40   or   TRACK: none\n"
+    "  Points are where the things are on the screen now. Use TRACK: none on menus and in puzzles, turn-based and "
+    "clicking games.\n")
+
+
 def system_prompt() -> str:
     if DIRECT:
-        return SYSTEM_PROMPT_DIRECT
+        return SYSTEM_PROMPT_DIRECT9 if FIX9 else SYSTEM_PROMPT_DIRECT
     return SYSTEM_PROMPT if PROGRESS else SYSTEM_PROMPT_OWN4
 
 
@@ -395,7 +415,10 @@ def build_direct_text(info: dict, notes: dict, progress: list | None = None) -> 
                      "taken off the waits for you.")
     if notes.get("two"):
         lines.append(f"The first image is {notes['two']}; the second image is the screen now.")
-    lines.append("Give the five lines for the screen now.")
+    if FIX9 and notes.get("track"):
+        lines.append(f"The controller is following your TRACK line: {notes['track']}. Give TRACK again with the points "
+                     "on the screen now (change the target when it should change); TRACK: none hands back to your DO.")
+    lines.append("Give the lines for the screen now." if FIX9 else "Give the five lines for the screen now.")
     return "\n".join(lines)
 
 
@@ -416,7 +439,7 @@ def build_user_text(brief_info: dict, prev: Plan | None, notes: dict, progress: 
     return "\n".join(lines)
 
 
-_LINE = re.compile(r"^\s*\**\s*(PHASE|MOVE|ACT|CLICK|GOAL|SCORE|SEE|DO)\s*\**\s*[:=]\s*(.*)$", re.I)
+_LINE = re.compile(r"^\s*\**\s*(PHASE|MOVE|ACT|CLICK|GOAL|SCORE|SEE|DO|TRACK)\s*\**\s*[:=]\s*(.*)$", re.I)
 
 
 def parse_plan(text: str, game: int = 0, made_at: float = 0.0):
@@ -455,6 +478,8 @@ def parse_plan(text: str, game: int = 0, made_at: float = 0.0):
                 parse_score(f.get("SCORE", "")))
     if f.get("DO"):
         plan.prog, plan.do = parse_do(f["DO"])
+    if FIX9 and f.get("TRACK") and plan.phase == "play":
+        plan.track = parse_track(f["TRACK"])
     return plan
 
 
@@ -545,6 +570,8 @@ def parse_do(text: str):
     if any(s.get("drop") for s in steps) and any(s["kind"] != "wait" and not s.get("drop") for s in steps):
         kept = [i for i, s in enumerate(steps) if not s.get("drop")]
         steps, shown = [steps[i] for i in kept], [shown[i] for i in kept]
+    if FIX9:
+        steps, shown = merge_jump(steps, shown)
     return steps, "; ".join(shown)
 
 
@@ -1083,6 +1110,12 @@ class Planner:
                         prog_from_plan(plan)
                 elif DIRECT and plan is not None and not plan.prog:      # the old lines without a DO, or a menu's
                     prog_from_plan(plan)
+                if FIX9 and DIRECT and plan is not None:
+                    plan.img = frame
+                    if plan.track is not None:
+                        if not plan.prog:
+                            plan.prog, plan.do = parse_do("wait 300")
+                        plan.do = track_short(plan.track) + "; " + plan.do
                 if DIRECT and plan is not None and not plan.prog:
                     plan = None
             except Exception as e:  # a dead server or a timeout: the fast layer plays on
@@ -1107,6 +1140,598 @@ class Planner:
                     if prog is self.progress:
                         prog.add(plan, bool(notes.get("still")), notes.get("change"))
                     self.plan = plan
+
+
+# ---- own9: the reflex layer (ours) ----------------------------------------------------------------------------
+# The LLM answers about once a second; a game that needs aim, a catch or a flap within 0.2 s loses that second
+# (cloud oracle bench 12-26: perfect reading with a 1.0 s answer delay 5 bricks / 0 gaps, 0.05 s delay 47 / 8).
+# So the LLM may add a TRACK line naming WHERE its character is and WHAT it should follow; our controller then finds
+# both on every frame by their colour (generic: the colour patch at the named point, followed as a connected blob of
+# that colour, nearest to where it was going) and presses the movement keys every grid point until the next answer.
+# Nothing is specific to a game: it acts only when an answer carries a TRACK line it can lock onto, and falls back to
+# the answer's DO program (own8) when it cannot find the character or loses it. Switch: OWN_FIX9=0 restores own8.
+try:
+    import numpy as np
+    from scipy import ndimage as ndi
+except Exception:  # pragma: no cover  (no numpy / scipy: the layer stays off and own8 plays)
+    np = ndi = None
+
+RX_SIDE = 400          # long side of the frame the controller looks at (a JPEG draft decode, a few ms)
+RX_BG = 60             # L1 colour distance from the background that counts as "something"
+RX_TOL = 95            # L1 colour distance that counts as the same object (a sprite may change shade when hit)
+RX_LOST = 3            # grid points without a fix before the controller hands back to the DO program
+RX_MS = 250            # a hold slightly longer than a grid point, so the next decision lands while it still runs
+_TRACK_FORM = re.compile(r"\b(to|toward|towards|under|over|height|level|follow|reach)\b", re.I)
+
+
+def parse_track(text: str):
+    """The TRACK line as {'me': (x, y), 'mode': 'to'|'under'|'height', 'tgt': (x, y) | None, 'h': y | None,
+    'flap': key | None, 'jump': key | None, 'avoid': bool}, or None ('none', no 'me' point, or unreadable)."""
+    t = (text or "").strip()
+    if not t or t.lower().startswith(("none", "-", "n/a", "no")):
+        return None
+    pairs = [(float(a), float(b)) for a, b in _PAIR.findall(t)]
+    if not pairs or not all(0 <= a <= 100 and 0 <= b <= 100 for a, b in pairs):
+        return None
+    m = _TRACK_FORM.search(t)
+    word = (m.group(1).lower() if m else "to")
+    mode = {"under": "under", "over": "under", "height": "height", "level": "height"}.get(word, "to")
+    r = {"me": pairs[0], "mode": mode, "tgt": None, "h": None, "flap": None, "jump": None,
+         "avoid": re.search(r"\bavoid|\bdodge", t, re.I) is not None}
+    if mode == "height":
+        mh = re.search(r"(?:height|level)\s*(?:of|at|=|:)?\s*" + _NUM, t, re.I)
+        if mh and 0 <= float(mh.group(1)) <= 100:
+            r["h"] = float(mh.group(1))
+        elif len(pairs) > 1:
+            r["h"] = pairs[1][1]
+        else:
+            return None
+    else:
+        if len(pairs) < 2:
+            return None
+        r["tgt"] = pairs[1]
+    for kind in ("flap", "jump"):
+        mk = re.search(r"\b" + kind + r"\s+(\S+)", t, re.I)
+        if mk:
+            k = prog_key(mk.group(1))
+            if k:
+                r[kind] = k
+    return r
+
+
+def track_short(tr) -> str:
+    if not tr:
+        return ""
+    s = f"TRACK me {tr['me'][0]:.0f},{tr['me'][1]:.0f} "
+    s += f"height {tr['h']:.0f}" if tr["mode"] == "height" else f"{tr['mode']} {tr['tgt'][0]:.0f},{tr['tgt'][1]:.0f}"
+    return s + "".join(f" {k} {tr[k]}" for k in ("flap", "jump") if tr[k]) + (" avoid" if tr["avoid"] else "")
+
+
+def rx_frame(jpeg: bytes):
+    """The frame as an int16 RGB array about RX_SIDE wide, or None."""
+    if np is None or Image is None or not jpeg:
+        return None
+    try:
+        im = Image.open(io.BytesIO(jpeg))
+        w, h = im.size
+        im.draft("RGB", (max(1, w * RX_SIDE // max(w, h)), max(1, h * RX_SIDE // max(w, h))))
+        im = im.convert("RGB")
+        if max(im.size) > RX_SIDE * 1.5:
+            im = im.resize((RX_SIDE, max(1, im.size[1] * RX_SIDE // im.size[0])))
+        return np.asarray(im, dtype=np.int16)
+    except Exception:
+        return None
+
+
+def rx_bg(a):
+    """The background colour: the commonest colour (16 levels a channel)."""
+    q = (a >> 4).astype(np.int32)
+    idx = (q[..., 0] * 256 + q[..., 1] * 16 + q[..., 2]).ravel()
+    b = int(np.bincount(idx, minlength=4096).argmax())
+    sel = idx == b
+    return a.reshape(-1, 3)[sel].mean(0)
+
+
+def rx_blobs(a, col, tol=RX_TOL, box=None):
+    """Connected blobs of colour col: list of [x, y, size, w, h] (pixels of the small frame; x, y the box centre).
+    box = (x0, y0, x1, y1) looks only there (a few times cheaper than the whole frame)."""
+    x0 = y0 = 0
+    if box is not None:
+        H, W = a.shape[:2]
+        x0, y0 = max(0, int(box[0])), max(0, int(box[1]))
+        x1, y1 = min(W, int(box[2]) + 1), min(H, int(box[3]) + 1)
+        if x1 - x0 < 2 or y1 - y0 < 2:
+            return []
+        a = a[y0:y1, x0:x1]
+    mask = np.abs(a - col).sum(-1) < tol
+    lab, n = ndi.label(mask)
+    if n == 0 or n > 400:             # none, or a texture of that colour everywhere: not a trackable thing
+        return []
+    size = np.bincount(lab.ravel(), minlength=n + 1)
+    out = []
+    for i, sl in enumerate(ndi.find_objects(lab), 1):
+        if sl is not None and size[i] >= 2:
+            out.append([x0 + (sl[1].start + sl[1].stop - 1) / 2, y0 + (sl[0].start + sl[0].stop - 1) / 2,
+                        float(size[i]), sl[1].stop - sl[1].start, sl[0].stop - sl[0].start])
+    return out
+
+
+def rx_seed(a, bg, x, y):
+    """The colour of the thing at (x, y): among the pixels near the point that are not background, the colour bin
+    with the most weight (closer pixels weigh more); its mean colour. Looks wider once. None if nothing is there."""
+    H, W = a.shape[:2]
+    for r in (max(4, W // 40), max(8, W // 14)):
+        x0, x1, y0, y1 = max(0, int(x) - r), min(W, int(x) + r + 1), max(0, int(y) - r), min(H, int(y) + r + 1)
+        win = a[y0:y1, x0:x1]
+        far = np.abs(win - bg).sum(-1) > RX_BG
+        if far.sum() < 2:
+            continue
+        yy, xx = np.nonzero(far)
+        px = win[yy, xx]
+        wgt = 1.0 / (1.0 + np.hypot(xx + x0 - x, yy + y0 - y))
+        q = (px >> 5).astype(np.int32)
+        bins = q[:, 0] * 64 + q[:, 1] * 8 + q[:, 2]
+        best = int(np.bincount(bins, weights=wgt).argmax())
+        return px[bins == best].mean(0)
+    return None
+
+
+class RxObj:
+    """One followed thing: its colour, size, position and velocity (small-frame pixels, game seconds)."""
+
+    def __init__(self, col, x, y, size, w, h, t):
+        self.col, self.x, self.y, self.size, self.w, self.h, self.t = col, x, y, size, w, h, t
+        self.vx = self.vy = 0.0
+        self.lost = 0
+        self.hist: deque = deque(maxlen=4)
+        self.hist.append((t, x, y))
+
+    def fix(self, a, t, anywhere=False, maxjump=None):
+        dt = max(1e-3, t - self.t)
+        px, py = self.x + self.vx * dt, self.y + self.vy * dt
+        W = a.shape[1]
+        maxjump = maxjump if maxjump is not None else W * (0.06 + 0.5 * dt)
+        r = maxjump + max(self.w, self.h)
+        ok = lambda b: 0.3 <= b[2] / max(1.0, self.size) <= 3.5
+        bl = [b for b in rx_blobs(a, self.col, box=(px - r, py - r, px + r, py + r)) if ok(b)]
+        if not bl and anywhere:
+            bl = [b for b in rx_blobs(a, self.col) if ok(b)]
+        best = min(bl, key=lambda b: math.hypot(b[0] - px, b[1] - py), default=None)
+        if best is not None and math.hypot(best[0] - px, best[1] - py) > maxjump:
+            best = best if anywhere else None
+            jumped = True
+        else:
+            jumped = False
+        if best is None:
+            self.lost += 1
+            return False
+        x, y = best[0], best[1]
+        if jumped:
+            self.vx = self.vy = 0.0
+            self.hist.clear()
+        else:
+            self.vx, self.vy = (x - self.x) / dt, (y - self.y) / dt
+        self.x, self.y, self.t, self.lost = x, y, t, 0
+        self.size = 0.8 * self.size + 0.2 * best[2]
+        self.w, self.h = best[3], best[4]
+        self.hist.append((t, x, y))
+        return True
+
+
+class Reflex:
+    """own9: follows the TRACK line of the latest answer every grid point (see the notes above parse_track)."""
+
+    def __init__(self, brief):
+        self.brief = brief
+        self.plan = None              # the answer whose TRACK is followed
+        self.failed = None            # an answer whose TRACK could not be locked onto (not tried again)
+        self.me = self.tgt = None
+        self.tr = None
+        self.prev = None              # the previous small frame
+        self.bg = None
+        self.keys = None              # the keys our last action held
+        self.dec: deque = deque(maxlen=2)   # our last two decisions (keys, ms): one runs now, one ran last interval
+        self.speed = {}               # px/s our movement keys move the character, per axis
+        self.g = None                 # px/s^2 the character falls by itself (flap / jump games)
+        self.flaps: deque = deque(maxlen=8)   # game times our flaps landed
+        self.vf = None                # px/s a flap gives (negative = up)
+        self.gap_y = None
+        self.haz = []                 # moving things near the character on the last frame (centres)
+        self.ground_y = None          # platformer: the height of the last take-off, and jumps from there in a row
+        self.jumps_here = 0
+        self.runup = (0.0, 0)         # (until, direction): walk away from the target to take a run-up
+        self.took_off, self.air = None, None   # platformer: our last jump's take-off time, the learned airtime
+        self.blocked = 0
+        self.n = 0
+        self.pressed = 0              # grid points our movement keys were held under the current lock
+        self.why = ""
+
+    def off(self):
+        self.plan, self.me, self.tgt, self.tr = None, None, None, None
+
+    def active(self):
+        return self.plan is not None
+
+    def engage(self, plan, now_jpeg, t):
+        """Lock onto the TRACK of a fresh answer: colours from the frame the LLM saw, positions found again on the
+        frame now. Keeps following the same character when its colour matches the one already followed."""
+        tr = plan.track
+        a0, a = rx_frame(plan.img or now_jpeg), rx_frame(now_jpeg)
+        b = self.brief
+        keyed = b is not None and (b.arrows or b.wasd or re.search(r"\b(left|right|up|down)\b", b.text) is not None
+                                   or any(k in MOVE_KEYS for st in plan.prog for k in st.get("keys") or [])
+                                   or tr is not None and (tr["flap"] or tr["jump"]))
+        if tr is None or a0 is None or a is None or not keyed or b.step_keys:
+            self.failed, self.why = plan, "no movement keys in this game"
+            return False
+        H, W = a.shape[:2]
+        bg = rx_bg(a0)
+        mx, my = tr["me"][0] / 100 * W, tr["me"][1] / 100 * H
+        col = rx_seed(a0, bg, mx, my)
+        if col is None:
+            self.failed, self.why = plan, "no character at the TRACK point"
+            return False
+        age = max(0.2, t - plan.made_at)
+        if self.me is not None and float(np.abs(self.me.col - col).sum()) < RX_TOL:
+            me = self.me
+        else:
+            me = RxObj(col, mx, my, 30.0, 6, 6, plan.made_at)
+            for b in rx_blobs(a0, col):            # its size on the frame the LLM saw
+                if math.hypot(b[0] - mx, b[1] - my) < W / 14:
+                    me.x, me.y, me.size, me.w, me.h = b[0], b[1], b[2], b[3], b[4]
+                    break
+            me.t = t - age
+            if not me.fix(a, t, maxjump=W * (0.08 + 0.4 * age)):
+                self.failed, self.why = plan, "character not found again"
+                return False
+        tgt = None
+        if tr["mode"] != "height":
+            tx, ty = tr["tgt"][0] / 100 * W, tr["tgt"][1] / 100 * H
+            tcol = rx_seed(a0, bg, tx, ty)
+            if tcol is not None:
+                if self.tgt is not None and float(np.abs(self.tgt.col - tcol).sum()) < RX_TOL and self.tgt.lost == 0:
+                    tgt = self.tgt
+                else:
+                    tgt = RxObj(tcol, tx, ty, 20.0, 4, 4, t - age)
+                    for b in rx_blobs(a0, tcol):
+                        if math.hypot(b[0] - tx, b[1] - ty) < W / 14:
+                            tgt.x, tgt.y, tgt.size, tgt.w, tgt.h = b[0], b[1], b[2], b[3], b[4]
+                            break
+                    if not tgt.fix(a, t, anywhere=True):
+                        tgt = None
+            if tgt is None:
+                self.failed, self.why = plan, "target not found"
+                return False
+        self.plan, self.tr, self.me, self.tgt, self.bg = plan, tr, me, tgt, bg
+        self.prev = a
+        self.why = "locked"
+        return True
+
+    # ---- control ----
+    def _keys(self):
+        mk = self.brief.move_keys() if self.brief is not None else list(MOVE_KEYS[:4])
+        return {"up": mk[0], "down": mk[1], "left": mk[2], "right": mk[3]}
+
+    def _hold(self, keys, ms):
+        self.keys = sorted(set(keys))
+        self.dec.append((self.keys, int(ms) if keys else 0))
+        if not keys:                  # release whatever the last hold still presses
+            return Action("sequence", {"steps": [{"keys": [], "duration_ms": 50}]}, {"fam": "reflex", "plan": self.why})
+        return Action("sequence", {"steps": [{"keys": self.keys, "duration_ms": int(ms)}, {"keys": [], "duration_ms": 0}]},
+                      {"fam": "reflex", "plan": self.why})
+
+    def _learn(self, me):
+        """How fast the movement keys move the character. An input decided at one grid point plays from the next one
+        to the one after, so the velocity measured now (last grid point -> now) is that of the decision before last."""
+        if len(self.dec) < 2 or not self.dec[0][0]:
+            return
+        keys, ms = self.dec[0]
+        k = self._keys()
+        for ax, (neg, pos), v in (("x", (k["left"], k["right"]), me.vx), ("y", (k["up"], k["down"]), me.vy)):
+            s = (pos in keys) - (neg in keys)
+            if s and v * s > 0 and ms >= 60:
+                sp = abs(v) * GRID_S / (min(ms, 1000 * GRID_S) / 1000)
+                self.speed[ax] = 0.6 * self.speed.get(ax, sp) + 0.4 * sp
+
+    def _committed(self, W):
+        """(dx, dy) the decision already sent (it plays until the next input of ours can land) will still move."""
+        if not self.dec:
+            return 0.0, 0.0
+        keys, ms = self.dec[-1]
+        k = self._keys()
+        f = min(ms, 1000 * GRID_S) / 1000
+        dx = ((k["right"] in keys) - (k["left"] in keys)) * self.speed.get("x", 0.3 * W) * f
+        dy = ((k["down"] in keys) - (k["up"] in keys)) * self.speed.get("y", 0.3 * W) * f
+        return dx, dy
+
+    def _axis(self, ax, d, dead, W):
+        """Keys and hold (ms) to cover d pixels on one axis."""
+        if abs(d) <= dead:
+            return [], 0
+        k = self._keys()
+        key = (k["right"] if d > 0 else k["left"]) if ax == "x" else (k["down"] if d > 0 else k["up"])
+        sp = self.speed.get(ax, 0.3 * W)
+        return [key], max(40, min(RX_MS, 1000 * abs(d) / max(1.0, sp)))
+
+    def _intercept_x(self, a, me, tgt):
+        """Where the target will cross the character's height, mirrored at the frame edges (paddle under a ball)."""
+        W = a.shape[1]
+        if tgt.vy * (me.y - tgt.y) <= 0 or abs(tgt.vy) < 1:
+            return tgt.x + tgt.vx * 0.3
+        tt = min(3.0, (me.y - tgt.y) / tgt.vy)
+        x = tgt.x + tgt.vx * tt
+        lo, hi = self.field[0], self.field[1]
+        span = max(1.0, hi - lo)
+        u = (x - lo) % (2 * span)
+        return lo + (u if u <= span else 2 * span - u)
+
+    def _hazard_push(self, a, me):
+        """A push away from things that move near the character (not it, not its target)."""
+        if self.prev is None or self.prev.shape != a.shape:
+            return 0.0, 0.0
+        H, W = a.shape[:2]
+        r = int(W * 0.2)
+        x0, y0 = max(0, int(me.x) - r), max(0, int(me.y) - r)
+        x1, y1 = min(W, int(me.x) + r + 1), min(H, int(me.y) + r + 1)
+        sub, psub = a[y0:y1, x0:x1], self.prev[y0:y1, x0:x1]
+        far = np.abs(sub - self.bg).sum(-1) > RX_BG
+        moved = np.abs(sub - psub).sum(-1) > RX_BG
+        lab, n = ndi.label(far)
+        if n == 0 or n > 400:
+            return 0.0, 0.0
+        idx = np.arange(1, n + 1)
+        size = ndi.sum(far, lab, idx)
+        mov = ndi.sum(moved, lab, idx)
+        com = [(cy + y0, cx + x0) for cy, cx in ndi.center_of_mass(far, lab, idx)]
+        R = W * 0.12
+        fx = fy = 0.0
+        now = []
+        for (cy, cx), s, m in zip(com, size, mov):
+            if s < 2 or s > 8 * me.size or m < 0.2 * s:
+                continue
+            if math.hypot(cx - me.x, cy - me.y) < max(me.w, me.h):
+                continue                                # the character itself
+            if self.tgt is not None and math.hypot(cx - self.tgt.x, cy - self.tgt.y) < max(3, self.tgt.w):
+                continue
+            now.append((cx, cy))
+            pv = min(self.haz, key=lambda q: math.hypot(q[0] - cx, q[1] - cy), default=None)
+            vx = vy = 0.0
+            if pv is not None and math.hypot(pv[0] - cx, pv[1] - cy) < 0.08 * W:
+                vx, vy = (cx - pv[0]) / GRID_S, (cy - pv[1]) / GRID_S
+            d = min(math.hypot(cx + vx * tt - me.x, cy + vy * tt - me.y) for tt in (0.0, 0.2, 0.4, 0.6))
+            if d < R:                                   # closest approach over the next 0.6 s, if we stood still
+                w = (R - d) / R
+                hx, hy = cx + vx * 0.3, cy + vy * 0.3
+                dd = max(1.0, math.hypot(me.x - hx, me.y - hy))
+                fx += (me.x - hx) / dd * w
+                fy += (me.y - hy) / dd * w
+        self.haz = now
+        return fx, fy
+
+    def _gap(self, a, me):
+        """The opening of the nearest obstacle ahead (to the right) of the character: the centre of the run of free
+        rows closest to the height asked for, or None when nothing stands ahead."""
+        H, W = a.shape[:2]
+        x0, x1 = int(max(0, me.x - 2.5 * me.w)), int(min(W, me.x + 0.3 * W))
+        if x1 - x0 < 4:
+            return None
+        band = np.abs(a[:, x0:x1] - self.bg).sum(-1) > RX_BG
+        mecol = np.abs(a[:, x0:x1] - me.col).sum(-1) < RX_TOL
+        band &= ~mecol
+        top, bot = int(self.field[2]), int(self.field[3])
+        colfill = band[top:bot].mean(0) if bot > top else band.mean(0)
+        obst = colfill > 0.25
+        if not obst.any():
+            return None
+        i = int(np.argmax(obst))
+        j = i
+        while j < len(obst) and obst[j]:
+            j += 1
+        if x0 + j < me.x - me.w:                        # already behind the character: look past it
+            rest = obst[j:]
+            if not rest.any():
+                return None
+            i = j + int(np.argmax(rest))
+            j = i
+            while j < len(obst) and obst[j]:
+                j += 1
+        rows = band[:, i:j].mean(1) < 0.2
+        rows[:top] = False
+        rows[bot:] = False
+        runs, y = [], 0
+        while y < H:
+            if rows[y]:
+                s = y
+                while y < H and rows[y]:
+                    y += 1
+                if y - s >= 1.5 * me.h:
+                    runs.append((s, y))
+            y += 1
+        if not runs:
+            return None
+        want = self.gap_y if self.gap_y is not None else self.tr["h"] / 100 * H if self.tr["h"] is not None else me.y
+        s, e = min(runs, key=lambda r: abs((r[0] + r[1]) / 2 - want))
+        return (s + e) / 2
+
+    def act(self, jpeg, t):
+        """The action for this grid point, or None when the character is lost (the DO program plays instead)."""
+        a = rx_frame(jpeg)
+        if a is None or self.plan is None:
+            return None
+        H, W = a.shape[:2]
+        if self.n == 0 or not hasattr(self, "field"):
+            far = np.abs(a - a[2, 2]).sum(-1) > 12        # the play field: what differs from the page's corner
+            ys, xs = np.nonzero(far)
+            self.field = (xs.min(), xs.max(), ys.min(), ys.max()) if len(xs) > 100 else (0, W - 1, 0, H - 1)
+        self.n += 1
+        if self.n % 25 == 0:
+            self.bg = rx_bg(a)
+        me, tgt, tr = self.me, self.tgt, self.tr
+        if self.keys and not tr["flap"]:
+            self.pressed += 1
+        if self.pressed >= 10 and not self.speed:          # our keys never moved what we follow: not the character
+            self.why = "the keys do not move it"
+            self.failed = self.plan
+            self.off()
+            return None
+        if not me.fix(a, t, anywhere=me.lost >= 2):
+            if me.lost >= RX_LOST:
+                self.why = "lost the character"
+                self.failed = self.plan
+                self.off()
+                return None
+            self.prev = a
+            return self._hold([], 0)
+        if tgt is not None:
+            tgt.fix(a, t, anywhere=True)
+        self._learn(me)
+        k = self._keys()
+        keys, ms = [], 0
+        cdx, cdy = self._committed(W)
+        mx, my = me.x + cdx, me.y + (cdy if not (tr["flap"] or tr["jump"]) else me.vy * GRID_S)
+        if tr["mode"] == "height" or tr["flap"]:
+            want = tr["h"] / 100 * H if tr["h"] is not None else (tgt.y if tgt is not None else me.y)
+            if tr["avoid"]:
+                gy = self._gap(a, me)
+                if gy is not None:
+                    self.gap_y = want = gy
+            if tr["flap"]:
+                return self._flap(a, me, want, t, tr["flap"])
+            keys, ms = self._axis("y", want - my, max(2.0, 0.3 * me.h), W)
+        elif tr["mode"] == "under":
+            tx = self._intercept_x(a, me, tgt) if tgt is not None else me.x
+            keys, ms = self._axis("x", tx - mx, max(2.0, 0.2 * me.w), W)
+        else:                                               # to: reach the target
+            tx, ty = tgt.x + tgt.vx * 0.3, tgt.y + tgt.vy * 0.3
+            dx, dy = tx - mx, ty - my
+            if tr["avoid"]:
+                fx, fy = self._hazard_push(a, me)
+                if fx or fy:
+                    d = max(1.0, math.hypot(dx, dy))
+                    dx, dy = dx / d + 2.5 * fx, dy / d + 2.5 * fy
+                    dx, dy = dx * W * 0.2, dy * W * 0.2
+            if tr["jump"]:                                  # a platformer: walk toward it, jump when it is above
+                kx, msx = self._axis("x", dx, max(2.0, 0.3 * me.w), W)
+                grounded = abs(me.vy) < 0.05 * H
+                pushing = bool(self.keys) and any(kk in self.keys for kk in (k["left"], k["right"]))
+                self.blocked = self.blocked + 1 if pushing and abs(me.vx) < 0.02 * W and grounded else 0
+                if t < self.runup[0]:                       # take a run-up away from the target
+                    self.prev = a
+                    return self._hold([k["right"] if self.runup[1] > 0 else k["left"]], RX_MS)
+                if grounded and self.took_off is not None and t - self.took_off > 0.25:   # landed: learn the airtime
+                    self.air = (t - self.took_off) if self.air is None else 0.7 * self.air + 0.3 * (t - self.took_off)
+                    self.took_off = None
+                reach = (self.speed.get("x", 0.3 * W) * self.air * 0.7) if self.air is not None else 0.15 * W
+                ahead = 1 if dx > 0 else -1
+                fx_ = mx + ahead * self.speed.get("x", 0.3 * W) * GRID_S    # where our next input window ends
+                ex0 = int(fx_ - 0.3 * me.w)
+                ex1 = int(fx_ + 0.3 * me.w)
+                fy0, fy1 = int(me.y + 0.5 * me.h + 1), int(me.y + 0.5 * me.h + 4)
+                lo, hi = sorted((ex0, ex1))
+                edge = False
+                if 0 <= lo and hi < W and fy1 < H:            # no floor just ahead of the feet: a ledge
+                    edge = not (np.abs(a[fy0:fy1, lo:hi + 1] - self.bg).sum(-1) > RX_BG).any()
+                up = ty < me.y - 1.2 * me.h
+                if grounded and ((up and (abs(dx) < reach or edge)) or self.blocked >= 2):
+                    self.blocked = 0
+                    same = self.ground_y is not None and abs(me.y - self.ground_y) < 0.5 * me.h
+                    self.jumps_here = self.jumps_here + 1 if same else 0
+                    self.ground_y = me.y
+                    if self.jumps_here >= 2:                # two jumps from the same floor did not get it there
+                        self.jumps_here = 0
+                        self.runup = (t + 0.6, -1 if dx > 0 else 1)
+                        self.prev = a
+                        return self._hold([k["left"] if dx > 0 else k["right"]], RX_MS)
+                    self.prev = a
+                    self.took_off = t + GRID_S
+                    return self._hold(kx + [tr["jump"]], max(msx, 150))
+                keys, ms = kx, msx
+            else:
+                kx, msx = self._axis("x", dx, max(1.5, 0.25 * me.w), W)
+                ky, msy = self._axis("y", dy, max(1.5, 0.25 * me.h), W)
+                keys, ms = kx + ky, max(msx, msy)
+        self.prev = a
+        return self._hold(keys, ms)
+
+    def _flap(self, a, me, want, t, key):
+        """Flap / jump against gravity to hold a height. The fall (g) and the speed a flap gives (vf) are learned from
+        the character's track and the times our flaps landed; the height is simulated from now through the next
+        input window (inputs land 0.2 s from now), the committed flap included, and the flap goes in at the first
+        50 ms slot where the character would sink below the wanted height plus half a flap's rise."""
+        H = a.shape[0]
+        g = self.g if self.g is not None else 2.5 * H
+        hist = list(me.hist)
+        lf = self.flaps[-1] if self.flaps else -9.0
+        if len(hist) >= 3:
+            (t0, _, y0), (t1, _, y1), (t2, _, y2) = hist[-3:]
+            if t1 - t0 > 0.05 and t2 - t1 > 0.05:
+                v01, v12 = (y1 - y0) / (t1 - t0), (y2 - y1) / (t2 - t1)
+                if not any(t0 - 0.02 < f <= t2 + 0.02 for f in self.flaps):      # a flap-free stretch: the fall
+                    gg = (v12 - v01) / ((t2 - t0) / 2)
+                    if 0.2 * H < gg < 20 * H:
+                        self.g = g = gg if self.g is None else 0.7 * self.g + 0.3 * gg
+                f = max((f for f in self.flaps if f <= t1 + 0.02), default=None)
+                if f is not None and f >= t1 - 0.6 and not any(t1 + 0.02 < ff <= t2 for ff in self.flaps):
+                    vf = v12 - g * ((t1 + t2) / 2 - f)                      # the speed right after that flap
+                    if -10 * H < vf < 0:
+                        self.vf = vf if self.vf is None else 0.6 * self.vf + 0.4 * vf
+        # the speed now
+        if self.vf is not None and t - 0.6 < lf <= t:
+            vy = self.vf + g * (t - lf)
+        else:
+            vy = me.vy + g * GRID_S / 2
+        rise = (self.vf * self.vf / (2 * g)) if self.vf is not None else 2 * me.h
+        line = want + 0.5 * rise
+        y, v, tt, flap_at = me.y, vy, 0.0, None
+        while tt + 0.05 < 0.35 + 1e-6:              # slots 0-150 ms of our window: a later one is cut by the next input
+            if lf > t and t + tt <= lf < t + tt + 0.05:                     # the committed flap lands
+                v = self.vf if self.vf is not None else -2.0 * H
+            y += v * 0.05 + 0.5 * g * 0.0025
+            v += g * 0.05
+            tt += 0.05
+            if tt >= 0.2 - 1e-6 and y > line and t + tt - lf >= 0.25:
+                flap_at = int(round((tt - 0.2) / 0.05))
+                break
+        self.prev = a
+        if flap_at is None:
+            return self._hold([], 0)
+        self.flaps.append(t + 0.2 + 0.05 * flap_at)
+        self.keys = [key]
+        self.dec.append(([key], 60))
+        steps = ([{"keys": [], "duration_ms": 50 * flap_at}] if flap_at else []) + \
+                [{"keys": [key], "duration_ms": 60}, {"keys": [], "duration_ms": 0}]
+        return Action("sequence", {"steps": steps}, {"fam": "reflex", "plan": "flap"})
+
+    def describe(self, W=100.0, H=100.0) -> str:
+        if self.me is None or self.prev is None:
+            return ""
+        h, w = self.prev.shape[:2]
+        s = f"your character found at {self.me.x / w * 100:.0f},{self.me.y / h * 100:.0f}"
+        if self.tgt is not None:
+            s += f", the target at {self.tgt.x / w * 100:.0f},{self.tgt.y / h * 100:.0f}"
+        return s
+
+
+def merge_jump(steps: list, shown: list):
+    """own9: 'ArrowRight 600; Space' (or 'Space; ArrowRight 600') played as one step with both held: written apart,
+    the jump came after the walk had stopped (or before it began) and the character could not jump sideways
+    (hopper trace: 59 of 70 programs)."""
+    out, sh, i = [], [], 0
+    while i < len(steps):
+        s = steps[i]
+        n = steps[i + 1] if i + 1 < len(steps) else None
+        if n is not None and s["kind"] == n["kind"] == "keys" and not s["buttons"] and not n["buttons"]:
+            hold, tap = (s, n) if not s["tap"] else (n, s)
+            if (not hold["tap"] and not hold.get("keep") and hold["keys"] and all(k in MOVE_KEYS for k in hold["keys"])
+                    and tap["tap"] and tap["n"] == 1 and tap["keys"] == ["Space"]):
+                out.append(dict(hold, keys=hold["keys"] + ["Space"]))
+                sh.append("+".join(hold["keys"] + ["Space"]) + f" {hold['ms']}")
+                i += 2
+                continue
+        out.append(s)
+        sh.append(shown[i] if i < len(shown) else "")
+        i += 1
+    return out, sh
 
 
 # ---- the agent ------------------------------------------------------------------------------------------------
@@ -1140,7 +1765,8 @@ class Agent:
         self.tried: set = set()
         self.w = self.h = None
         self.plan_used = None       # the plan whose one-off click / phase inputs were queued
-        self.counts = {"fast": 0, "plan": 0, "skip": 0, "open": 0}
+        self.counts = {"fast": 0, "plan": 0, "skip": 0, "open": 0, "reflex": 0}
+        self.rx = Reflex(self.brief) if FIX9 and np is not None and ndi is not None else None   # own9
         # own7 (direct actor)
         self.recent: deque = deque(maxlen=MOTION_BACK + 1)     # the last frames, oldest first
         self.v_prev = None          # view of the last frame
@@ -1275,6 +1901,35 @@ class Agent:
                  "dead_keys": list(self.d_dead_keys), "other_keys": self._untried_moves()}
         if self.planner.ask(before, obs.image, notes):
             self.d_dead, self.d_counted = dead, self.d_plan
+
+    def _reflex(self, obs, total):
+        """own9: the reflex layer's action while the latest answer has a TRACK it can follow, else None (own8)."""
+        p, rx = self._direct_plan(obs), self.rx
+        if p is None or p.phase != "play" or p.track is None or p is rx.failed:
+            if rx.active():
+                rx.off()
+            return None
+        if not (rx.active() or self._moving() or p.track["flap"] or p.track["jump"]):
+            return None                                 # a screen that waits for input (a puzzle, a maze): own8 plays
+        try:
+            if p is not rx.plan and not rx.engage(p, obs.image, obs.elapsed_s):
+                rx.off()
+                return None
+            a = rx.act(obs.image, obs.elapsed_s)
+        except Exception as e:                       # never let the reflex layer stop the agent: own8 plays on
+            rx.failed, rx.why = p, f"error {type(e).__name__}"
+            rx.off()
+            return None
+        if a is None:
+            return None
+        before = self.recent[0] if len(self.recent) > 1 else None
+        notes = {"elapsed": obs.elapsed_s, "total": total, "moving": True, "start": self.planner.lead(),
+                 "two": f"{GRID_S * (len(self.recent) - 1):.1f} s earlier" if before is not None else "", "dead": 0,
+                 "change": None, "still": False, "dead_keys": [], "other_keys": [], "track": rx.describe()}
+        self.planner.ask(before, obs.image, notes)     # keep asking: each answer refreshes the target
+        self.queue, self.still_since = [], None
+        self.counts["reflex"] += 1
+        return a
 
     def _untried_moves(self):
         """own8: the brief's movement keys that the recent programs which changed nothing did not use."""
@@ -1469,6 +2124,10 @@ class Agent:
         total = obs.elapsed_s + float(info.get("remaining_s") or 0)
         if DIRECT and self.planner.backend is not None:
             v = self._direct_watch(obs)
+            if self.rx is not None:
+                a = self._reflex(obs, total or 600)
+                if a is not None:
+                    return a
             self._direct_ask(obs, v, total or 600)
             a = self._direct(obs, v)
             if a is not None:

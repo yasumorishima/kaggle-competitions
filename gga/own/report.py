@@ -47,10 +47,10 @@ def load(run):
 def show(name, r):
     print(f"== {name}")
     print(f"{'game':24s} {'status':8s} {'steps':>5s} {'score':>6s} {'lat_med':>7s} {'lat_p90':>7s} "
-          f"{'notice':>6s} {'refus':>5s} {'plan':>5s}")
+          f"{'notice':>6s} {'refus':>5s} {'plan':>5s} {'rflx':>5s}")
     for g, v in r.items():
         print(f"{g:24s} {str(v['status']):8s} {v['steps']:5d} {v['score']:6.3f} "
-              f"{(v['lat_med'] or 0):7.3f} {(v['lat_p90'] or 0):7.3f} {v['notices']:6d} {v['refused']:5d} {v['plan']:5d}")
+              f"{(v['lat_med'] or 0):7.3f} {(v['lat_p90'] or 0):7.3f} {v['notices']:6d} {v['refused']:5d} {v['plan']:5d} {v['fams'].get('reflex', 0):5d}")
     ps = [v["pst"] for v in r.values() if v.get("pst")]
     if ps:
         asked, parsed = sum(p[0] for p in ps), sum(p[1] for p in ps)
