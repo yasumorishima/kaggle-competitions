@@ -348,9 +348,11 @@ check("own6: trim switch on by default", S.TRIM is True)
 
 # own7: the direct actor (its own module instance, switched on)
 _os.environ["OWN_DIRECT"] = "1"
+_os.environ["OWN_FIX9"] = "0"         # own7 / own8 tests as written; own9's are at the end (module D9)
 spec7 = importlib.util.spec_from_file_location("own_agent7", HERE / "agent.py")
 D = importlib.util.module_from_spec(spec7)
 spec7.loader.exec_module(D)
+_os.environ.pop("OWN_FIX9")
 
 
 def seq(do, w=1600, h=900):
@@ -485,6 +487,80 @@ _ok7, _ = S.gate({"ready_s": 800.0}, st7)
 check("gate: refuses such a model", not _ok7)
 st7 = D.probe(Script(["PHASE: menu\nDO: click 50,58", "PHASE: play\nDO: ArrowRight 600", "PHASE: over\nDO: click 50,58"], 0), 12)
 check("gate: accepts a model that writes programs", S.gate({"ready_s": 800.0}, st7)[0] and st7["parsed"] == 12)
+
+# own9: the TRACK line, the reflex layer and move+Space
+spec9 = importlib.util.spec_from_file_location("own_agent9", HERE / "agent.py")
+D9 = importlib.util.module_from_spec(spec9)
+spec9.loader.exec_module(D9)
+tr = D9.parse_track("me 20,60 height 45 flap Space avoid")
+check("own9: track height / flap / avoid", tr and tr["mode"] == "height" and tr["h"] == 45 and tr["flap"] == "Space" and tr["avoid"])
+tr = D9.parse_track("me 50,90 under 47.5,40")
+check("own9: track under", tr and tr["mode"] == "under" and tr["tgt"] == (47.5, 40.0) and tr["me"] == (50.0, 90.0))
+tr = D9.parse_track("me 17,86 to 34,76 jump ArrowUp")
+check("own9: track to / jump", tr and tr["mode"] == "to" and tr["jump"] == "ArrowUp" and not tr["avoid"])
+check("own9: none / unreadable / out of range -> no track", D9.parse_track("none") is None and D9.parse_track("me 20,60 to")
+      is None and D9.parse_track("me 120,60 to 3,4") is None and D9.parse_track("") is None)
+p9 = D9.parse_plan("PHASE: play\nDO: ArrowRight 600; Space\nSCORE: 3\nTRACK: me 10,50 to 80,50")
+check("own9: move; Space merged into one held step", p9.prog[0]["keys"] == ["ArrowRight", "Space"] and len(p9.prog) == 1
+      and p9.track["mode"] == "to")
+check("own9: Space; move merged too, taps of other keys not", D9.parse_do("Space; ArrowLeft 400")[0][0]["keys"] ==
+      ["ArrowLeft", "Space"] and len(D9.parse_do("ArrowLeft 400; Enter")[0]) == 2)
+check("own9: menu answers carry no track", D9.parse_plan("PHASE: menu\nDO: Space\nTRACK: me 10,50 to 80,50").track is None)
+check("own9: prompt asks for TRACK, own8 prompt unchanged", "TRACK:" in D9.system_prompt() and "TRACK:" not in D.system_prompt())
+
+
+def scene(me, tgt, w=320, h=180, i=0):
+    im = Image.new("RGB", (w, h), (20, 30, 60))
+    d = ImageDraw.Draw(im)
+    rx_ = 20 + (i * 9) % 280                  # a red ball that moves by itself (the game is not waiting)
+    d.ellipse([rx_ - 4, 160, rx_ + 4, 168], fill=(230, 50, 50))
+    d.ellipse([me[0] - 5, me[1] - 5, me[0] + 5, me[1] + 5], fill=(60, 200, 250))
+    d.ellipse([tgt[0] - 4, tgt[1] - 4, tgt[0] + 4, tgt[1] + 4], fill=(250, 220, 50))
+    b = io.BytesIO()
+    im.save(b, "JPEG", quality=85)
+    return b.getvalue()
+
+
+# a closed loop: the character moves 60 px/s toward the pressed arrows, inputs land one grid point late
+ANS9 = "PHASE: play\nSEE: x\nGOAL: get it\nDO: wait 300\nSCORE: 0\nTRACK: me {:.0f},{:.0f} to {:.0f},{:.0f}"
+_os.environ["GGA_OWN_LLM"] = "off"
+pos, tgt9, pend, act9 = [40.0, 40.0], (260.0, 140.0), [], []
+
+
+class Track9(Script):
+    def ask(self, system, user, image, temperature=0.2):
+        self.answers = [ANS9.format(pos[0] / 3.2, pos[1] / 1.8, tgt9[0] / 3.2, tgt9[1] / 1.8)]
+        return super().ask(system, user, image, temperature)
+
+
+ag9 = D9.Agent()
+ag9.planner = D9.Planner(Track9([""]))
+info9 = {"description": "Collect the coin.", "controls": "Arrow keys move.", "width": 320, "height": 180}
+best9 = 1e9
+for i in range(60):
+    a = ag9.step(obs(0.2 * i, scene(pos, tgt9, i=i), la={"wall_latency_s": 0.01, "ok": True} if i else {}, info=info9), [])
+    act9.append(a)
+    keys = []
+    if pend:                                  # the action decided last grid point plays now
+        st = pend.pop(0)
+        if st.tool == "sequence" and st.params["steps"][0].get("keys"):
+            keys, ms = st.params["steps"][0]["keys"], min(200, st.params["steps"][0]["duration_ms"])
+            pos[0] += (("ArrowRight" in keys) - ("ArrowLeft" in keys)) * 60 * ms / 1000
+            pos[1] += (("ArrowDown" in keys) - ("ArrowUp" in keys)) * 60 * ms / 1000
+    pend.append(a)
+    best9 = min(best9, abs(pos[0] - tgt9[0]) + abs(pos[1] - tgt9[1]))
+    time.sleep(0.03)
+n_rx = sum(1 for a in act9 if (a.meta or {}).get("fam") == "reflex")
+check(f"own9: reflex locks on and walks to the target (closest {best9:.0f} px, {n_rx} reflex actions)",
+      n_rx >= 20 and best9 < 12 and all(valid(a) for a in act9))
+ag9 = D9.Agent()
+ag9.planner = D9.Planner(Script([ANS9.format(90, 10, 50, 50)]))     # the point names nothing (background)
+for i in range(30):
+    a = ag9.step(obs(0.2 * i, scene((40, 40), (260, 140), i=i), la={"wall_latency_s": 0.01, "ok": True} if i else {},
+                     info=info9), [])
+    time.sleep(0.03)
+check(f"own9: no character at the TRACK point -> own8's DO program plays ({ag9.counts})",
+      ag9.counts["reflex"] == 0 and ag9.counts["plan"] >= 2 and ag9.rx.why.startswith("no character"))
 
 print(f"\n{'ALL PASS' if not FAILS else 'FAILED: ' + ', '.join(FAILS)} (validate={'on' if validate else 'off'})")
 sys.exit(1 if FAILS else 0)
