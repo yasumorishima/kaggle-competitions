@@ -128,7 +128,7 @@ for name, text in (('agent.py', OWN_AGENT), ('own_serve.py', OWN_SERVE), ('runpg
                    ('report.py', OWN_REPORT), ('install.py', PR_INSTALL), ('textreader.py', PR_TEXTREADER),
                    ('games.json', PR_GAMES)):
     (W / name).write_text(text)
-MINUTES = float(os.environ.get('OWN_EVAL_MINUTES', '5'))
+MINUTES = float(os.environ.get('OWN_EVAL_MINUTES', EVAL_MINUTES))
 sys.path.insert(0, str(W))
 import own_serve
 th = own_serve.start()
@@ -150,6 +150,8 @@ cfg['games'] = {k: v for k, v in cfg['games'].items() if (src / v['slug']).is_di
 (W / 'games.js').write_text(PR_OWNJS); (W / 'ownmake.py').write_text(PR_OWNMAKE)
 subprocess.run([sys.executable, '-I', str(W / 'ownmake.py'), str(src)], check=True)      # our eight own games
 cfg['games'].update(json.loads((src / 'games.json').read_text())['games'])
+if EVAL_GAMES:                                      # baked at build time (OWN_EVAL_GAMES); empty = every game
+    cfg['games'] = {k: v for k, v in cfg['games'].items() if k in EVAL_GAMES}
 print('practice games in the dataset:', sorted(cfg['games']), flush=True)
 (W / 'games.json').write_text(json.dumps(cfg))
 subprocess.run([sys.executable, str(W / 'install.py'), str(kit), str(src), str(pg), '--config', str(W / 'games.json')], check=True)
@@ -159,16 +161,15 @@ subprocess.run(f'dpkg -i {kit}/kit/debs/*.deb > /dev/null 2>&1 || true', shell=T
 th.join(timeout=40 * 60)                           # wait for the server (install + weights) up to 40 min
 print('serve state', own_serve.STATE, flush=True)
 env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH='/tmp/browsers', GGA_SEED_SALT='owneval')
-sides = [('own7', '1'), ('own6', '0')]             # one part apart: the direct actor on or off, both with the LLM
-for name, direct in sides:
+for name, sw in EVAL_SIDES:                         # one part apart (baked at build time: OWN_EVAL_SIDES)
     t = time.time()
-    e = dict(env, OWN_DIRECT=direct, OWN_TRACE=f'/kaggle/working/trace_{name}')
+    e = dict(env, OWN_TRACE=f'/kaggle/working/trace_{name}', **sw)
     with open(f'/kaggle/working/{name}.log', 'w') as f:
         subprocess.run([sys.executable, str(W / 'runpg.py'), str(pg), '--games', 'private', '--agent',
                         str(W / 'agent.py'), '--minutes', str(MINUTES), '--out', f'/kaggle/working/runs/{name}'],
                        env=e, stdout=f, stderr=subprocess.STDOUT)
     print(name, 'done in', round(time.time() - t), 's', flush=True)
-r = subprocess.run([sys.executable, str(W / 'report.py'), '/kaggle/working/runs/own7', '/kaggle/working/runs/own6'],
+r = subprocess.run([sys.executable, str(W / 'report.py')] + [f'/kaggle/working/runs/{n}' for n, _ in EVAL_SIDES[:2]],
                    capture_output=True, text=True)
 print(r.stdout[-6000:], r.stderr[-2000:], flush=True)
 Path('/kaggle/working/report.txt').write_text(r.stdout)
@@ -194,7 +195,16 @@ def main():
         parts = [embed("OWN_SERVE", HERE / "serve.py"), VENV_DRIVER]
     elif which == "eval":
         out = GGA / "kernels/owneval/main.py"
-        parts += [embed("OWN_RUNPG", HERE / "runpg.py"), embed("OWN_REPORT", HERE / "report.py"),
+        # OWN_EVAL_SIDES="own8:OWN_FIX8=1;own7:OWN_FIX8=0" (default: own7 / own6 by OWN_DIRECT), OWN_EVAL_GAMES="a,b",
+        # OWN_EVAL_MINUTES: baked into main.py, so the request alone says what was compared
+        spec = os.environ.get("OWN_EVAL_SIDES", "own7:OWN_DIRECT=1;own6:OWN_DIRECT=0")
+        sides = [(n, dict(kv.split("=", 1) for kv in rest.split(",") if kv))
+                 for n, rest in (x.split(":", 1) for x in spec.split(";") if x)]
+        games = [g for g in os.environ.get("OWN_EVAL_GAMES", "").split(",") if g]
+        cfg = (f"EVAL_SIDES = {sides!r}\nEVAL_GAMES = {games!r}\n"
+               f"EVAL_MINUTES = {os.environ.get('OWN_EVAL_MINUTES', '5')!r}\n")
+        print("eval", cfg.replace("\n", " | "))
+        parts += [cfg, embed("OWN_RUNPG", HERE / "runpg.py"), embed("OWN_REPORT", HERE / "report.py"),
                   embed("PR_INSTALL", GGA / "practice/install.py"), embed("PR_TEXTREADER", GGA / "practice/textreader.py"),
                   embed("PR_GAMES", GGA / "practice/games.json"),
                   embed("PR_OWNJS", GGA / "practice/ownweb/games.js"),
