@@ -22,7 +22,7 @@ def fields(text):
     text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
     f = {}
     for line in text.splitlines():
-        m = re.match(r"^\s*\**\s*(PHASE|SEE|GOAL|DO|SCORE)\s*\**\s*[:=]\s*(.*)$", line, re.I)
+        m = re.match(r"^\s*\**\s*(PHASE|SEE|GOAL|DO|SCORE|TRACK)\s*\**\s*[:=]\s*(.*)$", line, re.I)
         if m and m.group(1).upper() not in f:
             f[m.group(1).upper()] = m.group(2).strip()
     return f
@@ -54,7 +54,7 @@ def main(src, out, want):
                 if r.get("user") and r["n"].endswith("_0001"):
                     print("USER:", r["user"].replace("\n", " | ")[:900])
                 f = fields(r.get("text"))
-                line = " | ".join(f"{k} {f[k][:110]}" for k in ("PHASE", "SEE", "GOAL", "DO", "SCORE") if k in f)
+                line = " | ".join(f"{k} {f[k][:110]}" for k in ("PHASE", "SEE", "GOAL", "DO", "SCORE", "TRACK") if k in f)
                 if not f:
                     line = "RAW " + (r.get("text") or "")[:200].replace("\n", " / ")
                 print(f"{r['n']} dt={r['dt']} {line}")
