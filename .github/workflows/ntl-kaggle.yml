@@ -123,6 +123,19 @@ jobs:
           find /tmp/pout -type f -size -5M | head -30 | tee -a /tmp/out.txt
           for f in $(find /tmp/pout -name '*.json' -size -20k | head -5); do echo "== $f"; head -c 1500 $f; echo; done | tee -a /tmp/out.txt
           python -c "import json,glob;[print('log', json.dumps(e.get('data',''))[:300]) for f in glob.glob('/tmp/pout/**/*.log',recursive=True) for e in json.load(open(f))[-25:]]" 2>/dev/null | tee -a /tmp/out.txt || true
+          # "relay": [{"kernel": slug, "files": regex, "dataset": slug}] -> that kernel's matching output files become a new version
+          # of OUR PRIVATE dataset (created private if missing). Nothing is printed but file counts; nothing is kept or committed.
+          python - > /tmp/relay.txt <<'RL'
+          import json, re
+          for e in json.load(open('name-that-llm/requests/kaggle.json')).get('relay', []):
+              k, p, d = str(e.get('kernel', '')), str(e.get('files', '')), str(e.get('dataset', ''))
+              if re.fullmatch('[a-z0-9-]+', k) and re.fullmatch('[a-z0-9-]+', d) and re.fullmatch(r'[A-Za-z0-9_.\\$^*|()-]+', p):
+                  print(k + ' ' + d + ' ' + p)
+          RL
+          while read -r k d p; do mkdir -p /tmp/rel/$d; E=0; /tmp/kv/bin/kaggle kernels output yasunorim/$k -p /tmp/rel/$d --file-pattern "$p" >/tmp/rel.err 2>&1 || E=$?
+            n=$(find /tmp/rel/$d -type f | wc -l); printf '{"title": "%s", "id": "yasunorim/%s", "licenses": [{"name": "other"}]}' "$d" "$d" > /tmp/rel/$d/dataset-metadata.json
+            if kaggle datasets status yasunorim/$d >/dev/null 2>&1; then /tmp/kv/bin/kaggle datasets version -p /tmp/rel/$d -m "relay $k" -r zip >/tmp/rel.log 2>&1; else /tmp/kv/bin/kaggle datasets create -p /tmp/rel/$d -r zip >/tmp/rel.log 2>&1; fi
+            echo "relay $k -> $d (private): fetch exit $E, $n files, upload exit $?" | tee -a /tmp/out.txt; rm -rf /tmp/rel/$d /tmp/rel.err /tmp/rel.log; done < /tmp/relay.txt
           # "fetch": [our kernel slugs] -> their small .npy/.json/.csv outputs (no adapters), into the one-day artifact (never committed)
           mkdir -p /tmp/pages
           FK=$(python -c "import json,re;print(' '.join(k for k in json.load(open('name-that-llm/requests/kaggle.json')).get('fetch',[]) if re.fullmatch('[a-z0-9-]+',k)))")
