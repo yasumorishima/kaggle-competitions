@@ -1,0 +1,2 @@
+model,family,weights,runtime,agent_limit_s,tasks_graded,exec_ok,valid,mean_reward,model_calls_total,model_calls_mean,input_tokens_total,cached_input_tokens_total,output_tokens_total,input_tokens_mean,output_tokens_mean,agent_seconds_mean,prompt_tok_per_s,gen_tok_per_s
+granite-4.0-h-tiny,IBM Granite 4.0,"Q4_0 GGUF (7B MoE, ~1B active)",llama.cpp CPU (4 shared cores),2400,12,8,1,0.0,111,9.2,913708,798646,96572,76142,8048,1873,43.0,6.8
