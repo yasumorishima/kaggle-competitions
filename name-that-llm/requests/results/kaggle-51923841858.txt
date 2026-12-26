@@ -1,0 +1,684 @@
+request: gga-owneval-status-1
+run: 51923841858  status: success  action: status  dir: name-that-llm/.  submit: no
+kernel:   version: 
+memo: Read the log of yasunorim/gga-owneval version 1 (own7 vs own6 pair, GGA) because the cloud gets 429 on kernels/output. No submission.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-12-26 08:46:54.570000,"ntl13-all18: ntl12-glmlik (LB 0.588) with ONE part swapped: own Qwen3-4B LoRA reader adapter from our TPU session ntl13-tpu (own JAX trainer, all 229,152 usable Open Pool v19 rows of the 18 models), same weight 8.0. Check vs JAX train logits r 0.99999 argmax 1.0. OOF +0.0218 [0.011,0.032]. Hypothesis: LB +0.015 or more (about 0.61). Own decision code ~100% (#26)",SubmissionStatus.PENDING,,
+submission.parquet,2026-12-22 06:00:12.903000,ntl12-glmlik: ntl10-qlr4 + own GLM-5.3-Flash/GLM-5.3 likelihood reader (OOF +0.055) v1 one pass (#26) [run 50985798146],SubmissionStatus.COMPLETE,0.588,
+submission.parquet,2026-12-19 15:39:18.783000,ntl10-qlr4: own stack + rel + pool 18-class + within-family + own Qwen3-4B LoRA reader trained on Open Pool v19 (#26) [run 50496718877],SubmissionStatus.COMPLETE,0.555,
+submission.parquet,2026-12-19 06:52:33.853000,"ntl9-qlr: own stack + own Qwen3-1.7B LoRA reader (w 4, OOF +0.103) on Open Pool v19 (#26) [run 50451181782]",SubmissionStatus.COMPLETE,0.538,
+submission.parquet,2026-12-12 17:04:41.527000,"ntl7-prel: own stack + rel + pool 18-class + within-family + prompt-centred pool readers (style, SVD n-grams), Open Pool v19 as data (#26) [run 48994895077]",SubmissionStatus.COMPLETE,0.471,
+submission.parquet,2026-12-12 09:10:29.357000,"ntl6-p18famev: own stack + rel + own pool 18-class reader + own within-family readers, Open Pool v19 as data (#26) [run 48951917744]",SubmissionStatus.COMPLETE,0.473,
+submission.parquet,2026-12-12 08:36:42.207000,ntl6-famev: own TF-IDF stack + rel head + own within-family readers fit on Open Pool v19 (data only) (#26) [run 48946531304],SubmissionStatus.COMPLETE,0.458,
+submission.parquet,2026-12-08 07:32:07.867000,"ntl4-pin-distinct: public 0.730 stack (credited) + Open Pool pinned to v19 (dennis6886 idea, credited) + own distinct-pair rule (#26) [run 48011100995]",SubmissionStatus.COMPLETE,0.722,
+submission.parquet,2026-12-07 18:45:43.543000,ntl3-guard: public 0.730 stack (credited) + own V1 guard (V1 may only move labels inside the GLM pair) (#26) [run 47894176133],SubmissionStatus.COMPLETE,0.699,
+submission.parquet,2026-12-05 22:24:40.253000,"ntl2-cover: public 0.730 stack (credited) + own pool-cover SVC refit, label clean-up, topic retrieval (#33) [run 47576618274]",SubmissionStatus.COMPLETE,0.716,
+submission.parquet,2026-12-05 03:01:04.870000,ntl1-rel: public 0.730 stack (credited) + own prompt-relative style head (#29) [run 47470674599],SubmissionStatus.COMPLETE,0.724,
+submission.parquet,2026-12-04 16:24:28.313000,"ntl0-rel: own TF-IDF stack + prompt-relative stylometric head (pair of ntl0-argmax 0.424, #26) [run 47363782042]",SubmissionStatus.COMPLETE,0.451,
+submission.parquet,2026-12-04 13:39:48.017000,ntl0-pair: own TF-IDF stack + pair pull (repeated model on one prompt shares evidence); pair of ntl0-argmax 0.424 [run 47334470511],SubmissionStatus.COMPLETE,0.423,
+gga-owneval: yasunorim/gga-owneval has status "KernelWorkerStatus.COMPLETE"
+/tmp/pout/own_serve.log
+/tmp/pout/report.txt
+/tmp/pout/own/games.json
+/tmp/pout/own7.log
+/tmp/pout/runs/own7/agent.log
+/tmp/pout/runs/own7/own_bricks/episode.json
+/tmp/pout/runs/own7/own_bricks/gateway.log
+/tmp/pout/runs/own7/own_slide/episode.json
+/tmp/pout/runs/own7/own_slide/gateway.log
+/tmp/pout/runs/own7/gauntlet13c/episode.json
+/tmp/pout/runs/own7/gauntlet13c/gateway.log
+/tmp/pout/runs/own7/bee_b_13/episode.json
+/tmp/pout/runs/own7/bee_b_13/gateway.log
+/tmp/pout/runs/own7/xiii_days/episode.json
+/tmp/pout/runs/own7/xiii_days/gateway.log
+/tmp/pout/runs/own7/own_maze/episode.json
+/tmp/pout/runs/own7/own_maze/gateway.log
+/tmp/pout/runs/own7/own_hopper/episode.json
+/tmp/pout/runs/own7/own_hopper/gateway.log
+/tmp/pout/runs/own7/own_mine/episode.json
+/tmp/pout/runs/own7/own_mine/gateway.log
+/tmp/pout/runs/own7/own_gaps/episode.json
+/tmp/pout/runs/own7/own_gaps/gateway.log
+/tmp/pout/runs/own7/own_stars/episode.json
+/tmp/pout/runs/own7/own_stars/gateway.log
+/tmp/pout/runs/own7/own_odd/episode.json
+/tmp/pout/runs/own7/own_odd/gateway.log
+/tmp/pout/runs/own7/run.json
+/tmp/pout/runs/own6/agent.log
+/tmp/pout/runs/own6/own_bricks/episode.json
+== /tmp/pout/own/games.json
+{"comment": "Practice ground (kaggle-notes #14): js13kGames 2024 entries (open-source jam games, fetched by fetch.sh into the scratchpad; never committed). description/controls are ours, written from the game's own help text and the 12-02 screening (probe.py); 'checked' turns true once a 10-minute run's reading has been matched to the screen by hand. scoring.reference is provisional (no human run): it is set so that our current agent lands inside 0..1 and is fixed before the first paired comparison.", "games": {"gauntlet13c": {"slug": "13c-gauntlet", "title": "13C Gauntlet", "genre": "Action", "description": "Survive a top-down arena of tiles while scoring points. Score is the SCORE counter at the top right.", "controls": "Press any key or click to start. Use the arrow keys or WASD to move. When all lives are lost, press a key to play again.", "reader": {"pattern": "SCORE:\\s*(\\d+)", "source": "canvas", "flags": ""}, "scoring": {"metric": "score", "direction": "maximize", "reference": 100, "provisional": true}, "checked": false}, "bee_b_13": {"slug": "bee-b-13", "title": "Bee / B / 13", "genre": "Action", "description": "Fly the bee home: hold to fly up, collect nectar to keep flying, avoid the bad flowers. Score is the Distance shown at the top right.", "controls": "Click PLAY. Hold the left mouse button (or Space) above the bee to fly higher; release to sink. After the run ends, click PLAY again.", "reader": {"pattern": "Distance:\\s*([\\d.]+)\\s*m", "source": "canvas", "f
+== /tmp/pout/runs/own7/own_bricks/episode.json
+{
+ "game": "own_bricks",
+ "agent": "/kaggle/working/own/agent.py",
+ "minutes": 5.0,
+ "steps": 1499,
+ "status": "ok",
+ "score": 0.02,
+ "raw_best": 2,
+ "elapsed_s": 300.0,
+ "video": "/kaggle/working/runs/own7/own_bricks/video/page@05e315f03b430c8f2ead31970e9a09fd.webm",
+ "video_start_s": -14.94,
+ "reading": {
+  "state": "playing",
+  "value": 1,
+  "best_value": 2,
+  "best_aggregation": "max",
+  "best_sampling": "browser_animation_frame",
+  "metric_valid": true
+ },
+ "cadence_stats": {
+  "replies": 1499,
+  "refused": 0,
+  "skipped": 1357,
+  "replaced": 0,
+  "dropped": 0,
+  "relaunches": 0,
+  "reloads": 0,
+  "behind": 0,
+  "lag": {
+   "1": 1499
+  }
+ },
+ "render_stats": {
+  "load_s": 15.5,
+  "episode_wall_s": 300.0,
+  "game_s": 300.0,
+  "speed": 1.0,
+  "wall_s": 540.0,
+  "wall_capped_s": null,
+  "input_timeouts": 0,
+  "state_s": {
+   "playing": 298.5
+  },
+  "observer_failures": null,
+  "reader_lost": null,
+  "hangs": 0,
+  "relaunch_reasons": [],
+  "best_by_minute": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "headless": false,
+  "browser": "148.0.7778.96",
+  "gl_renderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)",
+  "webgl": "enabled",
+  "cpus": 46,
+  "load_1m": 3.6,
+  "cpu_max": "4600000 100000"
+ }
+}
+== /tmp/pout/runs/own7/own_slide/episode.json
+{
+ "game": "own_slide",
+ "agent": "/kaggle/working/own/agent.py",
+ "minutes": 5.0,
+ "steps": 1499,
+ "status": "ok",
+ "score": 0.344,
+ "raw_best": 1376,
+ "elapsed_s": 300.0,
+ "video": "/kaggle/working/runs/own7/own_slide/video/page@65fa5de36e098c952ac02227e03e3c78.webm",
+ "video_start_s": -14.96,
+ "reading": {
+  "state": "playing",
+  "value": 4,
+  "best_value": 1376,
+  "best_aggregation": "max",
+  "best_sampling": "browser_animation_frame",
+  "metric_valid": true
+ },
+ "cadence_stats": {
+  "replies": 1499,
+  "refused": 0,
+  "skipped": 1402,
+  "replaced": 0,
+  "dropped": 0,
+  "relaunches": 0,
+  "reloads": 0,
+  "behind": 0,
+  "lag": {
+   "1": 1499
+  }
+ },
+ "render_stats": {
+  "load_s": 15.5,
+  "episode_wall_s": 300.0,
+  "game_s": 300.0,
+  "speed": 1.0,
+  "wall_s": 540.0,
+  "wall_capped_s": null,
+  "input_timeouts": 0,
+  "state_s": {
+   "playing": 298.5
+  },
+  "observer_failures": null,
+  "reader_lost": null,
+  "hangs": 0,
+  "relaunch_reasons": [],
+  "best_by_minute": [
+   292,
+   1096,
+   1376,
+   1376,
+   1376
+  ],
+  "headless": false,
+  "browser": "148.0.7778.96",
+  "gl_renderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)",
+  "webgl": "enabled",
+  "cpus": 46,
+  "load_1m": 3.4,
+  "cpu_max": "4600000 100000"
+ }
+}
+== /tmp/pout/runs/own7/gauntlet13c/episode.json
+{
+ "game": "gauntlet13c",
+ "agent": "/kaggle/working/own/agent.py",
+ "minutes": 5.0,
+ "steps": 1499,
+ "status": "ok",
+ "score": 0.15,
+ "raw_best": 15,
+ "elapsed_s": 300.0,
+ "video": "/kaggle/working/runs/own7/gauntlet13c/video/page@c2461244acb4ee5e159791350f19cde7.webm",
+ "video_start_s": -15.06,
+ "reading": {
+  "state": "playing",
+  "value": 10,
+  "best_value": 15,
+  "best_aggregation": "max",
+  "best_sampling": "browser_animation_frame",
+  "metric_valid": true
+ },
+ "cadence_stats": {
+  "replies": 1499,
+  "refused": 0,
+  "skipped": 1372,
+  "replaced": 0,
+  "dropped": 0,
+  "relaunches": 0,
+  "reloads": 0,
+  "behind": 0,
+  "lag": {
+   "1": 1499
+  }
+ },
+ "render_stats": {
+  "load_s": 15.6,
+  "episode_wall_s": 300.1,
+  "game_s": 300.0,
+  "speed": 1.0,
+  "wall_s": 540.0,
+  "wall_capped_s": null,
+  "input_timeouts": 0,
+  "state_s": {
+   "menu": 5.0,
+   "playing": 293.7
+  },
+  "observer_failures": null,
+  "reader_lost": null,
+  "hangs": 0,
+  "relaunch_reasons": [],
+  "best_by_minute": [
+   5,
+   10,
+   15,
+   15,
+   15
+  ],
+  "headless": false,
+  "browser": "148.0.7778.96",
+  "gl_renderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)",
+  "webgl": "enabled",
+  "cpus": 46,
+  "load_1m": 2.6,
+  "cpu_max": "4600000 100000"
+ }
+}
+== /tmp/pout/runs/own7/bee_b_13/episode.json
+{
+ "game": "bee_b_13",
+ "agent": "/kaggle/working/own/agent.py",
+ "minutes": 5.0,
+ "steps": 1499,
+ "status": "ok",
+ "score": 0.089,
+ "raw_best": 44.5,
+ "elapsed_s": 300.0,
+ "video": "/kaggle/working/runs/own7/bee_b_13/video/page@abbdd48843cf4a77d8fd72f2aa8cab1c.webm",
+ "video_start_s": -14.9,
+ "reading": {
+  "state": "playing",
+  "value": 0.3,
+  "best_value": 44.5,
+  "best_aggregation": "max",
+  "best_sampling": "browser_animation_frame",
+  "metric_valid": true
+ },
+ "cadence_stats": {
+  "replies": 1499,
+  "refused": 0,
+  "skipped": 1381,
+  "replaced": 3,
+  "dropped": 0,
+  "relaunches": 0,
+  "reloads": 0,
+  "behind": 0,
+  "lag": {
+   "1": 1499
+  }
+ },
+ "render_stats": {
+  "load_s": 17.3,
+  "episode_wall_s": 300.0,
+  "game_s": 300.0,
+  "speed": 1.0,
+  "wall_s": 540.0,
+  "wall_capped_s": null,
+  "input_timeouts": 0,
+  "state_s": {
+   "playing": 298.4
+  },
+  "observer_failures": null,
+  "reader_lost": null,
+  "hangs": 0,
+  "relaunch_reasons": [],
+  "best_by_minute": [
+   8.75,
+   44.5,
+   44.5,
+   44.5,
+   44.5
+  ],
+  "headless": false,
+  "browser": "148.0.7778.96",
+  "gl_renderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)",
+  "webgl": "enabled",
+  "cpus": 46,
+  "load_1m": 5.5,
+  "cpu_max": "4600000 100000"
+ }
+}
+.9, later 0.0, extra 0.0; free 26 GB, cached 46 GB; pressure mem avg10=0.00 io avg10=90.98
+[serve  1204.9s] load: shards 20/38, loadavg 3.98 3.99 2.98, available 74 GB, cached 44 GB, anon 99 GB, dirty 0.0 GB, free 29 GB, psi mem avg10=0.00 io avg10=94.92
+[serve  1219.9s] trim: shards 20/38, dropped 19 (316 calls); resident GB: done 0.0, current+next 4.4, later 0.0, extra 0.0; free 26 GB, cached 47 GB; pressure mem avg10=0.00 io avg10=91.83
+[serve  1264.9s] load: shards 22/38, loadavg 3.96 3.99 3.05, available 74 GB, cached 43 GB, anon 99 GB, dirty 0.0 GB, free 29 GB, psi mem avg10=0.00 io avg10=92.97
+[serve  1280.4s] trim: shards 22/38, dropped 21 (360 calls); resident GB: done 0.0, current+next 3.0, later 0.0, extra 0.0; free 27 GB, cached 45 GB; pressure mem avg10=0.00 io avg10=90.44
+[serve  1324.9s] load: shards 23/38, loadavg 3.88 3.96 3.10, available 74 GB, cached 46 GB, anon 99 GB, dirty 0.0 GB, free 27 GB, psi mem avg10=0.00 io avg10=98.06
+[serve  1340.8s] trim: shards 24/38, dropped 23 (407 calls); resident GB: done 0.0, current+next 0.7, later 0.0, extra 0.0; free 30 GB, cached 43 GB; pressure mem avg10=0.00 io avg10=90.75
+[serve  1384.9s] load: shards 25/38, loadavg 3.91 3.97 3.16, available 74 GB, cached 43 GB, anon 99 GB, dirty 0.0 GB, free 29 GB, psi mem avg10=0.00 io avg10=93.71
+[serve  1401.6s] trim: shards 25/38, dropped 24 (456 calls); resident GB: done 0.0, current+next 3.5, later 0.0, extra 0.0; free 27 GB, cached 46 GB; pressure mem avg10=0.00 io avg10=91.70
+[serve  1444.9s] load: shards 27/38, loadavg 3.93 3.96 3.21, available 74 GB, cached 42 GB, anon 99 GB, dirty 0.0 GB, free 30 GB, psi mem avg10=0.00 io avg10=93.10
+[serve  1462.6s] trim: shards 27/38, dropped 26 (510 calls); resident GB: done 0.0, current+next 2.8, later 0.0, extra 0.0; free 28 GB, cached 45 GB; pressure mem avg10=0.00 io avg10=90.48
+[serve  1504.9s] load: shards 29/38, loadavg 4.34 4.06 3.29, available 74 GB, cached 44 GB, anon 99 GB, dirty 0.0 GB, free 28 GB, psi mem avg10=0.00 io avg10=84.90
+[serve  1523.1s] trim: shards 30/38, dropped 29 (570 calls); resident GB: done 0.0, current+next 1.7, later 0.0, extra 0.0; free 29 GB, cached 44 GB; pressure mem avg10=0.00 io avg10=83.79
+[serve  1564.9s] load: shards 32/38, loadavg 4.17 4.06 3.34, available 74 GB, cached 43 GB, anon 99 GB, dirty 0.0 GB, free 30 GB, psi mem avg10=0.00 io avg10=88.98
+[serve  1583.7s] trim: shards 32/38, dropped 31 (634 calls); resident GB: done 0.0, current+next 5.3, later 0.0, extra 0.0; free 25 GB, cached 47 GB; pressure mem avg10=0.00 io avg10=86.12
+[serve  1624.9s] load: shards 35/38, loadavg 3.97 4.03 3.38, available 74 GB, cached 45 GB, anon 99 GB, dirty 0.0 GB, free 28 GB, psi mem avg10=0.00 io avg10=92.12
+[serve  1644.3s] trim: shards 37/38, dropped 36 (710 calls); resident GB: done 0.0, current+next 1.8, later 0.0, extra 0.0; free 32 GB, cached 41 GB; pressure mem avg10=0.00 io avg10=90.44
+[serve  1684.9s] load: shards 0/38, loadavg 2.85 3.75 3.33, available 70 GB, cached 38 GB, anon 100 GB, dirty 0.1 GB, free 31 GB, psi mem avg10=0.00 io avg10=5.96
+[serve  1707.6s] trim: shards 0/38, dropped 37 (711 calls); resident GB: done 0.0, current+next 0.0, later 0.8, extra 0.0; free 32 GB, cached 38 GB; pressure mem avg10=0.00 io avg10=0.66
+[serve  1744.9s] load: shards 0/38, loadavg 1.72 3.26 3.19, available 72 GB, cached 39 GB, anon 101 GB, dirty 0.0 GB, free 32 GB, psi mem avg10=0.00 io avg10=0.01
+[serve  1767.8s] trim: shards 0/38, dropped 37 (711 calls); resident GB: done 0.0, current+next 0.0, later 0.8, extra 0.0; free 32 GB, cached 39 GB; pressure mem avg10=0.00 io avg10=0.00
+[serve  1804.9s] load: shards 1/38, loadavg 1.30 2.86 3.05, available 70 GB, cached 38 GB, anon 100 GB, dirty 0.0 GB, free 31 GB, psi mem avg10=0.00 io avg10=0.00
+[serve  1827.9s] trim: shards 2/38, dropped 37 (713 calls); resident GB: done 0.0, current+next 0.0, later 0.8, extra 0.0; free 30 GB, cached 38 GB; pressure mem avg10=0.00 io avg10=0.00
+[serve  1831.3s] ready at 1831.3 s
+
+[1/11] bee_b_13 ...
+  ok  steps=1499  score=0.089
+[2/11] gauntlet13c ...
+  ok  steps=1499  score=0.15
+[3/11] own_bricks ...
+  ok  steps=1499  score=0.02
+[4/11] own_gaps ...
+  ok  steps=1499  score=0.025
+[5/11] own_hopper ...
+  ok  steps=1499  score=0.008333333333333333
+[6/11] own_maze ...
+  ok  steps=1499  score=0.0
+[7/11] own_mine ...
+  ok  steps=1499  score=0.5345
+[8/11] own_odd ...
+  ok  steps=1499  score=1.0
+[9/11] own_slide ...
+  ok  steps=1499  score=0.344
+[10/11] own_stars ...
+  ok  steps=1499  score=0.03333333333333333
+[11/11] xiii_days ...
+  ok  steps=1499  score=0.15384615384615385
+artifacts: /kaggle/working/runs/own7  (agent output: /kaggle/working/runs/own7/agent.log)
+game                             split    status       steps  score  first>0
+bee_b_13                         private  ok            1499  0.089       5s  5 min
+gauntlet13c                      private  ok            1499  0.150      44s  5 min
+own_bricks                       private  ok            1499  0.020       3s  5 min
+own_gaps                         private  ok            1499  0.025      31s  5 min
+own_hopper                       private  ok            1499  0.008      43s  5 min
+own_maze                         private  ok            1499  0.000        -  5 min
+own_mine                         private  ok            1499  0.534       4s  5 min
+own_odd                          private  ok            1499  1.000       4s  5 min
+own_slide                        private  ok            1499  0.344       3s  5 min
+own_stars                        private  ok            1499  0.033       5s  5 min
+xiii_days                        private  ok            1499  0.154       0s  5 min
+asteroid_capitalist              public   not run          0      -        -
+blarglike                        public   not run          0      -        -
+cavebots                         public   not run          0      -        -
+off_line                         public   not run          0      -        -
+mean private: 0.2144
+mean public: 0.0000
+mean all: 0.1572
+(4 of 15 games were not run; they count as 0 in these means, as on the leaderboard)
+
+P/1.1" 200 OK
+[2026-12-26 02:35:40] Prefill batch, #new-seq: 1, #new-token: 768, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 374.16
+[2026-12-26 02:35:40] Decode batch, #running-req: 1, #full token: 1024, full token usage: 0.00, mamba num: 4, mamba usage: 0.25, cuda graph: True, gen throughput (token/s): 19.32, #queue-req: 0
+[2026-12-26 02:35:40] INFO:     127.0.0.1:42002 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-26 02:35:40] Prefill batch, #new-seq: 1, #new-token: 768, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 1422.46
+[2026-12-26 02:35:41] Decode batch, #running-req: 1, #full token: 0, full token usage: 0.00, mamba num: 0, mamba usage: 0.00, cuda graph: True, gen throughput (token/s): 71.01, #queue-req: 0
+[2026-12-26 02:35:41] INFO:     127.0.0.1:42016 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-26 02:35:43] Prefill batch, #new-seq: 1, #new-token: 768, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 372.97
+[2026-12-26 02:35:43] INFO:     127.0.0.1:42028 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-26 02:35:43] Prefill batch, #new-seq: 1, #new-token: 768, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 1431.37
+[2026-12-26 02:35:43] Decode batch, #running-req: 1, #full token: 960, full token usage: 0.00, mamba num: 4, mamba usage: 0.25, cuda graph: True, gen throughput (token/s): 18.19, #queue-req: 0
+[2026-12-26 02:35:43] INFO:     127.0.0.1:42040 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-26 02:35:45] Prefill batch, #new-seq: 1, #new-token: 768, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 372.28
+[2026-12-26 02:35:45] Decode batch, #running-req: 1, #full token: 960, full token usage: 0.00, mamba num: 4, mamba usage: 0.25, cuda graph: True, gen throughput (token/s): 19.09, #queue-req: 0
+[2026-12-26 02:35:46] INFO:     127.0.0.1:42054 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-26 02:35:46] Prefill batch, #new-seq: 1, #new-token: 768, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 1462.34
+[2026-12-26 02:35:46] Decode batch, #running-req: 1, #full token: 960, full token usage: 0.00, mamba num: 4, mamba usage: 0.25, cuda graph: True, gen throughput (token/s): 71.67, #queue-req: 0
+[2026-12-26 02:35:46] INFO:     127.0.0.1:42064 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-26 02:35:48] Prefill batch, #new-seq: 1, #new-token: 768, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 370.02
+[2026-12-26 02:35:48] Decode batch, #running-req: 1, #full token: 960, full token usage: 0.00, mamba num: 4, mamba usage: 0.25, cuda graph: True, gen throughput (token/s): 19.27, #queue-req: 0
+[2026-12-26 02:35:48] INFO:     127.0.0.1:42070 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-12-26 02:35:48] Prefill batch, #new-seq: 1, #new-token: 768, #cached-token: 192, full token usage: 0.00, mamba usage: 0.25, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 1432.57
+[2026-12-26 02:35:48] Decode batch, #running-req: 1, #full token: 960, full token usage: 0.00, mamba num: 4, mamba usage: 0.25, cuda graph: True, gen throughput (token/s): 71.70, #queue-req: 0
+[2026-12-26 02:35:49] INFO:     127.0.0.1:42082 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+
+harness /kaggle/input/competitions/generalist-gaming-agent
+['own_bricks', 'own_gaps', 'own_hopper', 'own_maze', 'own_mine', 'own_odd', 'own_slide', 'own_stars']
+practice games in the dataset: ['bee_b_13', 'gauntlet13c', 'own_bricks', 'own_gaps', 'own_hopper', 'own_maze', 'own_mine', 'own_odd', 'own_slide', 'own_stars', 'xiii_days']
+[serve     0.6s] inputs lock=/kaggle/input/datasets/dfranzen/pennyroyal-v253/requirements.lock wheels=/kaggle/input/datasets/dfranzen/pennyroyal-v253/wheels model=/kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1
+[serve     0.6s] machine: 48 CPUs, MemTotal 177 GB, available 174 GB
+[serve     0.6s] disk /tmp: free 2499 of 8157 GB, device 66
+[serve     0.6s] disk /root: free 2499 of 8157 GB, device 66
+[serve     0.6s] disk /kaggle/working: free 20 of 20 GB, device 1794
+[serve     0.6s] disk /dev/shm: free 86 of 86 GB, device 80
+[serve     0.6s] own prefetch off (SGLang's one-shard lookahead only)
+practice ground at /tmp/pg: 11 practice games + 4 sample games
+[serve    39.3s] python3.12 -I -c import sys, tarfile; sys.path.insert(0, sys.argv[1]); import zstandard
+with open(sys.argv[2], 'rb') as f, zstandard.ZstdDecompressor().stream_reader(f) as r, tarfile.open(fileobj=r, mode='r|') as t:
+    t.extractall(sys.argv[3], **({'filter': 'fully_trusted'} if hasattr(tarfile, 'fully_trusted_filter') else {}))
+ ... rc=0 38s
+[serve    39.3s] prebuilt venv /kaggle/input/notebooks/yasunorim/gga-ownvenv/own-venv.tar.zst (5.2 GB, built 2026-12-12 22:29 UTC) unpacked with python zstandard in 38s
+[serve    46.8s] python -c import sglang, torch; print(sglang.__version__, torch.__version__) ... rc=0 7s
+[serve    46.8s] venv ready (prebuilt) in 46.2s
+[serve    64.9s] pre-launch trim: 209 files dropped, drop_caches refused (OSError); cached 33 -> 36 GB
+[serve    64.9s] launch serve --model-path /kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/default/1 --served-model-name own --host 127.0.0.1 --port 8011 --trust-remote-code --dtype bfloat16 --quantization auto-round --context-length 8192 --max-running-requests 2 --mem-fraction-static 0.9 --kv-cache-dtype fp8_e4m3 --max-mamba-cache-size 16 --ple-offload-embedding --reasoning-parser qwen3 --load-format safetensors --weight-loader-prefetch-checkpoints --weight-loader-prefetch-num-threads 4 --weight-loader-drop-cache-after-load --chat-template /kaggle/input/models/dfranzen/intel-qwen3.8-flash-next-w4a16-autoround/transformers/de
+...
+         ok        1499  0.534   0.009   0.010      0     0  1495
+own_odd                  ok        1499  1.000   0.010   0.010      0     0  1496
+own_slide                ok        1499  0.344   0.009   0.010      0     0  1496
+own_stars                ok        1499  0.033   0.008   0.009      0     0  1496
+xiii_days                ok        1499  0.154   0.010   0.011      0     0  1485
+slow layer: asked 1132, parsed 1132 (100%), per-game median latency median 1.004
+mean score 0.2144 over 11 games
+== /kaggle/working/runs/own6
+game                     status   steps  score lat_med lat_p90 notice refus  plan
+bee_b_13                 ok        1499  0.040   0.008   0.010      0     0   493
+gauntlet13c              ok        1499  0.200   0.018   0.022      0     0   626
+own_bricks               ok        1499  0.040   0.008   0.009      0     0   804
+own_gaps                 ok        1499  0.000   0.007   0.008      0     0  1451
+own_hopper               ok        1499  0.008   0.007   0.008      0     0   573
+own_maze                 ok        1499  0.025   0.008   0.010      0     0   456
+own_mine                 ok        1499  0.947   0.008   0.010      0     0   784
+own_odd                  ok        1499  0.033   0.008   0.009      0     0  1401
+own_slide                ok        1499  0.375   0.008   0.009      0     0   815
+own_stars                ok        1499  0.020   0.007   0.009      0     0   473
+xiii_days                ok        1499  0.231   0.010   0.013      0     0   885
+slow layer: asked 1981, parsed 1981 (100%), per-game median latency median 0.549
+mean score 0.1745 over 11 games
+paired diff (run - base) over 11 games: mean +0.0398, sd 0.3318
+
+milestone 12-10..13 (CPU, dummy LLM):
+  [FAIL] status ok 11/11 (need all, >= 12 games)
+  [PASS] harness notices (timeouts / exceptions / unusable) 0 (need 0)
+  [PASS] worst per-game p90 reply latency 0.026 s (need <= 0.25 s)
+  [PASS] mean 0.2144 vs base 0.1745 (need >= base - 0.02; one 1-minute run per side, so this only rules out a large loss)
+ 
+/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __script__.ipynb to html
+[NbConvertApp] Writing 612077 bytes to __results__.html
+
+[1/11] bee_b_13 ...
+  ok  steps=1499  score=0.040100000000000004
+[2/11] gauntlet13c ...
+  ok  steps=1499  score=0.2
+[3/11] own_bricks ...
+  ok  steps=1499  score=0.04
+[4/11] own_gaps ...
+  ok  steps=1499  score=0.0
+[5/11] own_hopper ...
+  ok  steps=1499  score=0.008333333333333333
+[6/11] own_maze ...
+  ok  steps=1499  score=0.025
+[7/11] own_mine ...
+  ok  steps=1499  score=0.947375
+[8/11] own_odd ...
+  ok  steps=1499  score=0.03333333333333333
+[9/11] own_slide ...
+  ok  steps=1499  score=0.375
+[10/11] own_stars ...
+  ok  steps=1499  score=0.02
+[11/11] xiii_days ...
+  ok  steps=1499  score=0.23076923076923078
+artifacts: /kaggle/working/runs/own6  (agent output: /kaggle/working/runs/own6/agent.log)
+game                             split    status       steps  score  first>0
+bee_b_13                         private  ok            1499  0.040       2s  5 min
+gauntlet13c                      private  ok            1499  0.200      43s  5 min
+own_bricks                       private  ok            1499  0.040       3s  5 min
+own_gaps                         private  ok            1499  0.000        -  5 min
+own_hopper                       private  ok            1499  0.008      24s  5 min
+own_maze                         private  ok            1499  0.025     169s  5 min
+own_mine                         private  ok            1499  0.947       2s  5 min
+own_odd                          private  ok            1499  0.033      10s  5 min
+own_slide                        private  ok            1499  0.375       2s  5 min
+own_stars                        private  ok            1499  0.020      62s  5 min
+xiii_days                        private  ok            1499  0.231       0s  5 min
+asteroid_capitalist              public   not run          0      -        -
+blarglike                        public   not run          0      -        -
+cavebots                         public   not run          0      -        -
+off_line                         public   not run          0      -        -
+mean private: 0.1745
+mean public: 0.0000
+mean all: 0.1280
+(4 of 15 games were not run; they count as 0 in these means, as on the leaderboard)
+
+own: game 1 turns=1499 stucks=3 restarts=0 counts={'fast': 13, 'plan': 89, 'skip': 1381, 'open': 16} plans asked=89 parsed=89 failed=0 scored=88 stalled=69 filled=0 lost=0 programs=89 moving=True plan_lat_med=1.062 hold_gap=0.2s
+own: game 2 turns=1499 stucks=1 restarts=0 counts={'fast': 1, 'plan': 118, 'skip': 1372, 'open': 8} plans asked=119 parsed=119 failed=0 scored=110 stalled=69 filled=0 lost=1 programs=118 moving=True plan_lat_med=0.979 hold_gap=0.2s
+own: game 3 turns=1499 stucks=0 restarts=0 counts={'fast': 2, 'plan': 139, 'skip': 1357, 'open': 1} plans asked=139 parsed=139 failed=0 scored=138 stalled=116 filled=0 lost=41 programs=139 moving=True plan_lat_med=0.815 hold_gap=0.2s
+own: game 4 turns=1499 stucks=0 restarts=0 counts={'fast': 2, 'plan': 114, 'skip': 1382, 'open': 1} plans asked=114 parsed=114 failed=0 scored=113 stalled=92 filled=0 lost=9 programs=114 moving=True plan_lat_med=1.164 hold_gap=0.2s
+own: game 5 turns=1499 stucks=0 restarts=0 counts={'fast': 1, 'plan': 71, 'skip': 1425, 'open': 2} plans asked=71 parsed=71 failed=0 scored=70 stalled=54 filled=0 lost=0 programs=71 moving=False plan_lat_med=1.123 hold_gap=0.2s
+own: game 6 turns=1499 stucks=10 restarts=0 counts={'fast': 1, 'plan': 67, 'skip': 1398, 'open': 33} plans asked=67 parsed=67 failed=0 scored=65 stalled=63 filled=0 lost=0 programs=67 moving=False plan_lat_med=0.992 hold_gap=0.2s
+own: game 7 turns=1499 stucks=0 restarts=0 counts={'fast': 1, 'plan': 91, 'skip': 1404, 'open': 3} plans asked=91 parsed=91 failed=0 scored=89 stalled=0 filled=0 lost=0 programs=91 moving=False plan_lat_med=1.379 hold_gap=0.2s
+own: game 8 turns=1499 stucks=0 restarts=0 counts={'fast': 0, 'plan': 186, 'skip': 1310, 'open': 3} plans asked=186 parsed=186 failed=0 scored=184 stalled=0 filled=0 lost=0 programs=186 moving=False plan_lat_med=0.732 hold_gap=0.2s
+own: game 9 turns=1499 stucks=0 restarts=0 counts={'fast': 1, 'plan': 95, 'skip': 1402, 'open': 1} plans asked=96 parsed=96 failed=0 scored=95 stalled=39 filled=0 lost=2 programs=95 moving=False plan_lat_med=1.369 hold_gap=0.2s
+own: game 10 turns=1499 stucks=0 restarts=0 counts={'fast': 1, 'plan': 122, 'skip': 1375, 'open': 1} plans asked=123 parsed=123 failed=0 scored=122 stalled=95 filled=0 lost=5 programs=122 moving=True plan_lat_med=0.919 hold_gap=0.2s
+
+00:50:26 own_bricks: initializing (minutes=5.0)
+own_bricks: normalization uses a provisional/guessed reference (100). This is not a calibrated human baseline; configure it after measuring the human run. 
+00:50:41 own_bricks: ready, clock running
+00:55:42 own_bricks: stopped at 300.0s, score=0.02, reading={'state': 'playing', 'value': 1, 'best_value': 2, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+00:55:42 own_bricks: replies {'replies': 1499, 'refused': 0, 'skipped': 1357, 'replaced': 0, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+00:55:42 own_bricks: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'playing': 298.5}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [2, 2, 2, 2, 2], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 3.6, 'cpu_max': '4600000 100000'}
+
+01:22:03 own_slide: initializing (minutes=5.0)
+own_slide: normalization uses a provisional/guessed reference (4000). This is not a calibrated human baseline; configure it after measuring the human run. 
+01:22:18 own_slide: ready, clock running
+01:27:18 own_slide: stopped at 300.0s, score=0.344, reading={'state': 'playing', 'value': 4, 'best_value': 1376, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+01:27:18 own_slide: replies {'replies': 1499, 'refused': 0, 'skipped': 1402, 'replaced': 0, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+01:27:18 own_slide: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'playing': 298.5}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [292, 1096, 1376, 1376, 1376], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 3.4, 'cpu_max': '4600000 100000'}
+
+00:45:10 gauntlet13c: initializing (minutes=5.0)
+gauntlet13c: normalization uses a provisional/guessed reference (100). This is not a calibrated human baseline; configure it after measuring the human run. 
+00:45:25 gauntlet13c: ready, clock running
+00:50:26 gauntlet13c: stopped at 300.0s, score=0.15, reading={'state': 'playing', 'value': 10, 'best_value': 15, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+00:50:26 gauntlet13c: replies {'replies': 1499, 'refused': 0, 'skipped': 1372, 'replaced': 0, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+00:50:26 gauntlet13c: render {'load_s': 15.6, 'episode_wall_s': 300.1, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'menu': 5.0, 'playing': 293.7}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [5, 10, 15, 15, 15], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 2.6, 'cpu_max': '4600000 100000'}
+
+00:39:51 bee_b_13: initializing (minutes=5.0)
+bee_b_13: normalization uses a provisional/guessed reference (500). This is not a calibrated human baseline; configure it after measuring the human run. 
+00:40:09 bee_b_13: ready, clock running
+00:45:09 bee_b_13: stopped at 300.0s, score=0.089, reading={'state': 'playing', 'value': 0.3, 'best_value': 44.5, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+00:45:09 bee_b_13: replies {'replies': 1499, 'refused': 0, 'skipped': 1381, 'replaced': 3, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+00:45:09 bee_b_13: render {'load_s': 17.3, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'playing': 298.4}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [8.75, 44.5, 44.5, 44.5, 44.5], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 5.5, 'cpu_max': '4600000 100000'}
+
+01:32:35 xiii_days: initializing (minutes=5.0)
+xiii_days: normalization uses a provisional/guessed reference (13). This is not a calibrated human baseline; configure it after measuring the human run. 
+01:32:51 xiii_days: ready, clock running
+01:37:51 xiii_days: stopped at 300.0s, score=0.15384615384615385, reading={'state': 'playing', 'value': 2, 'best_value': 2, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+01:37:51 xiii_days: replies {'replies': 1499, 'refused': 0, 'skipped': 1405, 'replaced': 0, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+01:37:51 xiii_days: render {'load_s': 16.1, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'playing': 298.5}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [1, 1, 1, 2, 2], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 1.4, 'cpu_max': '4600000 100000'}
+
+01:06:14 own_maze: initializing (minutes=5.0)
+own_maze: normalization uses a provisional/guessed reference (40). This is not a calibrated human baseline; configure it after measuring the human run. 
+01:06:30 own_maze: ready, clock running
+01:11:30 own_maze: stopped at 300.0s, score=0.0, reading={'state': 'playing', 'value': 0, 'best_value': 0, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+01:11:30 own_maze: replies {'replies': 1499, 'refused': 0, 'skipped': 1398, 'replaced': 0, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+01:11:30 own_maze: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'playing': 298.4}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [0, 0, 0, 0, 0], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 2.4, 'cpu_max': '4600000 100000'}
+
+01:00:58 own_hopper: initializing (minutes=5.0)
+own_hopper: normalization uses a provisional/guessed reference (120). This is not a calibrated human baseline; configure it after measuring the human run. 
+01:01:14 own_hopper: ready, clock running
+01:06:14 own_hopper: stopped at 300.0s, score=0.008333333333333333, reading={'state': 'playing', 'value': 1, 'best_value': 1, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+01:06:14 own_hopper: replies {'replies': 1499, 'refused': 0, 'skipped': 1425, 'replaced': 0, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+01:06:14 own_hopper: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'playing': 298.5}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [1, 1, 1, 1, 1], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 1.3, 'cpu_max': '4600000 100000'}
+
+01:11:30 own_mine: initializing (minutes=5.0)
+own_mine: normalization uses a provisional/guessed reference (8000). This is not a calibrated human baseline; configure it after measuring the human run. 
+01:11:46 own_mine: ready, clock running
+01:16:46 own_mine: stopped at 300.0s, score=0.5345, reading={'state': 'playing', 'value': 4276, 'best_value': 4276, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+01:16:46 own_mine: replies {'replies': 1499, 'refused': 0, 'skipped': 1404, 'replaced': 0, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+01:16:46 own_mine: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'menu': 1.0, 'playing': 297.5}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [224, 895, 1868, 2989, 4265], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 5.9, 'cpu_max': '4600000 100000'}
+
+00:55:42 own_gaps: initializing (minutes=5.0)
+own_gaps: normalization uses a provisional/guessed reference (40). This is not a calibrated human baseline; configure it after measuring the human run. 
+00:55:58 own_gaps: ready, clock running
+01:00:58 own_gaps: stopped at 300.0s, score=0.025, reading={'state': 'playing', 'value': 0, 'best_value': 1, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+01:00:58 own_gaps: replies {'replies': 1499, 'refused': 0, 'skipped': 1382, 'replaced': 0, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+01:00:58 own_gaps: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'playing': 298.4}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [1, 1, 1, 1, 1], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 3.6, 'cpu_max': '4600000 100000'}
+
+01:27:19 own_stars: initializing (minutes=5.0)
+own_stars: normalization uses a provisional/guessed reference (150). This is not a calibrated human baseline; configure it after measuring the human run. 
+01:27:34 own_stars: ready, clock running
+01:32:35 own_stars: stopped at 300.0s, score=0.03333333333333333, reading={'state': 'playing', 'value': 5, 'best_value': 5, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+01:32:35 own_stars: replies {'replies': 1499, 'refused': 0, 'skipped': 1375, 'replaced': 0, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+01:32:35 own_stars: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'playing': 298.5}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [3, 3, 3, 3, 5], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 1.7, 'cpu_max': '4600000 100000'}
+
+01:16:47 own_odd: initializing (minutes=5.0)
+own_odd: normalization uses a provisional/guessed reference (60). This is not a calibrated human baseline; configure it after measuring the human run. 
+01:17:02 own_odd: ready, clock running
+01:22:02 own_odd: stopped at 300.0s, score=1.0, reading={'state': 'playing', 'value': 183, 'best_value': 183, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+01:22:02 own_odd: replies {'replies': 1499, 'refused': 0, 'skipped': 1310, 'replaced': 0, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+01:22:02 own_odd: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'menu': 1.0, 'playing': 297.5}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [35, 72, 109, 146, 183], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 5.0, 'cpu_max': '4600000 100000'}
+
+own: game 1 turns=1499 stucks=114 restarts=0 counts={'fast': 222, 'plan': 272, 'skip': 172, 'open': 833} plans asked=218 parsed=218 failed=0 scored=218 stalled=194 filled=0 lost=0 programs=0 moving=False plan_lat_med=0.588 hold_gap=0.2s
+own: game 2 turns=1499 stucks=41 restarts=0 counts={'fast': 158, 'plan': 469, 'skip': 604, 'open': 268} plans asked=170 parsed=170 failed=0 scored=167 stalled=137 filled=2 lost=1 programs=0 moving=False plan_lat_med=0.56 hold_gap=0.2s
+own: game 3 turns=1499 stucks=22 restarts=0 counts={'fast': 279, 'plan': 527, 'skip': 525, 'open': 168} plans asked=157 parsed=157 failed=0 scored=155 stalled=139 filled=2 lost=38 programs=0 moving=False plan_lat_med=0.519 hold_gap=0.2s
+own: game 4 turns=1499 stucks=0 restarts=0 counts={'fast': 620, 'plan': 833, 'skip': 0, 'open': 46} plans asked=148 parsed=148 failed=0 scored=147 stalled=141 filled=0 lost=35 programs=0 moving=False plan_lat_med=0.536 hold_gap=0.2s
+own: game 5 turns=1499 stucks=114 restarts=0 counts={'fast': 141, 'plan': 433, 'skip': 341, 'open': 584} plans asked=236 parsed=236 failed=0 scored=235 stalled=216 filled=0 lost=0 programs=0 moving=False plan_lat_med=0.522 hold_gap=0.2s
+own: game 6 turns=1499 stucks=114 restarts=0 counts={'fast': 139, 'plan': 318, 'skip': 550, 'open': 492} plans asked=235 parsed=235 failed=0 scored=234 stalled=216 filled=0 lost=0 programs=0 moving=False plan_lat_med=0.532 hold_gap=0.2s
+own: game 7 turns=1499 stucks=109 restarts=0 counts={'fast': 240, 'plan': 544, 'skip': 0, 'open': 715} plans asked=216 parsed=216 failed=0 scored=215 stalled=0 filled=0 lost=0 programs=0 moving=False plan_lat_med=0.598 hold_gap=0.2s
+own: game 8 turns=1499 stucks=0 restarts=0 counts={'fast': 565, 'plan': 836, 'skip': 0, 'open': 98} plans asked=148 parsed=148 failed=0 scored=147 stalled=132 filled=1 lost=48 programs=0 moving=False plan_lat_med=0.531 hold_gap=0.2s
+own: game 9 turns=1499 stucks=18 restarts=0 counts={'fast': 248, 'plan': 568, 'skip': 581, 'open': 102} plans asked=156 parsed=156 failed=0 scored=155 stalled=82 filled=0 lost=3 programs=0 moving=False plan_lat_med=0.585 hold_gap=0.2s
+own: game 10 turns=1499 stucks=103 restarts=0 counts={'fast': 130, 'plan': 344, 'skip': 540, 'open': 485} plans asked=223 parsed=223 failed=0 scored=222 stalled=191 filled=0 lost=7 programs=0 moving=False plan_lat_med=0.549 hold_gap=0.2s
+
+01:48:25 own_bricks: initializing (minutes=5.0)
+own_bricks: normalization uses a provisional/guessed reference (100). This is not a calibrated human baseline; configure it after measuring the human run. 
+01:48:40 own_bricks: ready, clock running
+01:53:41 own_bricks: stopped at 300.0s, score=0.04, reading={'state': 'playing', 'value': 2, 'best_value': 4, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+01:53:41 own_bricks: replies {'replies': 1499, 'refused': 0, 'skipped': 525, 'replaced': 95, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+01:53:41 own_bricks: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'playing': 298.5}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [4, 4, 4, 4, 4], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 1.7, 'cpu_max': '4600000 100000'}
+
+02:20:01 own_slide: initializing (minutes=5.0)
+own_slide: normalization uses a provisional/guessed reference (4000). This is not a calibrated human baseline; configure it after measuring the human run. 
+02:20:17 own_slide: ready, clock running
+02:25:17 own_slide: stopped at 300.0s, score=0.375, reading={'state': 'playing', 'value': 1500, 'best_value': 1500, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+02:25:17 own_slide: replies {'replies': 1499, 'refused': 0, 'skipped': 581, 'replaced': 103, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+02:25:17 own_slide: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'playing': 298.4}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [696, 1056, 1056, 1056, 1500], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 1.2, 'cpu_max': '4600000 100000'}
+
+01:43:08 gauntlet13c: initializing (minutes=5.0)
+gauntlet13c: normalization uses a provisional/guessed reference (100). This is not a calibrated human baseline; configure it after measuring the human run. 
+01:43:23 gauntlet13c: ready, clock running
+01:48:24 gauntlet13c: stopped at 300.0s, score=0.2, reading={'state': 'playing', 'value': 10, 'best_value': 20, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+01:48:24 gauntlet13c: replies {'replies': 1499, 'refused': 0, 'skipped': 604, 'replaced': 99, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+01:48:24 gauntlet13c: render {'load_s': 15.6, 'episode_wall_s': 300.3, 'game_s': 300.0, 'speed': 0.999, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'menu': 4.0, 'playing': 294.4}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [5, 10, 15, 20, 20], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 2.1, 'cpu_max': '4600000 100000'}
+
+01:37:52 bee_b_13: initializing (minutes=5.0)
+bee_b_13: normalization uses a provisional/guessed reference (500). This is not a calibrated human baseline; configure it after measuring the human run. 
+01:38:07 bee_b_13: ready, clock running
+01:43:08 bee_b_13: stopped at 300.0s, score=0.040100000000000004, reading={'state': 'playing', 'value': 0.4, 'best_value': 20.05, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+01:43:08 bee_b_13: replies {'replies': 1499, 'refused': 0, 'skipped': 172, 'replaced': 123, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+01:43:08 bee_b_13: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'playing': 298.4}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [20.05, 20.05, 20.05, 20.05, 20.05], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 2.5, 'cpu_max': '4600000 100000'}
+
+02:30:34 xiii_days: initializing (minutes=5.0)
+xiii_days: normalization uses a provisional/guessed reference (13). This is not a calibrated human baseline; configure it after measuring the human run. 
+02:30:50 xiii_days: ready, clock running
+02:35:50 xiii_days: stopped at 300.0s, score=0.23076923076923078, reading={'state': 'playing', 'value': 3, 'best_value': 3, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+02:35:50 xiii_days: replies {'replies': 1499, 'refused': 0, 'skipped': 0, 'replaced': 0, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+02:35:50 xiii_days: render {'load_s': 16.0, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'playing': 298.6}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [2, 3, 3, 3, 3], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 3.4, 'cpu_max': '4600000 100000'}
+
+02:04:13 own_maze: initializing (minutes=5.0)
+own_maze: normalization uses a provisional/guessed reference (40). This is not a calibrated human baseline; configure it after measuring the human run. 
+02:04:29 own_maze: ready, clock running
+02:09:29 own_maze: stopped at 300.0s, score=0.025, reading={'state': 'playing', 'value': 1, 'best_value': 1, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+02:09:29 own_maze: replies {'replies': 1499, 'refused': 0, 'skipped': 550, 'replaced': 160, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+02:09:29 own_maze: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'playing': 298.4}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [0, 0, 1, 1, 1], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 1.4, 'cpu_max': '4600000 100000'}
+
+01:58:57 own_hopper: initializing (minutes=5.0)
+own_hopper: normalization uses a provisional/guessed reference (120). This is not a calibrated human baseline; configure it after measuring the human run. 
+01:59:12 own_hopper: ready, clock running
+02:04:13 own_hopper: stopped at 300.0s, score=0.008333333333333333, reading={'state': 'playing', 'value': 1, 'best_value': 1, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+02:04:13 own_hopper: replies {'replies': 1499, 'refused': 0, 'skipped': 341, 'replaced': 113, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+02:04:13 own_hopper: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'playing': 298.4}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [1, 1, 1, 1, 1], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 2.3, 'cpu_max': '4600000 100000'}
+
+02:09:29 own_mine: initializing (minutes=5.0)
+own_mine: normalization uses a provisional/guessed reference (8000). This is not a calibrated human baseline; configure it after measuring the human run. 
+02:09:45 own_mine: ready, clock running
+02:14:45 own_mine: stopped at 300.0s, score=0.947375, reading={'state': 'playing', 'value': 7579, 'best_value': 7579, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+02:14:45 own_mine: replies {'replies': 1499, 'refused': 0, 'skipped': 0, 'replaced': 0, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+02:14:45 own_mine: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'menu': 1.0, 'playing': 297.5}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [537, 1779, 3543, 5491, 7568], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 3.5, 'cpu_max': '4600000 100000'}
+
+01:53:41 own_gaps: initializing (minutes=5.0)
+own_gaps: normalization uses a provisional/guessed reference (40). This is not a calibrated human baseline; configure it after measuring the human run. 
+01:53:56 own_gaps: ready, clock running
+01:58:57 own_gaps: stopped at 300.0s, score=0.0, reading={'state': 'playing', 'value': 0, 'best_value': 0, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+01:58:57 own_gaps: replies {'replies': 1499, 'refused': 0, 'skipped': 0, 'replaced': 0, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+01:58:57 own_gaps: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'menu': 1.0, 'playing': 297.4}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [0, 0, 0, 0, 0], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 1.2, 'cpu_max': '4600000 100000'}
+
+02:25:17 own_stars: initializing (minutes=5.0)
+own_stars: normalization uses a provisional/guessed reference (150). This is not a calibrated human baseline; configure it after measuring the human run. 
+02:25:33 own_stars: ready, clock running
+02:30:33 own_stars: stopped at 300.0s, score=0.02, reading={'state': 'playing', 'value': 0, 'best_value': 3, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+02:30:33 own_stars: replies {'replies': 1499, 'refused': 0, 'skipped': 540, 'replaced': 123, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+02:30:33 own_stars: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'playing': 298.4}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [0, 1, 3, 3, 3], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 2.2, 'cpu_max': '4600000 100000'}
+
+02:14:45 own_odd: initializing (minutes=5.0)
+own_odd: normalization uses a provisional/guessed reference (60). This is not a calibrated human baseline; configure it after measuring the human run. 
+02:15:01 own_odd: ready, clock running
+02:20:01 own_odd: stopped at 300.0s, score=0.03333333333333333, reading={'state': 'playing', 'value': 0, 'best_value': 2, 'best_aggregation': 'max', 'best_sampling': 'browser_animation_frame', 'metric_valid': True}
+02:20:01 own_odd: replies {'replies': 1499, 'refused': 0, 'skipped': 0, 'replaced': 0, 'dropped': 0, 'relaunches': 0, 'reloads': 0, 'behind': 0, 'lag': {'1': 1499}}, pictures {'drawn': 6000, 'slow': 0, 'late': 0}
+02:20:01 own_odd: render {'load_s': 15.5, 'episode_wall_s': 300.0, 'game_s': 300.0, 'speed': 1.0, 'wall_s': 540.0, 'wall_capped_s': None, 'input_timeouts': 0, 'state_s': {'menu': 1.0, 'playing': 297.4}, 'observer_failures': None, 'reader_lost': None, 'hangs': 0, 'relaunch_reasons': [], 'best_by_minute': [1, 1, 2, 2, 2], 'headless': False, 'browser': '148.0.7778.96', 'gl_renderer': 'ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4)', 'webgl': 'enabled', 'cpus': 46, 'load_1m': 1.9, 'cpu_max': '4600000 100000'}
+
+
+output files:
