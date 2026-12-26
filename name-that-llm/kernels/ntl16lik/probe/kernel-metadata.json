@@ -1,0 +1,23 @@
+{
+ "id": "yasunorim/ntl16-lik-probe",
+ "title": "ntl16-lik-probe",
+ "code_file": "main.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_tpu": false,
+ "machine_shape": "NvidiaTeslaT4",
+ "enable_internet": false,
+ "dataset_sources": [],
+ "competition_sources": [
+  "name-that-llm"
+ ],
+ "kernel_sources": [],
+ "model_sources": [
+  "google/gemma-3/Transformers/gemma-3-4b-pt/1",
+  "metaresearch/llama-3.2/Transformers/3b/1",
+  "google/gemma-4/Transformers/gemma-4-e4b/1",
+  "qwen-lm/qwen-3/Transformers/4b-base/1"
+ ]
+}
