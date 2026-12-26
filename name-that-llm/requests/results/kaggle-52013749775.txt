@@ -1,0 +1,165 @@
+request: status-gn-812262149
+run: 52013749775  status: success  action: status  dir: name-that-llm/.  submit: no
+kernel:   version: 
+memo: Status: log of the finished QCC chemistry kernel qcc-chem-gn-8, because the cloud gets 429. No submission.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-12-26 08:46:54.570000,"ntl13-all18: ntl12-glmlik (LB 0.588) with ONE part swapped: own Qwen3-4B LoRA reader adapter from our TPU session ntl13-tpu (own JAX trainer, all 229,152 usable Open Pool v19 rows of the 18 models), same weight 8.0. Check vs JAX train logits r 0.99999 argmax 1.0. OOF +0.0218 [0.011,0.032]. Hypothesis: LB +0.015 or more (about 0.61). Own decision code ~100% (#26)",SubmissionStatus.COMPLETE,0.625,
+submission.parquet,2026-12-22 06:00:12.903000,ntl12-glmlik: ntl10-qlr4 + own GLM-5.3-Flash/GLM-5.3 likelihood reader (OOF +0.055) v1 one pass (#26) [run 50985798146],SubmissionStatus.COMPLETE,0.588,
+submission.parquet,2026-12-19 15:39:18.783000,ntl10-qlr4: own stack + rel + pool 18-class + within-family + own Qwen3-4B LoRA reader trained on Open Pool v19 (#26) [run 50496718877],SubmissionStatus.COMPLETE,0.555,
+submission.parquet,2026-12-19 06:52:33.853000,"ntl9-qlr: own stack + own Qwen3-1.7B LoRA reader (w 4, OOF +0.103) on Open Pool v19 (#26) [run 50451181782]",SubmissionStatus.COMPLETE,0.538,
+submission.parquet,2026-12-12 17:04:41.527000,"ntl7-prel: own stack + rel + pool 18-class + within-family + prompt-centred pool readers (style, SVD n-grams), Open Pool v19 as data (#26) [run 48994895077]",SubmissionStatus.COMPLETE,0.471,
+submission.parquet,2026-12-12 09:10:29.357000,"ntl6-p18famev: own stack + rel + own pool 18-class reader + own within-family readers, Open Pool v19 as data (#26) [run 48951917744]",SubmissionStatus.COMPLETE,0.473,
+submission.parquet,2026-12-12 08:36:42.207000,ntl6-famev: own TF-IDF stack + rel head + own within-family readers fit on Open Pool v19 (data only) (#26) [run 48946531304],SubmissionStatus.COMPLETE,0.458,
+submission.parquet,2026-12-08 07:32:07.867000,"ntl4-pin-distinct: public 0.730 stack (credited) + Open Pool pinned to v19 (dennis6886 idea, credited) + own distinct-pair rule (#26) [run 48011100995]",SubmissionStatus.COMPLETE,0.722,
+submission.parquet,2026-12-07 18:45:43.543000,ntl3-guard: public 0.730 stack (credited) + own V1 guard (V1 may only move labels inside the GLM pair) (#26) [run 47894176133],SubmissionStatus.COMPLETE,0.699,
+submission.parquet,2026-12-05 22:24:40.253000,"ntl2-cover: public 0.730 stack (credited) + own pool-cover SVC refit, label clean-up, topic retrieval (#33) [run 47576618274]",SubmissionStatus.COMPLETE,0.716,
+submission.parquet,2026-12-05 03:01:04.870000,ntl1-rel: public 0.730 stack (credited) + own prompt-relative style head (#29) [run 47470674599],SubmissionStatus.COMPLETE,0.724,
+submission.parquet,2026-12-04 16:24:28.313000,"ntl0-rel: own TF-IDF stack + prompt-relative stylometric head (pair of ntl0-argmax 0.424, #26) [run 47363782042]",SubmissionStatus.COMPLETE,0.451,
+submission.parquet,2026-12-04 13:39:48.017000,ntl0-pair: own TF-IDF stack + pair pull (repeated model on one prompt shares evidence); pair of ntl0-argmax 0.424 [run 47334470511],SubmissionStatus.COMPLETE,0.423,
+qcc-chem-gn-8: yasunorim/qcc-chem-gn-8 has status "KernelWorkerStatus.COMPLETE"
+/tmp/pout/summary.json
+/tmp/pout/qcc-chem-gn-8.log
+== /tmp/pout/summary.json
+{"stages": [[[72, 41, 6], 0.019264338293522244], [[72, 40, 6], 0.020861481988275817], [[72, 39, 6], 0.02254255373397935], [[72, 38, 6], 0.024344516121077464], [[72, 37, 6], 0.026300267238290945], [[72, 36, 6], 0.023831297272437872]], "seconds": 23041.265590429306}
+log "[  16659s] step 1700 e2 0.02442 mu 8.9e-05\n"
+log "[  17036s] step 1750 e2 0.02437 mu 7.9e-05\n"
+log "[  17413s] step 1800 e2 0.02433 mu 7.0e-05\n"
+log "[  17790s] step 1850 e2 0.02429 mu 6.2e-05\n"
+log "[  18169s] step 1900 e2 0.02425 mu 5.5e-05\n"
+log "[  18545s] step 1950 e2 0.02421 mu 4.9e-05\n"
+log "[  18922s] step 2000 e2 0.02418 mu 4.4e-05\n"
+log "[  19299s] step 2050 e2 0.02414 mu 3.9e-05\n"
+log "[  19676s] step 2100 e2 0.02410 mu 3.4e-05\n"
+log "[  20053s] step 2150 e2 0.02407 mu 3.1e-05\n"
+log "[  20429s] step 2200 e2 0.02404 mu 2.7e-05\n"
+log "[  20806s] step 2250 e2 0.02401 mu 2.4e-04\n"
+log "[  21183s] step 2300 e2 0.02397 mu 2.1e-04\n"
+log "[  21559s] step 2350 e2 0.02394 mu 1.9e-04\n"
+log "[  21941s] step 2400 e2 0.02391 mu 1.7e-04\n"
+log "[  22318s] step 2450 e2 0.02388 mu 1.5e-04\n"
+log "[  22694s] step 2500 e2 0.02386 mu 1.3e-04\n"
+log "[  23041s] budget reached\n"
+log "[  23041s] done [((72, 41, 6), 0.019264338293522244), ((72, 40, 6), 0.020861481988275817), ((72, 39, 6), 0.02254255373397935), ((72, 38, 6), 0.024344516121077464), ((72, 37, 6), 0.026300267238290945), ((72, 36, 6), 0.023831297272437872)]\n"
+log "/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"
+log "  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"
+log "/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"
+log "  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"
+log "[NbConvertApp] Converting notebook __script__.ipynb to html\n"
+log "[NbConvertApp] Writing 333443 bytes to __results__.html\n"
+[     26s] reference ready, |T| 12.1842
+[     26s] pruned to B=41
+[     28s] fit start shape (72, 41, 6) e2 0.20291
+[     37s] step 0 e2 0.04059 mu 5.0e-04
+[    420s] step 50 e2 0.01958 mu 4.4e-05
+[    797s] step 99 e2 0.01926 mu 7.9e-05
+[    797s] pruned to B=40
+[    799s] fit start shape (72, 40, 6) e2 0.20993
+[    808s] step 0 e2 0.04322 mu 5.0e-04
+[   1189s] step 50 e2 0.02140 mu 4.4e-05
+[   1563s] step 99 e2 0.02086 mu 7.9e-05
+[   1563s] pruned to B=39
+[   1566s] fit start shape (72, 39, 6) e2 0.25346
+[   1574s] step 0 e2 0.06051 mu 5.0e-04
+[   1956s] step 50 e2 0.02307 mu 4.4e-05
+[   2329s] step 99 e2 0.02254 mu 7.9e-05
+[   2329s] pruned to B=38
+[   2332s] fit start shape (72, 38, 6) e2 0.27527
+[   2340s] step 0 e2 0.06816 mu 5.0e-04
+[   2720s] step 50 e2 0.02497 mu 4.4e-05
+[   3091s] step 99 e2 0.02434 mu 7.9e-05
+[   3091s] pruned to B=37
+[   3094s] fit start shape (72, 37, 6) e2 0.30757
+[   3103s] step 0 e2 0.06457 mu 5.0e-04
+[   3482s] step 50 e2 0.02695 mu 4.4e-04
+[   3853s] step 99 e2 0.02630 mu 7.9e-05
+[   3853s] pruned to B=36
+[   3855s] fit start shape (72, 36, 6) e2 0.29690
+[   3864s] step 0 e2 0.06736 mu 5.0e-04
+[   4242s] step 50 e2 0.02907 mu 4.4e-05
+[   4619s] step 100 e2 0.02818 mu 3.9e-05
+[   4995s] step 150 e2 0.02766 mu 3.5e-05
+[   5372s] step 200 e2 0.02729 mu 3.1e-05
+[   5749s] step 250 e2 0.02702 mu 2.8e-04
+[   6125s] step 300 e2 0.02678 mu 2.5e-04
+[   6501s] step 350 e2 0.02658 mu 2.2e-04
+[   6877s] step 400 e2 0.02641 mu 1.9e-04
+[   7253s] step 450 e2 0.02626 mu 1.7e-04
+[   7629s] step 500 e2 0.02613 mu 1.5e-04
+[   8005s] step 550 e2 0.02600 mu 1.4e-04
+[   8381s] step 600 e2 0.02588 mu 1.2e-04
+[   8757s] step 650 e2 0.02578 mu 1.1e-04
+[   9134s] step 700 e2 0.02567 mu 9.5e-05
+[   9510s] step 750 e2 0.02558 mu 8.4e-05
+[   9886s] step 800 e2 0.02549 mu 7.5e-05
+[  10261s] step 850 e2 0.02540 mu 6.7e-05
+[  10637s] step 900 e2 0.02532 mu 5.9e-05
+[  11013s] step 950 e2 0.02524 mu 5.3e-05
+[  11389s] step 1000 e2 0.02517 mu 4.7e-05
+[  11765s] step 1050 e2 0.02510 mu 4.1e-04
+[  12141s] step 1100 e2 0.02504 mu 3.7e-05
+[  12517s] step 1150 e2 0.02497 mu 3.3e-04
+[  12893s] step 1200 e2 0.02491 mu 2.9e-04
+[  13269s] step 1250 e2 0.02486 mu 2.6e-04
+[  13645s] step 1300 e2 0.02480 mu 2.3e-04
+[  14022s] step 1350 e2 0.02474 mu 2.0e-04
+[  14398s] step 1400 e2 0.02469 mu 1.8e-04
+[  14775s] step 1450 e2 0.02465 mu 1.6e-04
+[  15151s] step 1500 e2 0.02460 mu 1.4e-04
+[  15527s] step 1550 e2 0.02455 mu 1.3e-04
+[  15904s] step 1600 e2 0.02450 mu 1.1e-0
+...
+tep 450 e2 0.02626 mu 1.7e-04
+[   7629s] step 500 e2 0.02613 mu 1.5e-04
+[   8005s] step 550 e2 0.02600 mu 1.4e-04
+[   8381s] step 600 e2 0.02588 mu 1.2e-04
+[   8757s] step 650 e2 0.02578 mu 1.1e-04
+[   9134s] step 700 e2 0.02567 mu 9.5e-05
+[   9510s] step 750 e2 0.02558 mu 8.4e-05
+[   9886s] step 800 e2 0.02549 mu 7.5e-05
+[  10261s] step 850 e2 0.02540 mu 6.7e-05
+[  10637s] step 900 e2 0.02532 mu 5.9e-05
+[  11013s] step 950 e2 0.02524 mu 5.3e-05
+[  11389s] step 1000 e2 0.02517 mu 4.7e-05
+[  11765s] step 1050 e2 0.02510 mu 4.1e-04
+[  12141s] step 1100 e2 0.02504 mu 3.7e-05
+[  12517s] step 1150 e2 0.02497 mu 3.3e-04
+[  12893s] step 1200 e2 0.02491 mu 2.9e-04
+[  13269s] step 1250 e2 0.02486 mu 2.6e-04
+[  13645s] step 1300 e2 0.02480 mu 2.3e-04
+[  14022s] step 1350 e2 0.02474 mu 2.0e-04
+[  14398s] step 1400 e2 0.02469 mu 1.8e-04
+[  14775s] step 1450 e2 0.02465 mu 1.6e-04
+[  15151s] step 1500 e2 0.02460 mu 1.4e-04
+[  15527s] step 1550 e2 0.02455 mu 1.3e-04
+[  15904s] step 1600 e2 0.02450 mu 1.1e-04
+[  16282s] step 1650 e2 0.02446 mu 1.0e-04
+[  16659s] step 1700 e2 0.02442 mu 8.9e-05
+[  17036s] step 1750 e2 0.02437 mu 7.9e-05
+[  17413s] step 1800 e2 0.02433 mu 7.0e-05
+[  17790s] step 1850 e2 0.02429 mu 6.2e-05
+[  18169s] step 1900 e2 0.02425 mu 5.5e-05
+[  18545s] step 1950 e2 0.02421 mu 4.9e-05
+[  18922s] step 2000 e2 0.02418 mu 4.4e-05
+[  19299s] step 2050 e2 0.02414 mu 3.9e-05
+[  19676s] step 2100 e2 0.02410 mu 3.4e-05
+[  20053s] step 2150 e2 0.02407 mu 3.1e-05
+[  20429s] step 2200 e2 0.02404 mu 2.7e-05
+[  20806s] step 2250 e2 0.02401 mu 2.4e-04
+[  21183s] step 2300 e2 0.02397 mu 2.1e-04
+[  21559s] step 2350 e2 0.02394 mu 1.9e-04
+[  21941s] step 2400 e2 0.02391 mu 1.7e-04
+[  22318s] step 2450 e2 0.02388 mu 1.5e-04
+[  22694s] step 2500 e2 0.02386 mu 1.3e-04
+[  23041s] budget reached
+[  23041s] done [((72, 41, 6), 0.019264338293522244), ((72, 40, 6), 0.020861481988275817), ((72, 39, 6), 0.02254255373397935), ((72, 38, 6), 0.024344516121077464), ((72, 37, 6), 0.026300267238290945), ((72, 36, 6), 0.023831297272437872)]
+/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __script__.ipynb to html
+[NbConvertApp] Writing 333443 bytes to __results__.html
+
+
+output files:
