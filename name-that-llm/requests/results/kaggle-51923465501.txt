@@ -1,0 +1,161 @@
+request: ntl13-status-1
+run: 51923465501  status: success  action: status  dir: name-that-llm/.  submit: no
+kernel:   version: 
+memo: Read the log of ntl13-all18 version 1 (complete) to see which 4B reader ran (all18 check line vs ntl10 fallback) before submitting; the cloud gets 429 on kernels/output since 01:20 UTC. No submission.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+fileName,date,description,status,publicScore,privateScore
+submission.parquet,2026-12-22 06:00:12.903000,ntl12-glmlik: ntl10-qlr4 + own GLM-5.3-Flash/GLM-5.3 likelihood reader (OOF +0.055) v1 one pass (#26) [run 50985798146],SubmissionStatus.COMPLETE,0.588,
+submission.parquet,2026-12-19 15:39:18.783000,ntl10-qlr4: own stack + rel + pool 18-class + within-family + own Qwen3-4B LoRA reader trained on Open Pool v19 (#26) [run 50496718877],SubmissionStatus.COMPLETE,0.555,
+submission.parquet,2026-12-19 06:52:33.853000,"ntl9-qlr: own stack + own Qwen3-1.7B LoRA reader (w 4, OOF +0.103) on Open Pool v19 (#26) [run 50451181782]",SubmissionStatus.COMPLETE,0.538,
+submission.parquet,2026-12-12 17:04:41.527000,"ntl7-prel: own stack + rel + pool 18-class + within-family + prompt-centred pool readers (style, SVD n-grams), Open Pool v19 as data (#26) [run 48994895077]",SubmissionStatus.COMPLETE,0.471,
+submission.parquet,2026-12-12 09:10:29.357000,"ntl6-p18famev: own stack + rel + own pool 18-class reader + own within-family readers, Open Pool v19 as data (#26) [run 48951917744]",SubmissionStatus.COMPLETE,0.473,
+submission.parquet,2026-12-12 08:36:42.207000,ntl6-famev: own TF-IDF stack + rel head + own within-family readers fit on Open Pool v19 (data only) (#26) [run 48946531304],SubmissionStatus.COMPLETE,0.458,
+submission.parquet,2026-12-08 07:32:07.867000,"ntl4-pin-distinct: public 0.730 stack (credited) + Open Pool pinned to v19 (dennis6886 idea, credited) + own distinct-pair rule (#26) [run 48011100995]",SubmissionStatus.COMPLETE,0.722,
+submission.parquet,2026-12-07 18:45:43.543000,ntl3-guard: public 0.730 stack (credited) + own V1 guard (V1 may only move labels inside the GLM pair) (#26) [run 47894176133],SubmissionStatus.COMPLETE,0.699,
+submission.parquet,2026-12-05 22:24:40.253000,"ntl2-cover: public 0.730 stack (credited) + own pool-cover SVC refit, label clean-up, topic retrieval (#33) [run 47576618274]",SubmissionStatus.COMPLETE,0.716,
+submission.parquet,2026-12-05 03:01:04.870000,ntl1-rel: public 0.730 stack (credited) + own prompt-relative style head (#29) [run 47470674599],SubmissionStatus.COMPLETE,0.724,
+submission.parquet,2026-12-04 16:24:28.313000,"ntl0-rel: own TF-IDF stack + prompt-relative stylometric head (pair of ntl0-argmax 0.424, #26) [run 47363782042]",SubmissionStatus.COMPLETE,0.451,
+submission.parquet,2026-12-04 13:39:48.017000,ntl0-pair: own TF-IDF stack + pair pull (repeated model on one prompt shares evidence); pair of ntl0-argmax 0.424 [run 47334470511],SubmissionStatus.COMPLETE,0.423,
+submission.parquet,2026-12-04 08:36:48.737000,"ntl0-assign: own TF-IDF stack + per-prompt Hungarian (pair of ntl0-argmax, #25; OOF +0.125) [run 47288885416]",SubmissionStatus.COMPLETE,0.366,
+ntl13-all18: yasunorim/ntl13-all18 has status "KernelWorkerStatus.COMPLETE"
+gga-owneval: yasunorim/gga-owneval has status "KernelWorkerStatus.COMPLETE"
+/tmp/pout/ntl10/oof_ids.csv
+/tmp/pout/ntl10/test_ids.csv
+/tmp/pout/ntl10/oof_meta.json
+/tmp/pout/ntl13-all18.log
+== /tmp/pout/ntl10/oof_meta.json
+{
+ "classes": [
+  "claude-fable-5",
+  "claude-opus-4-6",
+  "claude-opus-4-8",
+  "claude-opus-5",
+  "claude-sonnet-5",
+  "gemini-3.1-pro-preview",
+  "gemini-3.6-flash",
+  "gemini-3.7-flash",
+  "gemini-3.8-flash",
+  "glm-5.3",
+  "glm-5.3-flash",
+  "gpt-5.5",
+  "gpt-5.6-luna",
+  "gpt-5.6-sol",
+  "gpt-5.6-terra",
+  "gpt-6-astra",
+  "kimi-k3",
+  "qwen3.8-max"
+ ],
+ "oof_balanced_acc": 0.4508053691275167,
+ "l1": {
+  "svc": 0.4178598061148397,
+  "lr": 0.4263932388764604,
+  "nb": 0.2507805120556798
+ },
+ "extra_rows": 24443,
+ "extra_kept_per_fold": [
+  24129,
+  24137,
+  24215,
+  24206,
+  24178
+ ],
+ "seconds": 3213.508267879486
+}
+log "[   4523s]   layer 30 mla sparse wait-io 3s layer 7s total 511s attn/ffn/down [0.0, 1.0, 0.0]\n"
+log "[   4560s]   layer 35 mla sparse wait-io 3s layer 7s total 548s attn/ffn/down [0.0, 1.0, 0.0]\n"
+log "[   4598s]   layer 40 mla sparse wait-io 3s layer 7s total 585s attn/ffn/down [0.0, 1.0, 0.0]\n"
+log "[   4634s]   layer 45 mla sparse wait-io 3s layer 7s total 622s attn/ffn/down [0.0, 1.1, 0.0]\n"
+log "[   4672s]   layer 50 mla sparse wait-io 3s layer 7s total 659s attn/ffn/down [0.0, 1.0, 0.0]\n"
+log "[   4709s]   layer 55 mla sparse wait-io 3s layer 8s total 697s attn/ffn/down [0.0, 1.1, 0.0]\n"
+log "[   4746s]   layer 60 mla sparse wait-io 3s layer 8s total 734s attn/ffn/down [0.0, 1.1, 0.0]\n"
+log "[   4785s]   layer 65 mla sparse wait-io 3s layer 8s total 773s attn/ffn/down [0.0, 1.1, 0.0]\n"
+log "[   4823s]   layer 70 mla sparse wait-io 3s layer 7s total 810s attn/ffn/down [0.0, 1.1, 0.0]\n"
+log "[   4862s]   layer 75 mla sparse wait-io 3s layer 8s total 850s attn/ffn/down [0.0, 1.1, 0.0]\n"
+log "[   4875s]   layer 77 mla sparse wait-io 3s layer 5s total 863s attn/ffn/down [0.0, 1.0, 0.0]\n"
+log "[   4875s] pass 1 done 863s\n"
+log "[   4875s] glmflash done 863s\n"
+log "[   4876s] glm53 test scored 1306\n"
+log "[   4876s] glm lik reader: labels changed 0\n"
+log "[   4876s] famev: close rows 1 labels changed vs rel 3\n"
+log "[   4876s] wrote submission.parquet 3 {'claude-opus-4-8': 1, 'gpt-5.5': 1, 'gemini-3.1-pro-preview': 1}\n"
+log "/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"
+log "  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"
+log "/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"
+log "  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"
+log "[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"
+log "[NbConvertApp] Writing 95429 bytes to __notebook__.ipynb\n"
+log "[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"
+log "[NbConvertApp] Writing 518404 bytes to __results__.html\n"
+0.00s - Debugger warning: It seems that frozen modules are being used, which may
+0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off
+0.00s - to python to disable frozen modules.
+0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.
+0.00s - Debugger warning: It seems that frozen modules are being used, which may
+0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off
+0.00s - to python to disable frozen modules.
+0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.
+[      4s] train 2699 test 3 extra 24443 cpus 4
+[     11s] extra kept per fold [24129, 24137, 24215, 24206, 24178]
+[   3209s] level 1 done
+[   3209s] L1 svc OOF balanced acc 0.4179
+[   3209s] L1 lr OOF balanced acc 0.4264
+[   3209s] L1 nb OOF balanced acc 0.2508
+[   3213s] L2 stack OOF balanced acc 0.4508  top-1 0.4509
+[   3214s] saved ['oof_ids.csv', 'oof_l1_lr.npy', 'oof_l1_nb.npy', 'oof_l1_svc.npy', 'oof_logp.npy', 'oof_meta.json', 'test_ids.csv', 'test_logp.npy']
+[   3214s] rel head failed, stack kept: AssertionError('dry run with 3 test rows: rel head needs >= 40 (runs on the hidden ~4,000-row rerun)')
+[   3221s] pool v19 rows 238750
+[   3266s] famev reader claude 15000
+[   3310s] famev reader gpt 15000
+[   3344s] famev reader gemini 12000
+[   3359s] famev reader glm 6000
+[   3457s] pool 18-class reader 27000
+[   3561s] qlr4 merged copy on cuda:0 lora layers 252
+[   3566s] qlr4 merged copy on cuda:1 lora layers 252
+[   3570s] qlr4 reader rows 35 copies 2 ['cuda:0', 'cuda:1'] minutes 1.4 train-side report 0.5938 steps 14322
+[   3570s] ntl13 all18 check vs JAX train logits: mean r 0.99999 argmax agree 1.0 need 0.98 0.85
+[   3570s] qlr4 reader (ntl13-tpu qlr_all18): labels changed 2
+[   3570s] ntl12 RAM ['MemTotal:       32869160 kB', 'MemFree:        14328084 kB', 'MemAvailable:   28433356 kB']
+[   3573s] glmflash: 3 rows, 445 tokens, prefix 29 tokens, 2 GPU, orders (0,)
+[   3771s] pass 1/1: 3 rows, 1 batches, 445 tokens
+[   3772s]   layer  0 linear dense wait-io 1s layer 2s total 201s attn/ffn/down [0.5, 0.0, 0.1]
+[   3773s]   layer  1 linear dense wait-io 0s layer 0s total 201s attn/ffn/down [0.1, 0.0, 0.0]
+[   3774s]   layer  2 linear dense wait-io 0s layer 1s total 202s attn/ffn/down [0.1, 0.0, 0.0]
+[   3783s]   layer  3 deepse sparse wait-io 4s layer 9s total 212s attn/ffn/down [0.0, 1.4, 0.0]
+[   3788s]   layer  4 linear sparse wait-io 1s layer 5s
+...
+ttn/ffn/down [0.0, 1.1, 0.0]
+[   4330s]   layer  4 mla sparse wait-io 1s layer 6s total 318s attn/ffn/down [0.0, 1.1, 0.0]
+[   4338s]   layer  5 mla sparse wait-io 3s layer 8s total 325s attn/ffn/down [0.0, 1.2, 0.0]
+[   4375s]   layer 10 mla sparse wait-io 3s layer 7s total 362s attn/ffn/down [0.0, 1.1, 0.0]
+[   4411s]   layer 15 mla sparse wait-io 3s layer 7s total 399s attn/ffn/down [0.0, 1.0, 0.0]
+[   4448s]   layer 20 mla sparse wait-io 3s layer 7s total 436s attn/ffn/down [0.0, 1.0, 0.0]
+[   4485s]   layer 25 mla sparse wait-io 3s layer 7s total 473s attn/ffn/down [0.0, 1.1, 0.0]
+[   4523s]   layer 30 mla sparse wait-io 3s layer 7s total 511s attn/ffn/down [0.0, 1.0, 0.0]
+[   4560s]   layer 35 mla sparse wait-io 3s layer 7s total 548s attn/ffn/down [0.0, 1.0, 0.0]
+[   4598s]   layer 40 mla sparse wait-io 3s layer 7s total 585s attn/ffn/down [0.0, 1.0, 0.0]
+[   4634s]   layer 45 mla sparse wait-io 3s layer 7s total 622s attn/ffn/down [0.0, 1.1, 0.0]
+[   4672s]   layer 50 mla sparse wait-io 3s layer 7s total 659s attn/ffn/down [0.0, 1.0, 0.0]
+[   4709s]   layer 55 mla sparse wait-io 3s layer 8s total 697s attn/ffn/down [0.0, 1.1, 0.0]
+[   4746s]   layer 60 mla sparse wait-io 3s layer 8s total 734s attn/ffn/down [0.0, 1.1, 0.0]
+[   4785s]   layer 65 mla sparse wait-io 3s layer 8s total 773s attn/ffn/down [0.0, 1.1, 0.0]
+[   4823s]   layer 70 mla sparse wait-io 3s layer 7s total 810s attn/ffn/down [0.0, 1.1, 0.0]
+[   4862s]   layer 75 mla sparse wait-io 3s layer 8s total 850s attn/ffn/down [0.0, 1.1, 0.0]
+[   4875s]   layer 77 mla sparse wait-io 3s layer 5s total 863s attn/ffn/down [0.0, 1.0, 0.0]
+[   4875s] pass 1 done 863s
+[   4875s] glmflash done 863s
+[   4876s] glm53 test scored 1306
+[   4876s] glm lik reader: labels changed 0
+[   4876s] famev: close rows 1 labels changed vs rel 3
+[   4876s] wrote submission.parquet 3 {'claude-opus-4-8': 1, 'gpt-5.5': 1, 'gemini-3.1-pro-preview': 1}
+/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __notebook__.ipynb to notebook
+[NbConvertApp] Writing 95429 bytes to __notebook__.ipynb
+[NbConvertApp] Converting notebook __notebook__.ipynb to html
+[NbConvertApp] Writing 518404 bytes to __results__.html
+
+
+output files:
