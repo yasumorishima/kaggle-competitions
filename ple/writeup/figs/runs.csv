@@ -1,0 +1,20 @@
+config,task,where,input_tokens,output_tokens,agent_seconds,valid,reward,outcome
+no model,cooling-water-flush-plan,cloud CPU,0,0,,0,0,files read; fails a content check
+no model,data-center-site-model,cloud CPU,0,0,,0,0,files read; fails a content check
+no model,data-hall-device-takeoff,cloud CPU,0,0,,0,0,files read; fails a content check
+no model,data-hall-mep-routing,cloud CPU,0,0,,0,0,project stub not replaced
+no model,data-hall-mep-routing-offset,cloud CPU,0,0,,0,0,project stub not replaced
+no model,division-26-specifications,cloud CPU,0,0,,0,0,files read; fails a content check
+no model,frame-extension-method,cloud CPU,0,0,,1,0,valid; reward 0
+no model,heat-rejection-life-cycle-cost,cloud CPU,0,0,,0,0,files read; fails a content check
+no model,mv-conveyance-study,cloud CPU,0,0,,1,0,valid; reward 0
+no model,roof-deck-design,cloud CPU,0,0,,0,0,files read; fails a content check
+no model,seismic-diaphragm-shear,cloud CPU,0,0,,1,0.0588,valid; reward from template content
+no model,wind-diaphragm-shear,cloud CPU,0,0,,0,0,files read; fails a content check
+Gemma 4 26B A4B 3-bit,wind-diaphragm-shear,cloud CPU,130572,11125,21577,0,0,no file in time
+Gemma 4 26B A4B 3-bit,roof-deck-design,cloud CPU,91003,9292,21578,0,0,no file in time
+Gemma 4 26B A4B 3-bit,seismic-diaphragm-shear,cloud CPU,11674,1173,12755,0,0,no file in time (earlier harness)
+Gemma 4 26B A4B 3-bit,cooling-water-flush-plan,cloud CPU,81730,10697,21493,0,0,model server crashed; file fails a content check
+Gemma 4 26B A4B 3-bit,division-26-specifications,cloud CPU,147323,11468,21489,0,0,file fails a content check
+Gemma 4 26B A4B 3-bit,mv-conveyance-study,GitHub Actions (no format repair),234079,24575,11047,0,0,grader cannot open the package
+Gemma 4 26B A4B 3-bit,mv-conveyance-study,GitHub Actions (format repair),770766,73077,,1,0,valid; 9 of 11 sheets empty; graded locally
