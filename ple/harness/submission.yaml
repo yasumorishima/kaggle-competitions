@@ -1,5 +1,5 @@
 name: ledger-harness
-model_api: google-cloud/gemma-4-26b
+model_api: google-cloud/gemini-4-hydrogen
 install: >-
   uv venv --python 3.12 /opt/harness/venv
   && uv pip install --python /opt/harness/venv/bin/python -r {src}/requirements.txt
