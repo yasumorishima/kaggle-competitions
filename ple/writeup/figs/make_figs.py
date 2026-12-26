@@ -61,7 +61,7 @@ def fig1():
         y = 4.35 - i * 1.0
         box(ax, 6.75, y, 2.95, 0.85, t, b, accent=(i != 2), fs=9.5)
     # arrows
-    path(ax, [(2.1, 4.8), (3.35, 4.8)], "WebSocket", tpos=(2.52, 4.72), va="top")
+    path(ax, [(2.1, 4.8), (3.35, 4.8)], "Web-\nSocket", tpos=(2.6, 4.72), va="top")
     ax.add_patch(FancyArrowPatch((3.35, 4.8), (2.1, 4.8), arrowstyle="-|>", mutation_scale=12, lw=1.3, color=INK2, shrinkA=0, shrinkB=0))
     path(ax, [(1.1, 4.2), (1.1, 3.7)], "exec / write", tpos=(1.2, 3.95), ha="left")
     path(ax, [(4.65, 4.3), (4.65, 3.8)])
