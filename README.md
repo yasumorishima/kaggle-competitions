@@ -233,6 +233,14 @@ Given MS/MS spectra of a molecule, rank up to 25 candidate structures. Hidden te
 - The text is 1,981 of 2,000 words, and 94 of 94 quoted numbers reproduce from the notebook.
 - Next: rewrite how the hoop feature was chosen, to match the record (it was fixed after looking at 30 features), with a permutation-corrected p-value. Then a mock judging pass.
 
+### Physical-Engineering's Last Exam (Active)
+
+**Deadline:** 2027-01-05 | **Judged** (no medals; prize pool). Writeup submitted 2026-12-26.
+
+- **Entry repository (harness + dev artifacts):** [yasumorishima/ple-ledger-harness](https://github.com/yasumorishima/ple-ledger-harness)
+- **Writeup:** [Ledger harness: a checklist-driven agent loop for long engineering deliverables](https://www.kaggle.com/competitions/physical-engineerings-last-exam/writeups/ledger-harness-a-checklist-driven-agent-loop-for)
+- Working copy of the harness, the Writeup draft and its figures: [`ple/`](ple) (`ple/harness/`, `ple/writeup/`). Task data and grader code are not in either repository.
+
 ### Gemma 4 Agent (Ended 2026-12-02)
 
 A coding agent on Gemma 4, scored on held-out issues by the organizer. The final two were v31 (public **0.20**) and v21-3 (0.18), chosen from different designs. One submission covers about 58 issues (0.017 each), so versions between 0.15 and 0.20 could not be told apart. Lesson: build a local paired check in the first week. Code is in [`gemma4-agent/`](gemma4-agent).
