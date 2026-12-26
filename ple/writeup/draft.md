@@ -155,7 +155,7 @@ sets a 250k-token working context and sends thought signatures back unchanged.
 
 ## 6. Reproducing
 
-Repository: [REPO URL]. It holds the harness (`submission.yaml`, `serve.py`, `harness.py`), the offline test
-(`pip install -r requirements.txt`, then `python3 tests/test_net.py`) and the script that draws the figures. `uv run python -m kit check <entry>` builds
+Repository: https://github.com/yasumorishima/ple-ledger-harness. It holds the harness (`submission.yaml`, `serve.py`, `harness.py`), the offline test
+(`pip install -r requirements.txt`, then `python3 tests/test_net.py`), and `artifacts/`: the no-model outputs for the 9 deterministically graded dev tasks that produce a file (judge-graded tasks are absent, because grading them needs a judge model). `uv run python -m kit check <entry>` builds
 and smoke-tests the harness; `uv run python eval/run.py <entry>` runs the dev set and writes `artifacts/`, which
 `uv run python -m kit artifacts <entry>` checks. All harness code is our own (Apache-2.0).
