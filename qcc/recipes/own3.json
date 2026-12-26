@@ -1,0 +1,17 @@
+{
+ "comment": "own3 (12-26, user approved 'はい、自前の版を出して'): all three circuits from our own code, record by sha256 only (the circuits stay in the scratchpad: the chemistry is derived from the organiser integrals). invsqrt = s36m (inv_own_build2.py + data/invsqrt/E36m.npy, verifier PASS 181,630.27, Q 100, 64 shots/x). chemistry = h10 (72,42,6) 10-bit J=10 (PASS 1.9015e9, lambda_eff 47.96, T 54,685, Q 725). DQI = Q-C v5 tools/dqi_own_gen5.py <host> 12 70 4095 (PASS 1.1515e13, Q 2,220, T 1,961,330, failures 0 / 102,400, salt ''). submission.zip sha256 83e2570afddb3040f2a9f33d630d15ba78095fadae6ece02b81830c9a8a1ccfa (ZIP_DEFLATED, 107,128,828 bytes). Kaggle ref 60477416. Expected LB ~3.50 (cost ratios vs c12b: invsqrt 3.02x, chem 7.79x, DQI 37.75x).",
+ "zip_sha256": "83e2570afddb3040f2a9f33d630d15ba78095fadae6ece02b81830c9a8a1ccfa",
+ "members": {
+  "dfthcsos/angle_k_0.kmb": "11b369d59359eea33cbca4d62caa7cd4d2c47db111108dc17a5924fe383d49f7",
+  "dfthcsos/angle_k_1.kmb": "008950e0e7862eea6504fae54aaf4709dff8125bdac434254d24e1da6f154b3a",
+  "dfthcsos/angle_k_2.kmb": "3aeafd745f65665e24aba8818414e83c15ad151a4db9c24ddc2bad3008b5dea3",
+  "dfthcsos/angle_k_3.kmb": "0c823e1bee4ea171b62ca393bc9114e57395c8d98c00313e43c137df88d5c4bf",
+  "dfthcsos/angle_k_4.kmb": "c83a538d7581af47c3211774712ee451b1360eaaafd31db2ba1cd632fa7518ec",
+  "dfthcsos/angle_k_5.kmb": "1988593a206a604f155f123deff1e341a14a6ff372488ce44b57c95e2e60842c",
+  "dfthcsos/angle_k_6.kmb": "7fa688b89b283f08edb84999988532f882fb7c7784710ab4bacf8a1205c425a7",
+  "dfthcsos/angle_k_7.kmb": "9ce0e6446887130a17877687c70e8904d989bf73c96df1259fdd669d59b91d20",
+  "dfthcsos/submission.npz": "ca7de4e827fd8bcb6a885ec2aea60aa0832162aa15ddf9ea6bbb640a2fbfa1da",
+  "dqi.kmb": "79db3e0030ed89e5af853cb4fde350bc7d268c2a94e4c6ddb27a21335d35d4de",
+  "invsqrt.kmb": "e2040f3f7557d7cba05e69343e996f72c1ea7b8d40b6edb7307da3e56bc8bf62"
+ }
+}
