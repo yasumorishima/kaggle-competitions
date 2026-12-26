@@ -40,7 +40,8 @@ def qlr4_scores(texts, cls, maxlen=256, bs=16, log=print, root_in="/kaggle/input
     lp = sorted(glob.glob(f"{root_in}/**/{adapter}/lora.pt", recursive=True), key=len); assert lp, f"no {adapter}/lora.pt"
     assert len(lp) == 1, f"more than one {adapter}/lora.pt mounted: {lp}"
     root = os.path.dirname(lp[0]); rep = json.load(open(f"{root}/report.json")); assert list(rep["classes"]) == list(cls), "class order"
-    assert f"qwen3-{size}-base" in rep.get("model", "") or f"/{size}-base/" in rep.get("base", "").lower(), f"adapter is not for {size}: {rep.get('model') or rep.get('base')}"
+    assert (f"qwen3-{size}-base" in rep.get("model", "") or f"/{size}-base/" in rep.get("base", "").lower()
+            or (size == "4b" and "/qlr_all18/" in rep.get("start", ""))), f"adapter is not for {size}: {rep.get('model') or rep.get('base')}"   # 12-26: ntl14-dom starts from the 4B all18 adapter
     if "finished" in rep and not rep["finished"]: log("WARNING: the adapter's training stopped before the planned steps", rep.get("steps"), rep.get("steps_planned"))
     bc = sorted({os.path.dirname(p) for p in glob.glob(f"{root_in}/**/config.json", recursive=True)
                  if "qwen" in p.lower() and f"/{size}-base/" in p.lower()}, key=len); assert bc, f"no qwen3 {size}-base"

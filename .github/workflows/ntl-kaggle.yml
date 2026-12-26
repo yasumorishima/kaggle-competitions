@@ -123,8 +123,13 @@ jobs:
           find /tmp/pout -type f -size -5M | head -30 | tee -a /tmp/out.txt
           for f in $(find /tmp/pout -name '*.json' -size -20k | head -5); do echo "== $f"; head -c 1500 $f; echo; done | tee -a /tmp/out.txt
           python -c "import json,glob;[print('log', json.dumps(e.get('data',''))[:300]) for f in glob.glob('/tmp/pout/**/*.log',recursive=True) for e in json.load(open(f))[-25:]]" 2>/dev/null | tee -a /tmp/out.txt || true
+          # "fetch": [our kernel slugs] -> their small .npy/.json/.csv outputs (no adapters), into the one-day artifact (never committed)
+          mkdir -p /tmp/pages
+          FK=$(python -c "import json,re;print(' '.join(k for k in json.load(open('name-that-llm/requests/kaggle.json')).get('fetch',[]) if re.fullmatch('[a-z0-9-]+',k)))")
+          for k in $FK; do mkdir -p /tmp/pages/kout/$k; /tmp/kv/bin/kaggle kernels output yasunorim/$k -p /tmp/pages/kout/$k --file-pattern '.*\.(npy|json|csv)$' >/tmp/fk.err 2>&1 || echo "fetch $k failed: $(tail -2 /tmp/fk.err | tr '\n' ' ' | cut -c1-200)" | tee -a /tmp/out.txt
+            find /tmp/pages/kout/$k -type f -size +20M -delete; echo "fetch $k: $(find /tmp/pages/kout/$k -type f | wc -l) files $(du -sh /tmp/pages/kout/$k | cut -f1)" | tee -a /tmp/out.txt; done
           # "pages": [competition] -> their rules/overview pages, kept only as a one-day artifact (never committed)
-          mkdir -p /tmp/pages; python - <<'PY' | tee -a /tmp/out.txt
+          python - <<'PY' | tee -a /tmp/out.txt
           import json, os, re, time, urllib.request
           for c in json.load(open("name-that-llm/requests/kaggle.json")).get("pages", []):
               if not re.fullmatch("[a-z0-9-]+", c): continue
