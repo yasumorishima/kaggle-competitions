@@ -40,7 +40,7 @@ def save(fig, name):
 
 def fig1():
     fig, ax = plt.subplots(figsize=(10, 6))
-    ax.set_xlim(0, 10); ax.set_ylim(0, 6); ax.axis("off")
+    ax.set_xlim(0, 10); ax.set_ylim(0.1, 5.9); ax.axis("off")
     # outside the harness
     box(ax, 0.1, 4.3, 2.3, 1.3, "Evaluator (kit)", "sends the task and budget,\nrelays exec / write / cancel")
     box(ax, 0.1, 2.2, 2.3, 1.5, "Task container", "project files, templates/\noutput/ deliverables\n/tmp/ledger scratch")
@@ -60,17 +60,17 @@ def fig1():
         box(ax, 6.75, y, 2.95, 0.85, t, b, accent=(i != 2), fs=9.5)
     # arrows
     path(ax, [(2.4, 4.8), (3.35, 4.8)], "WebSocket")
+    ax.add_patch(FancyArrowPatch((3.35, 4.8), (2.4, 4.8), arrowstyle="-|>", mutation_scale=12, lw=1.3, color=INK2, shrinkA=0, shrinkB=0))
     path(ax, [(1.25, 4.3), (1.25, 3.7)], "exec / write", tpos=(1.35, 3.95), ha="left")
     path(ax, [(4.65, 4.3), (4.65, 3.8)])
     path(ax, [(4.65, 2.25), (4.65, 1.55)])
     path(ax, [(3.35, 0.95), (2.4, 0.95)], "chat")
-    path(ax, [(5.95, 3.0), (6.75, 3.0)], "")
+    path(ax, [(5.95, 3.0), (6.55, 3.0)], "uses", tpos=(6.25, 3.06))
     ax.plot([6.55, 6.55], [0.78, 4.78], color=INK2, lw=1.3)
     for i in range(5):
         y = 4.78 - i * 1.0
-        ax.plot([6.55, 6.75], [y, y], color=INK2, lw=1.3)
-    ax.text(3.2, 0.02, "", fontsize=8)
-    fig.text(0.02, 0.0, "Blue: harness-side components that keep a valid deliverable on disk and push the model from reading "
+        path(ax, [(6.55, y), (6.75, y)])
+    fig.text(0.02, 0.06, "Blue: harness-side components that keep a valid deliverable on disk and push the model from reading "
              "to writing.\nTheir checks run as small standard-library scripts in the task container, through the same exec "
              "channel as the model's tools.", fontsize=8.5, color=INK2)
     save(fig, "fig1_architecture")
@@ -78,65 +78,76 @@ def fig1():
 
 def fig2():
     fig, ax = plt.subplots(figsize=(10.5, 6.2))
-    ax.set_xlim(0, 10.5); ax.set_ylim(-0.1, 6.2); ax.axis("off")
+    ax.set_xlim(0, 10.5); ax.set_ylim(-0.4, 6.2); ax.axis("off")
     L, W = 1.0, 4.1
     box(ax, L, 4.9, W, 1.0, "Model call", "reply with tool calls (or finish)")
     box(ax, L, 3.45, W, 1.05, "Tool calls run", "in the task container; long output\nsaved, head and tail returned")
-    box(ax, L, 1.75, W, 1.3, "Status line appended", "minutes and calls left, deliverables\nmissing or still stubs, checklist:\nn of m items hold content",
+    box(ax, L, 1.6, W, 1.45, "Status line appended", "minutes and calls left, deliverables\nmissing or still stubs, checklist:\nn of m items hold content",
         accent=True)
-    box(ax, L, -0.05, W, 1.45, "Push rules",
-        "time push: at 30 % of budget or < 15 calls left\nstall push: no new item in STALL_CALLS replies\nclosing request: 4 typical calls before the end",
+    box(ax, L, -0.3, W, 1.75, "Push rules",
+        "time push: at 30 % of budget or < 15 calls left\nstall push: no new item in 10 replies\n   (PLE_STALL_CALLS)\nclosing request: 4 typical calls before the end",
         accent=True, align="left")
     R, RW = 6.2, 4.1
-    box(ax, R, 4.9, RW, 1.0, "Finish gate", "exists, changed, parses, not a stub", accent=True)
-    box(ax, R, 3.0, RW, 1.4, "Problems found?", "empty sheets or sections listed;\nthen audit as a strict reviewer\n(2 rounds, 4 if problems)", accent=True)
-    box(ax, R, 1.2, RW, 1.1, "Accepted", "or time / model runs out:\nfinal safety net packs every deliverable")
+    box(ax, R, 4.75, RW, 1.15, "Finish gate", "exists, changed, parses, not a stub,\nno empty sheet or section", accent=True)
+    box(ax, R, 2.95, RW, 1.4, "Audit rounds (always)", "as a strict reviewer: 2 rounds,\n4 if the gate listed problems;\nthe problems go back to the model", accent=True)
+    box(ax, R, 1.55, RW, 0.9, "Accepted", "after the audit rounds")
+    box(ax, R, -0.3, RW, 1.3, "Time or model runs out", "at any point in the loop:\nfinal safety net packs every deliverable", accent=True)
     c, rc = L + W / 2, R + RW / 2
     path(ax, [(c, 4.9), (c, 4.5)])
     path(ax, [(c, 3.45), (c, 3.05)])
-    path(ax, [(c, 1.75), (c, 1.4)])
-    path(ax, [(L, 0.7), (0.45, 0.7), (0.45, 5.4), (L, 5.4)], "next call", tpos=(0.37, 3.0), ha="right", va="center")
+    path(ax, [(c, 1.6), (c, 1.45)])
+    path(ax, [(L, 0.6), (0.45, 0.6), (0.45, 5.4), (L, 5.4)], "next call", tpos=(0.37, 3.0), ha="right", va="center")
     path(ax, [(L + W, 5.55), (R, 5.55)], "finish")
-    path(ax, [(rc, 4.9), (rc, 4.4)])
-    path(ax, [(rc, 3.0), (rc, 2.3)], "no", tpos=(rc + 0.1, 2.65), ha="left", va="center")
-    path(ax, [(R, 3.5), (5.65, 3.5), (5.65, 5.15), (L + W, 5.15)], "yes", tpos=(5.75, 3.56), ha="left", va="bottom")
+    path(ax, [(rc, 4.75), (rc, 4.35)])
+    path(ax, [(rc, 2.95), (rc, 2.45)], "rounds done", tpos=(rc + 0.1, 2.7), ha="left", va="center")
+    path(ax, [(R, 3.6), (5.65, 3.6), (5.65, 5.15), (L + W, 5.15)])
+    ax.text(5.55, 4.35, "next round", rotation=90, ha="right", va="center", fontsize=8.5, color=INK2)
     save(fig, "fig2_control_loop")
 
 
-STAGES = ["no deliverable\n(or unreplaced stub)", "grader cannot\nfind / open files", "files read; fails\na content check", "valid = 1"]
+STAGES = ["deliverable\nnot detected", "project stub\nnot replaced", "grader cannot\nfind / open files",
+          "files read; fails\na content check", "valid = 1"]
 
 
 def fig3():
     rows = list(csv.DictReader(open(os.path.join(HERE, "validity.csv"))))
-    fig, ax = plt.subplots(figsize=(9.5, 6.2))
+    fig, ax = plt.subplots(figsize=(10, 6.6))
     n = len(rows)
     for i, r in enumerate(rows):
         y = n - 1 - i
-        # stages 0 (path not detected) and 1 (stub kept) share the first column
-        b, a = max(int(r["stage_before"]) - 1, 0), max(int(r["stage_after"]) - 1, 0)
+        b, a = int(r["stage_before"]), int(r["stage_after"])
+        model = "model runs" in r["run"]
+        mk = "s" if model else "o"
         if a != b:
-            ax.annotate("", xy=(a - 0.12, y), xytext=(b + 0.12, y),
+            ax.annotate("", xy=(a - 0.13, y), xytext=(b + 0.13, y),
                         arrowprops=dict(arrowstyle="-|>", color=BLUE, lw=2, mutation_scale=12))
-        ax.scatter([b], [y], s=90, facecolor=SURF, edgecolor=INK2, linewidth=2, zorder=3)
-        ax.scatter([a], [y], s=70, color=BLUE, edgecolor=SURF, linewidth=2, zorder=4)
-    labels = [r["task"] + ("  [model output, GHA]" if "GHA" in r["run"] else "") for r in rows]
-    ax.set_yticks(range(n)); ax.set_yticklabels(labels[::-1], color=INK)
-    ax.set_xticks(range(4)); ax.set_xticklabels(STAGES, color=INK2, fontsize=9)
-    ax.set_xlim(-0.4, 3.4); ax.set_ylim(-0.7, n - 0.3)
+        ax.scatter([b], [y], s=95, marker=mk, facecolor=SURF, edgecolor=INK2, linewidth=2, zorder=3)
+        ax.scatter([a], [y], s=70 if a != b else 40, marker=mk, color=BLUE, edgecolor=SURF, linewidth=1.5, zorder=4)
+    labels = [r["task"] + ("\n(two model runs, GHA)" if "model runs" in r["run"] else "") for r in rows]
+    ax.set_yticks(range(n)); ax.set_yticklabels(labels[::-1], color=INK, fontsize=9.5)
+    ax.set_xticks(range(len(STAGES))); ax.set_xticklabels(STAGES, color=INK2, fontsize=9)
+    ax.set_xlim(-0.45, len(STAGES) - 0.55); ax.set_ylim(-0.8, n - 0.3)
     ax.grid(axis="x", color=GRID, lw=1); ax.set_axisbelow(True)
-    for s in ax.spines.values():
-        s.set_visible(False)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
     ax.tick_params(length=0)
     ax.axhline(0.5, color=GRID, lw=1)
-    ax.scatter([], [], s=90, facecolor=SURF, edgecolor=INK2, linewidth=2, label="before the fixes")
+    ax.scatter([], [], s=95, facecolor=SURF, edgecolor=INK2, linewidth=2, label="before the fixes")
     ax.scatter([], [], s=70, color=BLUE, label="after the fixes")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.08), ncol=2, frameon=False, fontsize=9)
-    ax.set_title("Furthest grading stage reached by the harness's own output, organiser's graders run locally",
-                 fontsize=10.5, color=INK, pad=28, loc="left")
-    fig.text(0.01, -0.02, "12 auto-graded dev tasks, no model (safety net only), harness of 12-26 before vs after; "
-             "bottom row: one model-written deliverable from GitHub Actions,\nbefore vs after format repair (12-25). "
-             "Scores: every task 0.0 except seismic-diaphragm-shear (reward 0.059 from template content).",
-             fontsize=8.5, color=INK2)
+    ax.scatter([], [], s=95, facecolor=SURF, edgecolor=INK2, linewidth=2, label="ringed dot: unchanged")
+    ax.scatter([], [], s=95, marker="s", facecolor=SURF, edgecolor=INK2, linewidth=2, label="run 1: no format repair")
+    ax.scatter([], [], s=70, marker="s", color=BLUE, label="run 2: format repair")
+    h, l = ax.get_legend_handles_labels()
+    from matplotlib.lines import Line2D
+    h[2] = (Line2D([], [], marker="o", ls="", ms=10, mfc=SURF, mec=INK2, mew=2),
+            Line2D([], [], marker="o", ls="", ms=5, mfc=BLUE, mec=SURF))
+    ax.legend(h, l, loc="upper center", bbox_to_anchor=(0.42, 1.1), ncol=5, frameon=False, fontsize=8.5,
+              handletextpad=0.3, columnspacing=1.2)
+    ax.set_title("Furthest grading stage reached, organiser's graders run locally", fontsize=11, color=INK, pad=34, loc="left")
+    fig.text(0.01, -0.085, "Top 12 rows (n = 12 auto-graded dev tasks): no model, the harness's safety net only, harness "
+             "before vs after the 12-26 fixes.\nBottom row: one task, two separate model runs on GitHub Actions "
+             "(CPU model), graded locally with the organiser's verifier.\nAll scores 0.0 except one task with reward "
+             "0.059 from template content.", fontsize=9.5, color=INK2, linespacing=1.5)
     save(fig, "fig3_validity")
 
 

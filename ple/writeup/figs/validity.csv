@@ -11,4 +11,4 @@ mv-conveyance-study,offline net,4,4,valid 1; score 0
 roof-deck-design,offline net,3,3,a required sheet has no data rows
 seismic-diaphragm-shear,offline net,4,4,valid 1; reward 0.059 from template content
 wind-diaphragm-shear,offline net,3,3,required sheets empty
-mv-conveyance-study,model output (GHA 12-25),2,4,csv text saved as .xlsx (BadZipFile) -> format repair
+mv-conveyance-study,two model runs (GHA 12-25),2,4,run 1 without format repair: csv text saved as .xlsx (BadZipFile); run 2 with format repair: valid 1
