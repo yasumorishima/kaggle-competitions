@@ -112,7 +112,7 @@ gates. For each of the 12 dev tasks graded by deterministic checks, we built the
 the harness's opening survey and final safety net on the task's project files with a model endpoint that answers
 nothing, and graded the result with the organiser's `test.sh`, before and after the fixes this sweep prompted.
 
-| Outcome (12 checks tasks, no model) | Before fixes | After fixes |
+| Outcome (12 deterministically graded tasks, no model) | Before fixes | After fixes |
 |---|---|---|
 | Deliverable path detected | 11 | 12 |
 | Grader runs to status `ok` | 8 | 8 |
@@ -131,15 +131,18 @@ files (`harness/tests/test_net.py`):
 - a file name with a range placeholder was written literally, so the grader found 2 of 8 required files; the
   checklist also missed sheets listed in a Markdown table.
 
-The two bottom rows of Figure 3 are separate model runs of one task on GitHub Actions, graded locally with the
+The bottom row of Figure 3 shows two separate model runs of one task on GitHub Actions, graded locally with the
 organiser's verifier. Without format repair, the CPU model's workbook was comma-separated text and the grader
 could not open the package (valid 0). With format repair, the next run was valid 1, with 9 of 11 sheets still
 empty (score 0.0). That run motivated the checklist.
 
 The CPU model ran five dev tasks locally (all 0.0: no file in time, or the model server crashed; the first used 20
-model calls in six hours) and two on GitHub Actions (the two runs above). Final evaluation model: google-cloud/gemini-4-hydrogen. We have not run it locally, because we decided not to
-send task data to any hosted model API; for model names containing "gemini" the harness sets a 250k-token working
-context and sends thought signatures back unchanged.
+model calls in six hours) and two on GitHub Actions (the two runs above); further GitHub Actions runs were cut
+off or cancelled before grading and are not counted.
+
+The final evaluation model is google-cloud/gemini-4-hydrogen (declared in `submission.yaml`). We have not run it,
+because we decided not to send task data to any hosted model API. For model names containing "gemini" the harness
+sets a 250k-token working context and sends thought signatures back unchanged.
 
 ## 5. What did not work, and limits
 
@@ -153,6 +156,6 @@ context and sends thought signatures back unchanged.
 ## 6. Reproducing
 
 Repository: [REPO URL]. It holds the harness (`submission.yaml`, `serve.py`, `harness.py`), the offline test
-(`python3 tests/test_net.py`) and the script that draws the figures. `uv run python -m kit check <entry>` builds
+(`pip install -r requirements.txt`, then `python3 tests/test_net.py`) and the script that draws the figures. `uv run python -m kit check <entry>` builds
 and smoke-tests the harness; `uv run python eval/run.py <entry>` runs the dev set and writes `artifacts/`, which
 `uv run python -m kit artifacts <entry>` checks. All harness code is our own (Apache-2.0).

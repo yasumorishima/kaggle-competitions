@@ -12,13 +12,15 @@ INK, INK2, GRID, SURF = "#191919", "#666666", "#e5e5e5", "#ffffff"
 BLUE, BLUE_L, GRAY_L = "#257de0", "#cce3fd", "#efefef"
 
 
-def box(ax, x, y, w, h, title, body="", accent=False, fs=10, align="center"):
+def box(ax, x, y, w, h, title, body="", accent=False, fs=10, align="center", dashed=False):
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.08",
-                                fc=BLUE_L if accent else GRAY_L, ec=BLUE if accent else "#bdbdbd", lw=1.2))
-    ax.text(x + w / 2, y + h - 0.14, title, ha="center", va="top", fontsize=fs, fontweight="bold", color=INK)
+                                fc=SURF if dashed else (BLUE_L if accent else GRAY_L),
+                                ec=INK2 if dashed else (BLUE if accent else "#bdbdbd"), lw=1.4 if dashed else 1.2,
+                                ls=(0, (5, 3)) if dashed else "-"))
+    ax.text(x + w / 2, y + h - 0.14, title, ha="center", va="top", fontsize=11, fontweight="bold", color=INK)
     if body:
         bx = x + w / 2 if align == "center" else x + 0.18
-        ax.text(bx, y + h - 0.48, body, ha=align, va="top", fontsize=fs - 1.5, color=INK2, linespacing=1.45)
+        ax.text(bx, y + h - 0.5, body, ha=align, va="top", fontsize=10, color=INK2, linespacing=1.4)
 
 
 def path(ax, pts, text="", tpos=None, color=INK2, ha="center", va="bottom"):
@@ -29,7 +31,7 @@ def path(ax, pts, text="", tpos=None, color=INK2, ha="center", va="bottom"):
                                  shrinkA=0, shrinkB=0))
     if text:
         tx, ty = tpos if tpos else ((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2 + 0.06)
-        ax.text(tx, ty, text, ha=ha, va=va, fontsize=8.5, color=INK2)
+        ax.text(tx, ty, text, ha=ha, va=va, fontsize=10, color=INK2)
 
 
 def save(fig, name):
@@ -42,9 +44,9 @@ def fig1():
     fig, ax = plt.subplots(figsize=(10, 6))
     ax.set_xlim(0, 10); ax.set_ylim(0.1, 5.9); ax.axis("off")
     # outside the harness
-    box(ax, 0.1, 4.3, 2.3, 1.3, "Evaluator (kit)", "sends the task and budget,\nrelays exec / write / cancel")
-    box(ax, 0.1, 2.2, 2.3, 1.5, "Task container", "project files, templates/\noutput/ deliverables\n/tmp/ledger scratch")
-    box(ax, 0.1, 0.3, 2.3, 1.3, "Model endpoint", "OpenAI-compatible,\nMODEL_* variables only")
+    box(ax, 0.1, 4.2, 2.0, 1.45, "Evaluator (kit)", "sends task, budget;\nrelays exec,\nwrite, cancel")
+    box(ax, 0.1, 2.2, 2.0, 1.5, "Task container", "project files,\ntemplates/, output/\n/tmp/ledger scratch")
+    box(ax, 0.1, 0.25, 2.0, 1.55, "Model endpoint", "OpenAI-compatible;\nreads MODEL_*\nvariables")
     # the harness
     ax.add_patch(FancyBboxPatch((3.1, 0.15), 6.8, 5.65, boxstyle="round,pad=0,rounding_size=0.1", fc=SURF, ec="#bdbdbd", lw=1.2))
     ax.text(6.5, 5.65, "Ledger harness (our code: serve.py + harness.py, httpx + websockets only)", ha="center", va="top",
@@ -59,49 +61,49 @@ def fig1():
         y = 4.35 - i * 1.0
         box(ax, 6.75, y, 2.95, 0.85, t, b, accent=(i != 2), fs=9.5)
     # arrows
-    path(ax, [(2.4, 4.8), (3.35, 4.8)], "WebSocket")
-    ax.add_patch(FancyArrowPatch((3.35, 4.8), (2.4, 4.8), arrowstyle="-|>", mutation_scale=12, lw=1.3, color=INK2, shrinkA=0, shrinkB=0))
-    path(ax, [(1.25, 4.3), (1.25, 3.7)], "exec / write", tpos=(1.35, 3.95), ha="left")
+    path(ax, [(2.1, 4.8), (3.35, 4.8)], "WebSocket", tpos=(2.52, 4.72), va="top")
+    ax.add_patch(FancyArrowPatch((3.35, 4.8), (2.1, 4.8), arrowstyle="-|>", mutation_scale=12, lw=1.3, color=INK2, shrinkA=0, shrinkB=0))
+    path(ax, [(1.1, 4.2), (1.1, 3.7)], "exec / write", tpos=(1.2, 3.95), ha="left")
     path(ax, [(4.65, 4.3), (4.65, 3.8)])
     path(ax, [(4.65, 2.25), (4.65, 1.55)])
-    path(ax, [(3.35, 0.95), (2.4, 0.95)], "chat")
+    path(ax, [(3.35, 0.95), (2.1, 0.95)], "chat")
+    ax.add_patch(FancyArrowPatch((2.1, 0.95), (3.35, 0.95), arrowstyle="-|>", mutation_scale=12, lw=1.3, color=INK2, shrinkA=0, shrinkB=0))
     path(ax, [(5.95, 3.0), (6.55, 3.0)], "uses", tpos=(6.25, 3.06))
     ax.plot([6.55, 6.55], [0.78, 4.78], color=INK2, lw=1.3)
     for i in range(5):
         y = 4.78 - i * 1.0
         path(ax, [(6.55, y), (6.75, y)])
-    fig.text(0.02, 0.06, "Blue: harness-side components that keep a valid deliverable on disk and push the model from reading "
+    ax.text(0.1, 0.0, "Blue: harness-side components that keep a valid deliverable on disk and push the model from reading "
              "to writing.\nTheir checks run as small standard-library scripts in the task container, through the same exec "
-             "channel as the model's tools.", fontsize=8.5, color=INK2)
+             "channel as the model's tools.", fontsize=10, color=INK2, va="top", linespacing=1.4)
     save(fig, "fig1_architecture")
 
 
 def fig2():
-    fig, ax = plt.subplots(figsize=(10.5, 6.2))
-    ax.set_xlim(0, 10.5); ax.set_ylim(-0.4, 6.2); ax.axis("off")
-    L, W = 1.0, 4.1
-    box(ax, L, 4.9, W, 1.0, "Model call", "reply with tool calls (or finish)")
-    box(ax, L, 3.45, W, 1.05, "Tool calls run", "in the task container; long output\nsaved, head and tail returned")
-    box(ax, L, 1.6, W, 1.45, "Status line appended", "minutes and calls left, deliverables\nmissing or still stubs, checklist:\nn of m items hold content",
+    fig, ax = plt.subplots(figsize=(10.6, 7.6))
+    ax.set_xlim(0, 10.6); ax.set_ylim(0.05, 7.75); ax.axis("off")
+    L, W, R, RW = 1.0, 4.4, 6.1, 4.3
+    box(ax, L, 6.6, W, 1.0, "Model call", "reply with tool calls (or finish)")
+    box(ax, L, 5.0, W, 1.25, "Tool calls run", "in the task container; long output\nsaved, head and tail returned")
+    box(ax, L, 3.0, W, 1.55, "Status line appended", "minutes and calls left, deliverables\nmissing or still stubs, checklist:\nn of m items hold content",
         accent=True)
-    box(ax, L, -0.3, W, 1.75, "Push rules",
+    box(ax, L, 0.2, W, 2.1, "Push rules",
         "time push: at 30 % of budget or < 15 calls left\nstall push: no new item in 10 replies\n   (PLE_STALL_CALLS)\nclosing request: 4 typical calls before the end",
         accent=True, align="left")
-    R, RW = 6.2, 4.1
-    box(ax, R, 4.75, RW, 1.15, "Finish gate", "exists, changed, parses, not a stub,\nno empty sheet or section", accent=True)
-    box(ax, R, 2.95, RW, 1.4, "Audit rounds (always)", "as a strict reviewer: 2 rounds,\n4 if the gate listed problems;\nthe problems go back to the model", accent=True)
-    box(ax, R, 1.55, RW, 0.9, "Accepted", "after the audit rounds")
-    box(ax, R, -0.3, RW, 1.3, "Time or model runs out", "at any point in the loop:\nfinal safety net packs every deliverable", accent=True)
+    box(ax, R, 6.4, RW, 1.2, "Finish gate", "exists, changed, parses, not a stub,\nno empty sheet or section", accent=True)
+    box(ax, R, 4.2, RW, 1.6, "Audit rounds (always)", "as a strict reviewer: 2 rounds,\n4 if the gate listed problems;\nthe problems go back to the model", accent=True)
+    box(ax, R, 2.6, RW, 1.0, "Accepted", "after the audit rounds")
+    box(ax, R, 0.2, RW, 1.4, "Event: time or model runs out", "at any point in the loop:\nfinal safety net packs every deliverable", dashed=True)
     c, rc = L + W / 2, R + RW / 2
-    path(ax, [(c, 4.9), (c, 4.5)])
-    path(ax, [(c, 3.45), (c, 3.05)])
-    path(ax, [(c, 1.6), (c, 1.45)])
-    path(ax, [(L, 0.6), (0.45, 0.6), (0.45, 5.4), (L, 5.4)], "next call", tpos=(0.37, 3.0), ha="right", va="center")
-    path(ax, [(L + W, 5.55), (R, 5.55)], "finish")
-    path(ax, [(rc, 4.75), (rc, 4.35)])
-    path(ax, [(rc, 2.95), (rc, 2.45)], "rounds done", tpos=(rc + 0.1, 2.7), ha="left", va="center")
-    path(ax, [(R, 3.6), (5.65, 3.6), (5.65, 5.15), (L + W, 5.15)])
-    ax.text(5.55, 4.35, "next round", rotation=90, ha="right", va="center", fontsize=8.5, color=INK2)
+    path(ax, [(c, 6.6), (c, 6.25)])
+    path(ax, [(c, 5.0), (c, 4.55)])
+    path(ax, [(c, 3.0), (c, 2.3)])
+    path(ax, [(L, 1.25), (0.45, 1.25), (0.45, 7.1), (L, 7.1)], "next call", tpos=(0.37, 4.2), ha="right", va="center")
+    path(ax, [(L + W, 7.3), (R, 7.3)], "finish")
+    path(ax, [(rc, 6.4), (rc, 5.8)])
+    path(ax, [(rc, 4.2), (rc, 3.6)], "rounds done", tpos=(rc + 0.1, 3.9), ha="left", va="center")
+    path(ax, [(R, 5.0), (5.75, 5.0), (5.75, 6.85), (L + W, 6.85)])
+    ax.text(5.65, 5.9, "next round", rotation=90, ha="right", va="center", fontsize=10, color=INK2)
     save(fig, "fig2_control_loop")
 
 
@@ -123,7 +125,7 @@ def fig3():
                         arrowprops=dict(arrowstyle="-|>", color=BLUE, lw=2, mutation_scale=12))
         ax.scatter([b], [y], s=95, marker=mk, facecolor=SURF, edgecolor=INK2, linewidth=2, zorder=3)
         ax.scatter([a], [y], s=70 if a != b else 40, marker=mk, color=BLUE, edgecolor=SURF, linewidth=1.5, zorder=4)
-    labels = [r["task"] + ("\n(two model runs, GHA)" if "model runs" in r["run"] else "") for r in rows]
+    labels = [r["task"] + ("\n(two model runs, GitHub Actions)" if "model runs" in r["run"] else "") for r in rows]
     ax.set_yticks(range(n)); ax.set_yticklabels(labels[::-1], color=INK, fontsize=9.5)
     ax.set_xticks(range(len(STAGES))); ax.set_xticklabels(STAGES, color=INK2, fontsize=9)
     ax.set_xlim(-0.45, len(STAGES) - 0.55); ax.set_ylim(-0.8, n - 0.3)
@@ -141,13 +143,13 @@ def fig3():
     from matplotlib.lines import Line2D
     h[2] = (Line2D([], [], marker="o", ls="", ms=10, mfc=SURF, mec=INK2, mew=2),
             Line2D([], [], marker="o", ls="", ms=5, mfc=BLUE, mec=SURF))
-    ax.legend(h, l, loc="upper center", bbox_to_anchor=(0.42, 1.1), ncol=5, frameon=False, fontsize=8.5,
+    ax.legend(h, l, loc="upper center", bbox_to_anchor=(0.4, 1.09), ncol=5, frameon=False, fontsize=10,
               handletextpad=0.3, columnspacing=1.2)
     ax.set_title("Furthest grading stage reached, organiser's graders run locally", fontsize=11, color=INK, pad=34, loc="left")
-    fig.text(0.01, -0.085, "Top 12 rows (n = 12 auto-graded dev tasks): no model, the harness's safety net only, harness "
-             "before vs after the 12-26 fixes.\nBottom row: one task, two separate model runs on GitHub Actions "
+    fig.text(0.01, -0.085, "Top 12 rows (n = 12 auto-graded dev tasks): safety net only, no model; harness before vs after "
+             "the fixes this sweep prompted.\nBottom row: one task, two separate model runs on GitHub Actions "
              "(CPU model), graded locally with the organiser's verifier.\nAll scores 0.0 except one task with reward "
-             "0.059 from template content.", fontsize=9.5, color=INK2, linespacing=1.5)
+             "0.059 from template content.", fontsize=10.5, color=INK2, linespacing=1.5)
     save(fig, "fig3_validity")
 
 
