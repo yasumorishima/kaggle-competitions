@@ -58,6 +58,8 @@ def main(src, out, want):
                 if not f:
                     line = "RAW " + (r.get("text") or "")[:200].replace("\n", " / ")
                 print(f"{r['n']} dt={r['dt']} {line}")
+            if not name.startswith("own_"):     # frames only of our own games (the others are third-party works)
+                continue
             try:
                 from PIL import Image
                 for r in rs:
@@ -74,5 +76,5 @@ def main(src, out, want):
 
 
 if __name__ == "__main__":
-    want = (sys.argv[3] if len(sys.argv) > 3 else "own_maze,own_hopper,own_gaps,own_stars,own_bricks,own_odd").split(",")
+    want = (sys.argv[3] if len(sys.argv) > 3 else "own_maze,own_hopper,own_gaps,own_stars,own_bricks,own_odd,bee_b_13,gauntlet13c").split(",")
     main(sys.argv[1], sys.argv[2], set(want))
