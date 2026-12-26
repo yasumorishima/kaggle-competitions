@@ -40,6 +40,10 @@ EARLY_SHARE = 0.3  # share of the time by which every deliverable should exist i
 # time kept free at the end so that the harness itself can leave every deliverable on disk
 RESERVE_SEC = env_int("PLE_RESERVE_SEC", 120)
 NUDGE_CALLS = 2  # model calls after the push before it is repeated more firmly
+# replies without a newly filled sheet or section after which the model is sent back to the next empty one
+STALL_CALLS = env_int("PLE_STALL_CALLS", 10)
+# smallest gap between the starts of two model calls (0 = none); for providers with a requests-per-minute limit
+MIN_CALL_GAP = float(os.environ.get("PLE_MIN_CALL_INTERVAL_SEC") or 0)
 
 # Working context per model, kept under each window so that quality and cost hold up.
 CONTEXTS = (("gemini", 250_000), ("claude", 180_000), ("gemma", 120_000), ("gpt-oss", 100_000))
@@ -56,8 +60,11 @@ Record key values in the ledger with their source (file, sheet, page). When sour
 the governing one the documents name, and report the conflict.
 3. Compute with scripts, never in your head. Carry units in variable names. Check magnitudes and test \
 each limit against its code clause as quoted in the project files.
-4. Write a first complete version of every deliverable early, then improve it.
-5. Before finishing, re-open the deliverables and compare them with the ledger line by line.
+4. Write a first complete version of every deliverable early, then improve it. Every sheet, table and \
+section the instruction or the templates name must hold content: a sheet with only its header row or an \
+empty section earns nothing. Work through the deliverable checklist one sheet or section at a time.
+5. Do not re-read a file you have already read: take the facts you need into the ledger the first time.
+6. Before finishing, re-open the deliverables and compare them with the ledger line by line.
 
 Never invent source data. Modify only what the assignment asks for. Do not write scratch files next to \
 deliverables; use /tmp/ledger. Call one or more tools in every reply until you call finish."""
@@ -159,6 +166,136 @@ def look(p):
         return f"PROBLEM: does not parse as {ext}: {type(e).__name__}: {e}"
     return f"ok, {size} bytes{note}"
 for p in sys.argv[2:]: print(p, "->", look(p))
+'''
+
+# Runs in the task container, standard library only. Describes the structure of files: the sheets of a
+# workbook (header row, number of data rows), the headings of a document and how much text each holds,
+# the rows of a csv. A zip is described member by member. `--templates DIR` describes the files in the
+# project's template folders instead. Prints one JSON list.
+STRUCT = r'''
+import csv, io, json, os, re, sys, zipfile
+from xml.etree import ElementTree as ET
+M = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+KINDS = (".xlsx", ".xlsm", ".docx", ".md", ".txt", ".csv")
+
+def xlsx(data):
+    z = zipfile.ZipFile(io.BytesIO(data))
+    names = set(z.namelist())
+    shared = []
+    if "xl/sharedStrings.xml" in names:
+        for si in ET.fromstring(z.read("xl/sharedStrings.xml")).iter(M + "si"):
+            shared.append("".join(t.text or "" for t in si.iter(M + "t")))
+    rels = {}
+    if "xl/_rels/workbook.xml.rels" in names:
+        for r in ET.fromstring(z.read("xl/_rels/workbook.xml.rels")):
+            rels[r.get("Id")] = r.get("Target") or ""
+    sheets = []
+    for s in ET.fromstring(z.read("xl/workbook.xml")).iter(M + "sheet"):
+        target = rels.get(s.get(R + "id"), "")
+        path = target.lstrip("/") if target.startswith("/") else "xl/" + target
+        path = os.path.normpath(path).replace(os.sep, "/")
+        rows = []
+        if path in names:
+            for row in ET.fromstring(z.read(path)).iter(M + "row"):
+                values = []
+                for c in row.iter(M + "c"):
+                    v, f = c.find(M + "v"), c.find(M + "f")
+                    if c.get("t") == "s" and v is not None and (v.text or "").isdigit() and int(v.text) < len(shared):
+                        text = shared[int(v.text)]
+                    elif c.get("t") == "inlineStr":
+                        text = "".join(t.text or "" for t in c.iter(M + "t"))
+                    else:
+                        text = (v.text if v is not None else "") or ("=" if f is not None else "")
+                    values.append(text.strip())
+                while values and not values[-1]:
+                    values.pop()
+                if any(values):
+                    rows.append(values)
+        sheets.append({"name": s.get("name") or "", "header": [h for h in (rows[0] if rows else [])][:60],
+                       "rows": max(len(rows) - 1, 0), "cells": sum(sum(1 for v in r if v) for r in rows)})
+    return {"sheets": sheets}
+
+def sections(pairs):
+    """(heading level or 0, text) pairs -> headings with their level and the characters of text under each."""
+    out, current = [], None
+    for level, text in pairs:
+        if level:
+            current = {"title": text[:80], "level": level, "chars": 0}
+            out.append(current)
+        elif current is not None:
+            current["chars"] += len(text)
+    return out
+
+def docx(data):
+    root = ET.fromstring(zipfile.ZipFile(io.BytesIO(data)).read("word/document.xml"))
+    pairs, chars = [], 0
+    for p in root.iter(W + "p"):
+        text = "".join(t.text or "" for t in p.iter(W + "t")).strip()
+        style = p.find(f"{W}pPr/{W}pStyle")
+        name = (style.get(W + "val") if style is not None else "") or ""
+        level = 0
+        if text and re.match(r"(?i)(heading|title|berschrift)", name):
+            digits = re.search(r"\d", name)
+            level = int(digits.group(0)) if digits else 1
+        chars += len(text)
+        if text:
+            pairs.append((level, text))
+    tables = sum(1 for _ in root.iter(W + "tbl"))
+    return {"sections": sections(pairs), "chars": chars, "tables": tables}
+
+def markdown(data):
+    text = data.decode("utf-8", "replace")
+    pairs = [(len(re.match(r"(#{1,6})\s", line).group(1)) if re.match(r"#{1,6}\s", line) else 0,
+              re.sub(r"^#{1,6}\s+", "", line).strip()) for line in text.splitlines() if line.strip()]
+    return {"sections": sections(pairs), "chars": len(text.strip())}
+
+def table(data):
+    rows = [r for r in csv.reader(io.StringIO(data.decode("utf-8-sig", "replace"))) if any(c.strip() for c in r)]
+    return {"header": rows[0][:60] if rows else [], "rows": max(len(rows) - 1, 0)}
+
+def describe(name, data):
+    ext = os.path.splitext(name)[1].lower()
+    item = {"file": name, "bytes": len(data)}
+    try:
+        if ext in (".xlsx", ".xlsm"): item.update(xlsx(data))
+        elif ext == ".docx": item.update(docx(data))
+        elif ext in (".md", ".txt"): item.update(markdown(data))
+        elif ext == ".csv": item.update(table(data))
+    except Exception as e:
+        item["error"] = f"{type(e).__name__}: {e}"[:200]
+    return item
+
+def templates(workdir):
+    found = []
+    for top, dirs, files in os.walk(workdir):
+        for d in dirs:
+            if d.lower() in ("template", "templates"):
+                for t, _, fs in os.walk(os.path.join(top, d)):
+                    found += [os.path.join(t, f) for f in fs if os.path.splitext(f)[1].lower() in KINDS]
+        if top.count(os.sep) - workdir.rstrip(os.sep).count(os.sep) >= 2:
+            dirs[:] = []
+    return sorted(found)[:40]
+
+out = []
+paths = templates(sys.argv[2]) if sys.argv[1:2] == ["--templates"] else sys.argv[1:]
+for p in paths:
+    try:
+        data = open(p, "rb").read()
+    except OSError:
+        out.append({"file": p, "missing": True})
+        continue
+    if p.lower().endswith(".zip"):
+        try:
+            z = zipfile.ZipFile(io.BytesIO(data))
+            members = [{**describe(n, z.read(n)), "zip": p} for n in z.namelist() if not n.endswith("/")][:60]
+        except Exception as e:
+            members = [{"file": p, "error": f"{type(e).__name__}: {e}"[:200]}]
+        out += members
+    else:
+        out.append({**describe(p, data), "path": p})
+print(json.dumps(out))
 '''
 
 # Runs in the task container (and is imported by the harness as a fallback). The safety net:
@@ -488,6 +625,14 @@ P
 """
 
 
+def retry_delay(header, text):
+    """Seconds a rate-limited provider asks to wait: Retry-After, or Gemini's RetryInfo retryDelay."""
+    with contextlib.suppress(TypeError, ValueError):
+        return min(float(header), 300.0)
+    found = re.search(r'"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"', text or "")
+    return min(float(found.group(1)), 300.0) if found else 0.0
+
+
 class ModelUnavailable(Exception):
     """The model gave no usable answer after every retry."""
 
@@ -520,6 +665,7 @@ class Model:
     def __init__(self, link, state):
         self.link, self.state = link, state
         self.durations = []  # wall seconds of each successful model call
+        self.last_start = 0.0
         self.reserve = 30  # seconds before the deadline at which no call may still run
         self.name = os.environ["MODEL_NAME"]
         self.url = os.environ["MODEL_BASE_URL"].rstrip("/") + "/chat/completions"
@@ -576,15 +722,18 @@ class Model:
         return recent[len(recent) // 2] if recent else 0.0
 
     async def chat(self, messages, tools=None):
-        error = None
-        for attempt in range(8):
+        error, wait = None, 0.0
+        for attempt in range(12):
             left = self.link.seconds_left() - self.reserve
             if left <= 0:
                 break
             if attempt:
-                await asyncio.sleep(min(2**attempt + random.random(), 60, left))
+                await asyncio.sleep(min(max(wait, 2 ** min(attempt, 6) + random.random()), 120, left))
+            elif MIN_CALL_GAP:  # a provider's requests-per-minute limit, kept on our side
+                await asyncio.sleep(min(max(0.0, self.last_start + MIN_CALL_GAP - time.monotonic()), left))
+            wait = 0.0
             try:
-                began = time.monotonic()
+                began = self.last_start = time.monotonic()
                 async with asyncio.timeout(max(left, 1)):
                     reply = await self._stream(self.body(messages, tools))
                 self.durations.append(time.monotonic() - began)
@@ -597,9 +746,14 @@ class Model:
                     raise ContextOverflow(text) from exc
                 if code not in (408, 409, 425, 429) and code < 500:
                     break  # the same request would fail again
+                wait = retry_delay(exc.response.headers.get("retry-after"), text)
+                if code != 429 and attempt >= 7:
+                    break
             except (httpx.HTTPError, TimeoutError, ValueError) as exc:
                 error = f"{type(exc).__name__}: {exc}"
-            await self.link.tell(type="log", text=f"model call failed: {error}")
+                if attempt >= 7:
+                    break
+            await self.link.tell(type="log", text=f"model call failed: {error}"[:300])
         raise ModelUnavailable(error or "no time left")
 
     async def _stream(self, body):
@@ -642,7 +796,11 @@ class Model:
 
     @staticmethod
     def _merge(calls, part):
-        index = part.get("index") or 0
+        index = part.get("index")
+        if index is None:  # some providers send each call whole and without an index
+            index = max(calls, default=-1) + 1 if part.get("id") or (part.get("function") or {}).get("name") else max(calls, default=0)
+            if part.get("id") and calls and calls.get(index - 1, {}).get("id") == part["id"]:
+                index -= 1
         call = calls.setdefault(
             index, {"id": f"call_{index}", "type": "function", "function": {"name": "", "arguments": ""}}
         )
@@ -839,6 +997,36 @@ def tokens(value):
     return len(json.dumps(value, ensure_ascii=False)) // 3
 
 
+def stem_key(name):
+    """A file name as the safety net matches it with a template (same rule as PACK's norm)."""
+    stem = os.path.splitext(os.path.basename(name))[0].lower()
+    return re.sub(r"(template|blank|empty)|[^a-z0-9]", "", stem)
+
+
+READS = re.compile(
+    r"^\s*(cd\s+[^;&|]+(&&|;)\s*)?(cat|head|tail|sed\s+-n|less|more|ls|pdftotext|pdfinfo|grep|rg|find|strings|"
+    r"unzip\s+-l|wc|file|tree|python3?\s+-c)\b"
+)
+WRITES = re.compile(r"(?<![0-9&])>(?!&)|\.save\(|write|to_excel|to_csv|savefig|\brm\b|\bmv\b|\bcp\b|zip\s")
+
+
+def reads_only(command):
+    """A command that only reads (listing, printing, searching): running it twice gives nothing new."""
+    return bool(READS.match(command)) and not WRITES.search(command)
+
+
+def same(a, b):
+    """Sheet and heading names compared without case, spacing, numbering or punctuation."""
+    key = lambda t: re.sub(r"[^a-z0-9]", "", re.sub(r"^[\d.\s]+", "", str(t).lower()))
+    return key(a) == key(b)
+
+
+def leaf(sections, item):
+    """A heading with no deeper heading right after it: one that should have its own text."""
+    i = sections.index(item)
+    return i + 1 >= len(sections) or sections[i + 1].get("level", 1) <= item.get("level", 1)
+
+
 class Agent:
     def __init__(self, link, state):
         self.link, self.state = link, state
@@ -865,6 +1053,12 @@ class Agent:
         self.replies = 0  # model replies in the agent loop
         self.pushed_at = 0  # replies when the push was given
         self.escalated = False
+        self.checklist = {}  # file name -> {"sheets": {sheet: header}, "sections": [titles]} it must fill
+        self.gaps = []  # empty or missing sheets and sections of the latest check
+        self.filled = -1  # sheets and sections with content at the latest check
+        self.filled_at = 0  # replies when that number last went up
+        self.ran = {}  # shell command -> reply at which it first ran
+        self.templates = {}  # normalised template name -> its structure
 
     # ---- context -------------------------------------------------------------
 
@@ -932,6 +1126,8 @@ class Agent:
                 + ", ".join(drafts)
                 + ". State unknown values as assumptions in the design notes; improve them afterwards."
             )
+        if self.targets and len(missing) < len(self.targets):
+            line += await self.fill_line()
         return line
 
     async def safety_net(self, final=False):
@@ -1009,6 +1205,156 @@ class Agent:
                 if type(exc).__name__ not in ("RequestFailed", "Cancelled"):
                     raise
 
+    # ---- deliverable checklist ---------------------------------------------------
+
+    async def struct(self, args, timeout=60):
+        """Runs STRUCT in the task container; [] when it cannot run (e.g. no Python there)."""
+        try:
+            output = (await self.link.exec(f"python3 {SCRATCH}/ledger_struct.py {args}", timeout))["output"]
+            return json.loads(output.strip().splitlines()[-1])
+        except (ValueError, IndexError, KeyError):
+            return []
+        except Exception as exc:
+            if type(exc).__name__ != "RequestFailed":
+                raise
+            return []
+
+    async def build_checklist(self):
+        """What every deliverable file must hold: the sheets (with header rows) and sections of its
+        template in the project, and the sheets the instruction names next to the file."""
+        if not self.targets:
+            return
+        found = await self.struct("--templates " + shlex.quote(task_folder(self.link.instruction, getattr(self.link, "workdir", "/app"))))
+        for t in found:
+            if not t.get("error") and (t.get("sheets") or t.get("sections")):
+                self.templates[stem_key(t["file"]) + os.path.splitext(t["file"])[1].lower()] = t
+        names = []
+        for target in self.targets:
+            names += self.members if target.lower().endswith(".zip") else [os.path.basename(target)]
+        for name in names:
+            want = self.expected(name)
+            if want:
+                self.checklist[name] = want
+
+    def expected(self, name):
+        """The structure the file of this name must have, from its template and the instruction."""
+        ext = os.path.splitext(name)[1].lower()
+        template = self.templates.get(stem_key(name) + ext) or {}
+        want = {}
+        if template.get("sheets"):
+            want["sheets"] = {sh["name"]: sh["header"] for sh in template["sheets"]}
+            want["base"] = {sh["name"]: (sh["rows"], sh["cells"]) for sh in template["sheets"]}
+        if template.get("sections"):
+            want["sections"] = [x["title"] for x in template["sections"] if leaf(template["sections"], x)]
+        for sheet, columns in ((self.shapes.get(name) or {}).get("sheets") or {}).items():
+            if not any(same(sheet, known) for known in want.get("sheets") or {}):
+                want.setdefault("sheets", {})[sheet] = columns
+        return want
+
+    def checklist_text(self):
+        lines = []
+        for name, want in self.checklist.items():
+            lines.append(f"- `{name}`")
+            for sheet, header in (want.get("sheets") or {}).items():
+                columns = ", ".join(header[:25]) + (", ..." if len(header) > 25 else "")
+                lines.append(f"  - sheet `{sheet}`" + (f": {columns}" if columns else ""))
+            for title in want.get("sections") or []:
+                lines.append(f"  - section `{title}`")
+        return (
+            "Every item below must hold content in the final files (from the instruction and the project's "
+            "templates; keep the names exactly):\n" + "\n".join(lines)
+        )[:6000]
+
+    async def check_fill(self):
+        """Sheets and sections of the deliverables still empty, compared with the checklist.
+
+        Returns (gaps, filled, total), or None when the deliverables cannot be read."""
+        found = [f for f in await self.struct(" ".join(map(shlex.quote, self.targets))) if not f.get("missing")]
+        if not found:
+            return None
+        by_name = {}
+        for f in found:
+            by_name.setdefault(os.path.basename(f["file"]), f)
+        keep = set(self.members) | {os.path.basename(t) for t in self.targets}
+        names = [n for n in self.checklist if n in keep or not self.members]
+        names += [n for n in by_name if n not in names and not n.lower().endswith(".zip")]
+        gaps, filled, total = [], 0, 0
+        for name in names:
+            f, want = by_name.get(name), self.checklist.get(name) or self.expected(name)
+            if f is None:
+                total += 1
+                gaps.append(f"`{name}` is not in the deliverable")
+                continue
+            if f.get("error"):
+                total += 1
+                gaps.append(f"`{name}` cannot be read ({f['error'][:80]})")
+                continue
+            got = {sh["name"]: sh for sh in f.get("sheets") or []}
+            for sheet in want.get("sheets") or got:
+                total += 1
+                have = next((v for k, v in got.items() if same(k, sheet)), None)
+                rows, cells = (want.get("base") or {}).get(sheet, (0, 0))
+                if have is None:
+                    gaps.append(f"`{name}` sheet `{sheet}` is missing")
+                elif have["rows"] > rows or (rows and have["cells"] > cells):
+                    filled += 1
+                else:
+                    gaps.append(f"`{name}` sheet `{sheet}` has no data rows")
+            sections = f.get("sections") or []
+            wanted = want.get("sections") or [x["title"] for x in sections if leaf(sections, x)]
+            for title in wanted:
+                total += 1
+                have = next((x for x in sections if same(x["title"], title)), None)
+                if have is None:
+                    gaps.append(f"`{name}` section `{title}` is missing")
+                elif have["chars"] < 40 and leaf(sections, have):
+                    gaps.append(f"`{name}` section `{title}` is empty")
+                else:
+                    filled += 1
+            if "header" in f and "sheets" not in f:  # csv
+                total += 1
+                if f["rows"]:
+                    filled += 1
+                else:
+                    gaps.append(f"`{name}` has no data rows")
+            if not wanted and "sections" in f and f.get("chars", 0) < 200:
+                total += 1
+                gaps.append(f"`{name}` is nearly empty")
+        return gaps, filled, total
+
+    def next_item(self, gap):
+        """The columns to fill for a gap that names a sheet of the checklist."""
+        found = re.match(r"`([^`]+)` sheet `([^`]+)`", gap)
+        if not found:
+            return ""
+        header = ((self.checklist.get(found.group(1)) or {}).get("sheets") or {}).get(found.group(2)) or []
+        return f" (columns: {', '.join(header[:20])})" if header else ""
+
+    async def fill_line(self):
+        """Status of the checklist, and a push back to the next empty item when the model stalls."""
+        result = await self.check_fill()
+        if result is None:
+            return ""
+        self.gaps, filled, total = result
+        if filled > self.filled:
+            self.filled, self.filled_at = filled, self.replies
+        if not total:
+            return ""
+        line = f"\n[checklist: {filled} of {total} sheets/sections hold content"
+        if self.gaps:
+            shown = "; ".join(self.gaps[:8]) + (f"; and {len(self.gaps) - 8} more" if len(self.gaps) > 8 else "")
+            line += f"; still empty: {shown}"
+        line += "]"
+        if self.gaps and not self.wrapping_up and self.replies - self.filled_at >= STALL_CALLS:
+            self.filled_at = self.replies  # at most one push per stall period
+            line += (
+                f"\nNo sheet or section has been filled in the last {STALL_CALLS} steps. Stop reading sources now. "
+                f"Next: {self.gaps[0]}{self.next_item(self.gaps[0])}. Fill it in your next step with your best values "
+                "from the ledger (one record per row; state assumptions in the notes or findings), rewrite the "
+                "deliverable, then go on to the next empty item."
+            )
+        return line
+
     async def fit(self, target=0.7):
         """Shrinks old tool output, then replaces old turns by a summary."""
         limit = int(self.model.context * target)
@@ -1046,7 +1392,9 @@ class Agent:
         transcript = transcript[-int(self.model.context * 1.2) :]
         prompt = (
             "Summarise this work log for the engineer who continues it: findings with numbers, units and "
-            "sources; files written and their state; what failed; what remains. No preamble.\n\n" + transcript
+            "sources; the files already read and what each gave (so that they need not be read again); files "
+            "written and the state of each sheet or section; what failed; what remains, as the next items to "
+            "fill. No preamble.\n\n" + transcript
         )
         try:
             reply, _ = await self.model.chat([{"role": "user", "content": prompt}])
@@ -1054,8 +1402,10 @@ class Agent:
         except (ModelUnavailable, ContextOverflow) as exc:
             summary = f"(summary unavailable: {exc}) The ledger and the files on disk are the record."
         ledger = self.state.ledger or "(empty)"
+        gaps = "\n\n[Still empty in the deliverables]\n" + "\n".join(self.gaps[:20]) if self.gaps else ""
         self.turns.insert(
-            0, {"role": "user", "content": f"[Summary of earlier work]\n{summary}\n\n[Your current ledger]\n{ledger}"}
+            0,
+            {"role": "user", "content": f"[Summary of earlier work]\n{summary}\n\n[Your current ledger]\n{ledger}{gaps}"},
         )
         await self.link.tell(type="log", text=f"compacted {len(old)} messages")
 
@@ -1086,9 +1436,18 @@ class Agent:
                 room = int(self.link.seconds_left() - self.reserve)
                 if room < 5:
                     return "ERROR: no time is left for commands; call finish."
-                reply = await self.link.exec(str(args["command"]), min(int(args.get("timeout_sec") or 120), room))
+                command = str(args["command"])
+                reply = await self.link.exec(command, min(int(args.get("timeout_sec") or 120), room))
                 note = " (timed out)" if reply.get("timed_out") else ""
-                return await self.clip(f"exit code {reply['exit_code']}{note}\n{reply['output']}")
+                key = " ".join(command.split())
+                seen = self.ran.setdefault(key, self.replies) if reads_only(command) else self.replies
+                again = (
+                    f"[You ran this same command at step {seen}. Take what you need into the ledger instead of "
+                    "reading it again, and move on to the next empty item.]\n"
+                    if seen != self.replies
+                    else ""
+                )
+                return again + await self.clip(f"exit code {reply['exit_code']}{note}\n{reply['output']}")
             if name == "write_file":
                 data = str(args["content"]).encode()
                 await self.link.write(str(args["path"]), data)
@@ -1119,19 +1478,25 @@ class Agent:
         paths = [str(p) for p in paths]
         self.state.summary = str(args.get("summary") or "")
         self.finishes += 1
-        command = f"python3 {SCRATCH}/inspect.py {self.task_start} " + " ".join(map(shlex.quote, paths))
+        command = f"python3 {SCRATCH}/ledger_inspect.py {self.task_start} " + " ".join(map(shlex.quote, paths))
         reply = await self.link.exec(command, 120)
         report = reply["output"].strip() if paths else "no deliverable named"
         for path in paths:
             if path in self.owned and self.net.get(path, (1, 1))[0] < self.net.get(path, (1, 1))[1]:
                 report += f"\n{path} -> PROBLEM: still the harness placeholder (parts from templates, not your work)"
-        broken = bool(re.search(r"-> (MISSING|PROBLEM)", report))
+        result = await self.check_fill() if self.targets else None
+        if result and result[0]:
+            self.gaps = result[0]
+            report += "\n" + "\n".join(f"PROBLEM: {gap}" for gap in result[0][:20])
+        broken = bool(re.search(r"-> (MISSING|PROBLEM)|^PROBLEM:", report, re.M))
         rounds = AUDIT_ROUNDS + (2 if broken else 0)
         if self.wrapping_up or self.finishes > rounds:
             self.done = True
             return "accepted"
         return (
-            f"NOT SUBMITTED YET. File check:\n{report}\n\nNow audit as a strict reviewer who did not do the "
+            f"NOT SUBMITTED YET. File check:\n{report}\n\n"
+            + ("First fill every empty sheet and section listed above, one per step. " if result and result[0] else "")
+            + "Now audit as a strict reviewer who did not do the "
             "work. Re-read the instruction above. For each requirement: open the deliverable, quote the value "
             "or section that answers it, and confirm the path, file format, field names, units, sign and "
             "rounding. Recompute the two or three results that matter most by an independent method, against "
@@ -1144,8 +1509,9 @@ class Agent:
         await self.model.probe_context()
         self.output_chars = min(24_000, int(self.model.context * 0.25))
         await self.link.exec(f"mkdir -p {SCRATCH}")
-        await self.link.write(f"{SCRATCH}/inspect.py", INSPECT.encode())
+        await self.link.write(f"{SCRATCH}/ledger_inspect.py", INSPECT.encode())
         await self.link.write(f"{SCRATCH}/pack.py", PACK.encode())
+        await self.link.write(f"{SCRATCH}/ledger_struct.py", STRUCT.encode())
         clock = await self.link.exec("date +%s")
         found = re.search(r"\d{9,}", clock["output"])
         self.task_start = int(found.group(0)) if found else 0
@@ -1153,6 +1519,7 @@ class Agent:
         if len(self.targets) == 1 and self.targets[0].lower().endswith(".zip"):
             self.members = package_members(self.link.instruction, self.targets)
             self.shapes = member_shapes(self.link.instruction, self.members)
+        await self.build_checklist()
         survey = await self.link.exec(SURVEY, 120)
         apps = ""
         if self.link.mcp_servers:
@@ -1165,7 +1532,14 @@ class Agent:
         opening = (
             f"# Assignment\n\n{self.link.instruction}\n\n# Container survey\n\n"
             f"{await self.clip(survey['output'])}{apps}\n\n"
-            "Start by writing the ledger: deliverables with exact paths and formats, constraints, and a short plan."
+            + (f"# Deliverable checklist\n\n{self.checklist_text()}\n\n" if self.checklist else "")
+            + "Start by writing the ledger: deliverables with exact paths and formats, constraints, and a short plan"
+            + (
+                " with one line per checklist item (sheet or section): the source files that supply it and how "
+                "you will compute it. Then fill the items one at a time and mark each done in the ledger."
+                if self.checklist
+                else "."
+            )
         )
         self.head = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": opening}]
 
@@ -1195,6 +1569,12 @@ class Agent:
                             + f". Overwrite the parts in {DRAFT}/ or write them under their names with your "
                             "values first; the harness packs the newest of them into the deliverable."
                             if drafts
+                            else ""
+                        )
+                        + (
+                            " Still empty at the last check: " + "; ".join(self.gaps[:10])
+                            + ". Fill as many of them as you can with your best values first."
+                            if self.gaps
                             else ""
                         ),
                     }
