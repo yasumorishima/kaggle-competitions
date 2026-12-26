@@ -1,0 +1,14 @@
+task,run,stage_before,stage_after,note
+cooling-water-flush-plan,offline net,3,3,all files read; no item passes a content check
+data-center-site-model,offline net,3,3,starting file kept; fails a content gate
+data-hall-device-takeoff,offline net,3,3,tables hold header rows only
+data-hall-mep-routing,offline net,1,1,starting stub kept; after the fix it is reported to the model as not written
+data-hall-mep-routing-offset,offline net,0,1,before: deliverable path not detected (named without backticks)
+division-26-specifications,offline net,3,3,workbook: 1 generic sheet before; all named sheets after; per-section documents missing
+frame-extension-method,offline net,4,4,valid 1; score 0
+heat-rejection-life-cycle-cost,offline net,2,3,before: member names kept the literal range letter; grader located 2 of 8 files
+mv-conveyance-study,offline net,4,4,valid 1; score 0
+roof-deck-design,offline net,3,3,a required sheet has no data rows
+seismic-diaphragm-shear,offline net,4,4,valid 1; reward 0.059 from template content
+wind-diaphragm-shear,offline net,3,3,required sheets empty
+mv-conveyance-study,model output (GHA 12-25),2,4,csv text saved as .xlsx (BadZipFile) -> format repair
