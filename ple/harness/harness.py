@@ -564,6 +564,11 @@ def main(spec_path):
     for target in spec["targets"]:
         path, members, shapes = target["path"], list(target.get("members") or []), spec.get("shapes") or {}
         mine = os.path.lexists(path) and owned.get(path) == (stamp(path) if os.path.isfile(path) else None)
+        seeded = (spec.get("seeded") or {}).get(path)
+        if seeded and os.path.isfile(path) and not os.path.islink(path) and stamp(path) == seeded:
+            # the project's own starting file: better than a minimal file, but not the model's work
+            print(f"NET\t{path}\tseed\t{stamp(path)}\t0\t1")
+            continue
         if os.path.lexists(path) and not mine:
             print(f"NET\t{path}\tkept\t-\t-\t-")
             continue
@@ -925,7 +930,10 @@ def deliverable_paths(instruction, workdir):
 
     Relative paths such as `output/submission.zip` are taken from the task folder."""
     found, base = [], task_folder(instruction, workdir)
-    for path in re.findall(r"`((?:/|output|outputs|submission|deliverables?)[^`\s]*\.[A-Za-z0-9]{1,5})`", instruction):
+    quoted = re.findall(r"`((?:/|output|outputs|submission|deliverables?)[^`\s]*\.[A-Za-z0-9]{1,5})`", instruction)
+    # also plain text such as "a script at output/solution.py" (12-26: one dev task names its file only so)
+    plain = re.findall(r"(?<![\w`/.\-])((?:/[\w.\-]+)*/?(?:output|outputs|submission|deliverables?)/[\w.\-/]*?\.[A-Za-z0-9]{1,5})(?![\w/`])", instruction)
+    for path in quoted + plain:
         if not path.startswith("/"):
             path = f"{base}/{path}"
         path = os.path.normpath(path)
@@ -965,7 +973,12 @@ def member_shapes(instruction, members):
             # bullets: "* `Name`: ... `a, b, c`" or "* **Name**: `a`, `b`, `c`"
             for bullet in re.finditer(r"(?m)^\s*[*-]\s+(?:\*\*|`)([A-Za-z][\w ]{0,30}?)(?:\*\*|`)\s*:(.*?)(?=^\s*[*-]\s|\n\s*\n|\Z)", part, re.S):
                 sheets.setdefault(bullet.group(1).strip(), first_columns(bullet.group(2)))
-            for listed in re.finditer(r"[Ss]heets?\s+((?:`[^`\n]{1,40}`(?:,\s*|\s+and\s+)?)+)", part):
+            # table rows: "| `Name` | `a`, `b`, `c` ... |"
+            for row in re.finditer(r"(?m)^\|\s*(?:\*\*|`)([A-Za-z][\w ]{0,30}?)(?:\*\*|`)\s*\|(.*)$", part):
+                cell = row.group(2).split("|")[0]  # every backticked name in the columns cell
+                names = [c.strip() for c in re.findall(r"`([^`\n]{1,40})`", cell)]
+                sheets.setdefault(row.group(1).strip(), [c for c in names if re.fullmatch(r"[\w./%() -]{1,40}", c)][:40])
+            for listed in re.finditer(r"[Ss]heets?[.:]?\s+((?:`[^`\n]{1,40}`(?:,\s*|\s+and\s+)?)+)", part):
                 for sheet in re.findall(r"`([^`\n]{1,40})`", listed.group(1)):
                     rest = part[listed.end() : listed.end() + 300]
                     columns = re.match(r"\s*,?\s*columns?\s+", rest)
@@ -979,6 +992,32 @@ def member_shapes(instruction, members):
             if columns and not shape.get("columns"):
                 shape["columns"] = first_columns(columns.group(1))
     return {k: v for k, v in shapes.items() if any(v.values())}
+
+
+def expand_members(instruction, members, shapes):
+    """Member names with a placeholder letter the instruction ranges over ("for each plant P in {A, B}")
+    become one name per value; their sheets and columns are copied. 12-26: one dev task names its files
+    `X_P.xlsx` for three plants, and a zip holding `X_P.xlsx` itself has none of the files the grader reads."""
+    ranges = {}
+    for var, values in re.findall(r"\b([A-Z][A-Za-z]?)\s+(?:in|\u2208)\s+\{([^{}\n]{1,300})\}", instruction):
+        vals = [v.strip().strip("`*'\"") for v in values.split(",")]
+        if vals and all(re.fullmatch(r"[\w\-]{1,30}", v) for v in vals):
+            ranges.setdefault(var, vals)
+    out, new_shapes = [], dict(shapes)
+    for name in members:
+        stem, ext = os.path.splitext(name)
+        names = [stem]
+        for var, vals in ranges.items():
+            pattern = rf"(?<![A-Za-z0-9]){re.escape(var)}(?![A-Za-z0-9])"
+            names = [re.sub(pattern, v, n) for n in names for v in vals] if any(re.search(pattern, n) for n in names) else names
+        for n in names:
+            if n + ext not in out:
+                out.append(n + ext)
+                if n != stem and name in shapes:
+                    new_shapes[n + ext] = shapes[name]
+        if names != [stem]:
+            new_shapes.pop(name, None)
+    return out[:40], new_shapes
 
 
 def first_columns(text):
@@ -1059,6 +1098,8 @@ class Agent:
         self.filled_at = 0  # replies when that number last went up
         self.ran = {}  # shell command -> reply at which it first ran
         self.templates = {}  # normalised template name -> its structure
+        self.seeded = {}  # deliverable path -> stamp of a starting file the project put there
+        self.stubs = []  # deliverable paths still holding that starting file
 
     # ---- context -------------------------------------------------------------
 
@@ -1078,17 +1119,21 @@ class Agent:
         if self.targets and (self.pushed or self.owned):
             # after the push the harness keeps a version of every deliverable on disk
             await self.safety_net()
-            missing = [t for t in self.targets if t not in self.net]
+            stubs = await self.unchanged_stubs()
+            missing = [t for t in self.targets if t not in self.net or t in stubs]
             drafts = [t for t, (yours, parts) in self.net.items() if t in self.owned and yours < parts]
         elif self.targets:
             probe = "for p in " + " ".join(map(shlex.quote, self.targets)) + '; do [ -s "$p" ] || echo "$p"; done'
             try:
                 missing = (await self.link.exec(probe, 30))["output"].split()
+                missing += [t for t in await self.unchanged_stubs() if t not in missing]
             except Exception as exc:  # `ok: false`: the status line is optional
                 if type(exc).__name__ != "RequestFailed":
                     raise
         if self.targets:
             line += "; deliverables missing: " + (", ".join(missing) if missing else "none")
+            if self.stubs:
+                line += " (still the project's starting file, which is not graded as your work: " + ", ".join(self.stubs) + ")"
             if drafts:
                 line += "; still placeholders from the harness: " + ", ".join(
                     f"{t} ({self.net[t][0]} of {self.net[t][1]} parts yours)" for t in drafts
@@ -1130,6 +1175,33 @@ class Agent:
             line += await self.fill_line()
         return line
 
+    async def stamps(self, paths):
+        """size:mtime_ns of each path that is a file (the same stamp PACK uses)."""
+        if not paths:
+            return {}
+        code = ("import json, os, sys; print(json.dumps({p: f'{os.stat(p).st_size}:{os.stat(p).st_mtime_ns}' "
+                "for p in sys.argv[1:] if os.path.isfile(p) and not os.path.islink(p)}))")
+        try:
+            output = (await self.link.exec(f"python3 -c {shlex.quote(code)} " + " ".join(map(shlex.quote, paths)), 30))["output"]
+            return json.loads(output.strip().splitlines()[-1])
+        except (ValueError, IndexError, KeyError):
+            return {}
+        except Exception as exc:
+            if type(exc).__name__ != "RequestFailed":
+                raise
+            return {}
+
+    async def unchanged_stubs(self):
+        """Deliverable paths that still hold the project's starting file (a stub is not a deliverable).
+
+        12-26: two dev tasks ship `output/solution.py` as a stub; the grader refuses an unreplaced stub,
+        but the harness counted the file as written and never pushed the model to replace it."""
+        if not self.seeded:
+            return []
+        now = await self.stamps(list(self.seeded))
+        self.stubs = [p for p, st in self.seeded.items() if now.get(p) == st]
+        return self.stubs
+
     async def safety_net(self, final=False):
         """Leaves a version of every deliverable on disk that the model has not written itself.
 
@@ -1147,6 +1219,7 @@ class Agent:
             "scratch": SCRATCH,
             "draft": DRAFT,
             "owned": self.owned,
+            "seeded": self.seeded,
             "final": final,
             "shapes": self.shapes,
             "targets": [{"path": t, "members": self.members if t.lower().endswith(".zip") else []} for t in self.targets],
@@ -1171,6 +1244,9 @@ class Agent:
             if action == "kept":
                 self.owned.pop(path, None)
                 self.net[path] = (1, 1)
+            elif action == "seed":  # the project's starting file, left in place but not counted as written
+                self.owned.pop(path, None)
+                self.net[path] = (0, 1)
             else:
                 self.owned[path] = stamp
                 self.net[path] = (int(row[4]), int(row[5]))
@@ -1484,6 +1560,8 @@ class Agent:
         for path in paths:
             if path in self.owned and self.net.get(path, (1, 1))[0] < self.net.get(path, (1, 1))[1]:
                 report += f"\n{path} -> PROBLEM: still the harness placeholder (parts from templates, not your work)"
+        for path in await self.unchanged_stubs():
+            report += f"\n{path} -> PROBLEM: still the project's starting file; replace it with your own work"
         result = await self.check_fill() if self.targets else None
         if result and result[0]:
             self.gaps = result[0]
@@ -1519,6 +1597,8 @@ class Agent:
         if len(self.targets) == 1 and self.targets[0].lower().endswith(".zip"):
             self.members = package_members(self.link.instruction, self.targets)
             self.shapes = member_shapes(self.link.instruction, self.members)
+            self.members, self.shapes = expand_members(self.link.instruction, self.members, self.shapes)
+        self.seeded = await self.stamps(self.targets)  # starting files at a deliverable path
         await self.build_checklist()
         survey = await self.link.exec(SURVEY, 120)
         apps = ""
