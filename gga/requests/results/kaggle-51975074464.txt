@@ -1,0 +1,9 @@
+request: owneval-4
+run: 51975074464  status: success  action: kernel  dir: gga/kernels/owneval  submit: no
+kernel: yasunorim/gga-owneval  version: 3
+memo: GPU の対（提出なし・約 2 時間）：own9（OWN_FIX9=1）と own8（OWN_FIX9=0）を、自作 7 本（maze・hopper・gaps・stars・bricks・odd・slide）＋MIT の bee_b_13・gauntlet13c（＋データにあれば butter_chicken_skies）で 5 分ずつ。変えるのは OWN_FIX9 だけ。own9＝LLM の答えに任意の TRACK 行（自機の位置と追う物・高さ・flap／jump の鍵・avoid）を足させ、自前の速い層が毎 0.2 秒、色の塊で自機と目標を追ってキーを押す（拾えない・見失うと own8 の DO に戻る）＋『移動; Space』を同時押しにまとめる。根拠：cloud の harness（答えの遅れ 1.0 秒）で、DO だけの oracle に対し TRACK の oracle は stars 18→25／8→33、bricks 4→27・9→16・2→32、gaps 0→20・0→24・0→19（hopper 2→2、puzzle 3 本は同じ）。問い：実際の LLM が TRACK を書くか・位置が合うか、対の差（ゲームごと・平均と SE）。判定：差の平均が 2×SE を超えたら採る。自前 100%。
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+Kernel version 3 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/gga-owneval
+
+output files:
