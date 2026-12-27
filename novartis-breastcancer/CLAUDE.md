@@ -105,8 +105,18 @@
 - 事前の決め方（Fns を Fnf より選ぶ条件：実の観察の区間の下限が −0.001 より上、かつ模擬の物差しで 2 回の種とも Fnf より上）は、種 500 の模擬の物差しで満たさなかった（−0.0002 対 +0.0005・差は雑音の内）。それでも Fns を下書きにしたのは、治験の日程で coxDE と予測が最も違い（Spearman 0.964〜0.967 < 0.97）、日程に左右されないのが作りで保証されるため。**Fnf を代わりに出す選択肢も残す**（本体の判断）。
 - 効果の見積り：得点で 0〜+0.0015（治験の半分だけ）。公開 LB の SD 0.02〜0.03 よりずっと小さい。試した数：10 形。
 
-### 🤖 自動の検証（12-20・`src/autocv.py`・`.github/workflows/novartis-autocv.yml`）
-- **自動にするのは手元の検証だけ。** 提出も LB の読みもしない（公開 LB は 2 桁・約 320 人で雑音）。提出は cloud セッションが表を見て決める。
+### 🤖 自動の検証と自動の提出（12-20 検証・12-27 提出・`src/autocv.py`・`src/autosub.py`・`.github/workflows/novartis-autocv.yml`・`novartis-autosub.yml`）
+- **自動の検証**が基準を入れ替えたときだけ、**自動の提出**がその版を 1 本出す（12-27 user「自動投稿に変えれるものは変える」）。基準が変わらない日は何も出さない（種違い・同じ版の再提出はしない）。それ以外の提出（新しい部品の手作りの版）は、今までどおり cloud セッションが決める。
+- **自動の提出の決まり**（`src/autosub.py`・`novartis-autosub.yml`）：
+  - 発火：`novartis-autocv.yml` の回が成功で終わるたび（workflow_run・**main に入って初めて動く**）。`best.json` の履歴の最後（run・new）が今の `ref` で、`data/autosub/submissions.tsv` にまだ出していない（状態が submitted／COMPLETE／PENDING／ERROR／kernel_error でない）ときだけ出す。
+  - 1 日に自動は 1 本まで。Kaggle の当日の提出（手で出した分も含む）が 3 本に達していたら出さず、次の回に回す。提出の一覧が読めない回も出さない。
+  - kernel の組み方：昇格した版の `recipe` を、**coxN の土台**（自前の束＝`autocv.fit_predict`＋TabPFN v2×2、`nvlib_n.py`＝伏せ列に意味を与えない）で組む。`main.py`＝`nvlib_n.py`＋`tabmember.py`（関数の部分）＋`autocv.py` の recipe の部分＋自前の運転部。coxDE の recipe からは coxN と同じ予測になる（12-27 手元で自前の束の部分が小数まで一致）。`extra`（部品 J・M）を要る版は断る（伏せ列の意味を使うため）。kernel は非公開の `yasunorim/novartis-auto-<名前>`、出した版の写しは `kernels/auto-<名前>/`。
+  - 提出の memo：版の名前・確かめる仮説（候補の表の note＝基準を超えた部品）・d obs と区間・d P12 と区間・自前の割合（自前のコード 100%・部品 TabPFN v2・約 95%）・「Built with PriorLabs-TabPFN」・目印 `[auto <run>:<名前>]`。
+  - 記録：`data/autosub/submissions.tsv`（日付・目印・版・kernel・版番号・状態・公開の点・memo）。毎回の始めに Kaggle の一覧から目印で状態と点を埋める（点は後の回で入る）。回ごとの判断は `data/autosub/runs.tsv`。
+  - 失敗の扱い：push の失敗・kernel の時間切れ・提出が一覧に見えない（retry／submit_failed）は次の回にもう一度試す。kernel のエラー（kernel_error）は試し直さない（同じコードは同じく落ちるので、cloud セッションが直す）。
+  - 試し方：`requests/autosub.json` を作業 branch に push（`id` は新しく）。`mode: dry`＋`force: <候補名>` は kernel と memo を組み、ランナーで TabPFN なしで走らせて `submission.csv` を確かめ、artifact に出す（Kaggle へは push も提出もしない）。`mode: live` は本番と同じ判断（昇格がなければ何もしない）。
+  - 注意：検証は `nvlib.py`（伏せ列の事前分布を含む）・TabPFN なしで測り、提出は `nvlib_n.py`＋TabPFN で組む。昇格の差は coxDE の系統の上の差で、coxN の上へそのまま移るとは限らない（LB の並びは coxN と比べて読む）。
+- **自動の検証**は手元の検証だけで、LB は読まない（公開 LB は 2 桁・約 320 人で雑音）。
 - **候補の表**：`autocv/candidates.json`。1 行＝1 版（名前・メモ・`recipe`）。`recipe` は `autocv.DEFAULT` からの差分（特徴の束 `feat`・後期の窓 `late`・欠けの印 `flags`・束ねるモデル `members`＝cox/wb/gb/rsf・`cox_l2`・符号の縛り `signs`・`prior_mult`・公表の事前 `kappa`・GBDT/森のつまみ・外す列 `drop`）。新しい部品は行を足して確かめる（測った行は書き換えず、別の名前にする）。
 - **測り方**：全候補を同じ 5 分割×3 反復（種 `seed0`〜）で回し、基準（`data/cv/auto/best.json` の `ref`・今は coxDE）との対の差を出す。区間は患者のブートストラップ（200 回・全版で同じ引き方）。
   - obs＝観察の C（実の記録日）。**P1・P2・P12 は治験の半分の代理（治験そのものではない）**：P1＝治験に似た 742 人の C、P2＝検証の患者の問診票を 56±7 日へ動かした C（治験の日程の模擬・学習は実の日）、P12＝両方。proxy score＝0.5·obs＋0.5·P12。
@@ -241,3 +251,4 @@
 - 12-26 07x（作業者・`data/cv/rb1226/`）**部品 RB（表の 75 列の外の情報＝公表の治験の層の対比）**：隠しテストの治験は RIBECCA（NCT03096847・リボシクリブ＋レトロゾール）に近い（掲示板の他者の探り：フルベストラント 10% 未満・閉経前 5〜20%）。ClinicalTrials.gov の結果（公有）の PFS の KM から、Day 99 後の **進行期で既治療（B2）対 1 次（A）の log-HR 0.50**（B1 対 A 0.03）。訓練の登録の B2（PTMEDSET==3）は 27 人（2.4%）だけで、治験では約 1/3。coxN の B2 の差は log-HR 0.27〜0.33（登録の生の値 0.615）。採点する層のラベルなしの行で、coxN の B2 の差が 0.50 になる分だけ B2 を持ち上げる（傾き・目標は測る前に固定・自前 100%）。登録の物差しでは床の内：obs +0.0017／+0.0005、w_eq +0.0008／−0.0005、LOGO −0.0005 [−0.0027, +0.0013]、対照（同じずらしを無作為の同数へ 5 通り）w_eq −0.0010〜+0.0007。RIBECCA の層の混ぜ方の C（w_rib）は +0.0199 [+0.0009, +0.0415]／+0.0045（27 人に重み 32% で荒い）。B1 も合わせる版は obs +0.0023／+0.0010・P12 +0.0023 [+0.0002, +0.0048]。kernel：yasunorim/novartis-coxrb（治験の行だけ B2・版 1 完了）・coxrbp（治験の行だけ B2＋B1）・coxrba（両層に B2＋B1）。提出なし。推す順：coxRB → coxRBp → coxRBa（丸める前の並びで coxN と比べる）。#47
 - 12-26 13:4x Novartis の点（GHA status）：coxWSm 0.70・coxHT 0.71・coxDPT 0.70（coxKN 0.69・coxPL 0.70）。どれも coxN 0.71 と 2 桁の表示で区別できず、3 本とも「効いた」とは書かない。12-27 00:03 の RB 3 本は予定どおり。#47
 - 12-27 00:0x **coxRB・coxRBp・coxRBa を提出**（ref 60524020・60524039・60524091・Kaggle API の submit-notebook・版 1）。仮説：隠しテストの治験は RIBECCA 型で、既治療の進行期（B2）を公表の対比（log-HR 0.50）に合わせると治験の半分の C が上がる。RBp は閉経前の対比を、RBa は登録の半分を切り分ける。手元の差は床の内（w_rib だけ +0.020［+0.001, +0.042］）。自前 約 95%。#47
+- 12-27 01x **自動の提出を作った**（`src/autosub.py`・`novartis-autosub.yml`）：自動の検証が基準を入れ替えた日だけ、その版を coxN の土台（自前の束＋TabPFN×2・`nvlib_n.py`）で kernel に組み、Kaggle に push して Notebook 提出する（1 日 1 本・当日 3 本に達していれば次の回・同じ版は二度出さない）。試運転：dry（coxDE の recipe→coxN と同じ・GHA 52034183008 成功・submission.csv 6 行）、live（昇格なし→出さない・GHA 52034324414 成功）。定期は workflow を main に入れてから動く（user の許可待ち）。#47

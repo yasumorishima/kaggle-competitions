@@ -164,7 +164,7 @@ def memo_for(key, name, note, lr):
     m = (f"auto {name}: autocv promoted it over the reference (run {key.split(':')[0]}). "
          f"Hypothesis: {note or 'recipe change'} lifts the score on the coxN base (own members + TabPFN x{TAB_W:g}). "
          f"d obs {f('d_obs')} [{f('d_obs_lo')},{f('d_obs_hi')}], d P12 {f('d_P12')} [{f('d_P12_lo')},{f('d_P12_hi')}] "
-         f"vs {f('ref')}. Own code 100% (component: TabPFN v2 weights; own share about 95%). [auto {key}]")
+         f"vs {f('ref')}. Own code 100% (component: TabPFN v2 weights; own share about 95%). Built with PriorLabs-TabPFN. [auto {key}]")
     return m.replace('\n', ' ').replace('\t', ' ')[:900]
 
 
