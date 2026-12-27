@@ -1,0 +1,188 @@
+name: Novartis auto submit
+
+# Automatic submission for novartis-breastcancer, ONLY when the automatic local validation (novartis-autocv.yml,
+# src/autocv.py) has promoted a new reference in novartis-breastcancer/data/cv/auto/best.json that was not submitted yet.
+# No promotion -> nothing is submitted (no seed variants, no repeats of a version). At most 1 automatic submission per
+# UTC day, and none when the competition's 3 daily submissions are already used (manual ones included).
+# The kernel is assembled by src/autosub.py from the promoted recipe on the coxN base (own members + TabPFN v2 x2),
+# pushed as a private script kernel yasunorim/novartis-auto-<name>, run on Kaggle (CPU), and its submission.csv is
+# submitted as a Notebook submission. The outcome goes to novartis-breastcancer/data/autosub/submissions.tsv; public
+# scores of earlier automatic submissions are filled in on every run.
+#
+# Triggers:
+#   workflow_run: after every successful "Novartis auto CV" run (only once this file is on main); mode live
+#   push of novartis-breastcancer/requests/autosub.json on a non-main branch: {"id": new id, "mode": "dry"|"live",
+#     "force": candidate name (dry only)}. dry = build the kernel and the memo, run the kernel on the runner without
+#     TabPFN (no weights there) to check submission.csv, upload them as an artifact; no Kaggle push, no submission.
+# One job at a time (concurrency). Standard runner on a public repo (free).
+
+on:
+  workflow_run:
+    workflows: ["Novartis auto CV"]
+    types: [completed]
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'novartis-breastcancer/requests/autosub.json'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: novartis-autosub
+  cancel-in-progress: false
+
+env:
+  COMP: novartis-breastcancer
+  WORK_BRANCH: claude/kaggriculture-cloud-check-hbq2ii
+
+jobs:
+  sub:
+    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Pick the branch
+        env:
+          HB: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then BR=$GITHUB_REF_NAME
+          elif [ -n "$HB" ] && [ "$HB" != main ]; then BR=$HB
+          else BR=$WORK_BRANCH; fi
+          echo "BR=$BR" >> $GITHUB_ENV; echo "branch $BR"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BR }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Read the request
+        run: |
+          git pull -q origin "$BR" || true
+          python - <<'PY'
+          import json, os, glob
+          env = open(os.environ["GITHUB_ENV"], "a")
+          if os.environ["GITHUB_EVENT_NAME"] != "push":
+              env.write(f"RID=w{os.environ['GITHUB_RUN_ID']}\nMODE=live\nFORCE=\n"); raise SystemExit(0)
+          r = json.load(open("novartis-breastcancer/requests/autosub.json", encoding="utf-8"))
+          rid = str(r.get("id", "")).strip(); assert rid and rid.replace("-", "").replace("_", "").isalnum(), "bad id"
+          runs = "novartis-breastcancer/data/autosub/runs.tsv"
+          if os.path.exists(runs) and any(l.split("\t")[0] == rid for l in open(runs, encoding="utf-8")):
+              print(f"request {rid} already ran; skipping"); env.write("SKIP=yes\n"); raise SystemExit(0)
+          mode = r.get("mode", "dry"); assert mode in ("dry", "live"), "mode must be dry or live"
+          force = str(r.get("force", "")).strip()
+          assert not (force and mode == "live"), "force is for dry runs only"
+          env.write(f"RID={rid}\nMODE={mode}\nFORCE={force}\n"); print(r)
+          PY
+
+      - name: Install
+        if: env.SKIP != 'yes'
+        run: pip install -q numpy pandas scipy scikit-learn lightgbm joblib six 'kaggle==2.0.0' 'kagglesdk==0.1.15'
+
+      - name: Read the submissions list and fill earlier scores
+        if: env.SKIP != 'yes'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          kaggle competitions submissions "$COMP" -v > /tmp/subs.csv 2>/tmp/subs.err || true
+          echo "rows: $(($(wc -l < /tmp/subs.csv) - 1))"; head -c 400 /tmp/subs.err
+          head -1 /tmp/subs.csv
+          head -1 /tmp/subs.csv | grep -q description || { echo "::warning::submissions list not read"; rm -f /tmp/subs.csv; }
+          test -f /tmp/subs.csv && python3 -I novartis-breastcancer/src/autosub.py scores /tmp/subs.csv || true
+
+      - name: Plan (and build the kernel)
+        if: env.SKIP != 'yes'
+        run: |
+          set -o pipefail
+          ARGS="--mode $MODE"; [ -n "$FORCE" ] && ARGS="$ARGS --force $FORCE"
+          if [ "$MODE" = live ]; then
+            # live needs the list: without it the daily count cannot be checked, so nothing is submitted
+            test -f /tmp/subs.csv || { echo "no submissions list: no live submission this run"; echo "ACTION=none" >> $GITHUB_ENV; exit 0; }
+            ARGS="$ARGS --subs /tmp/subs.csv"
+          fi
+          python3 -I novartis-breastcancer/src/autosub.py plan /tmp/as $ARGS | tee /tmp/plan.out
+          echo "ACTION=$(python3 -c "import json;print(json.load(open('/tmp/as/plan.json'))['action'])")" >> $GITHUB_ENV
+
+      - name: Dry run - run the kernel on the runner without TabPFN
+        if: env.SKIP != 'yes' && env.MODE == 'dry' && env.ACTION == 'build'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/nv/dl /tmp/nv/x /tmp/as/run
+          kaggle competitions download -c "$COMP" -p /tmp/nv/dl -q
+          unzip -q -o /tmp/nv/dl/*.zip -d /tmp/nv/x
+          cd /tmp/as/run && NV_TAB=0 NV_ROOT=/tmp/nv/x python3 -I /tmp/as/kernel/main.py 2>&1 | tee /tmp/as/run/log.txt
+          python3 -c "import pandas as pd,numpy as np;s=pd.read_csv('/tmp/as/run/submission.csv');assert list(s.columns)==['USUBJID','prediction'] and np.isfinite(s.prediction).all();print('submission.csv ok',len(s))"
+          rm -rf /tmp/nv
+
+      - name: Upload the built kernel and memo (dry)
+        if: env.SKIP != 'yes' && env.MODE == 'dry'
+        uses: actions/upload-artifact@v4
+        with:
+          name: autosub-${{ env.RID }}
+          path: /tmp/as
+          if-no-files-found: warn
+
+      - name: Live - push the kernel, wait, submit
+        if: env.SKIP != 'yes' && env.MODE == 'live' && env.ACTION == 'submit'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -o pipefail
+          P=novartis-breastcancer/src/autosub.py; J=/tmp/as/plan.json
+          ID=$(python3 -c "import json;print(json.load(open('$J'))['kernel'])")
+          python3 -c "import json;print(json.load(open('$J'))['memo'])" > /tmp/memo.txt
+          # a full CPU quota (5 batch sessions, shared by every competition) clears by itself: try again every 3 minutes
+          for i in $(seq 1 40); do
+            OUT=$(kaggle kernels push -p /tmp/as/kernel 2>&1) || true
+            echo "$(date -u +%H:%M) $OUT"
+            echo "$OUT" | grep -q "session count" || break
+            sleep 180
+          done
+          echo "$OUT" | grep -q "successfully pushed" || { python3 -I $P record $J retry "" "" "push failed"; echo "::error::push not confirmed"; exit 0; }
+          VER=$(echo "$OUT" | grep -oE 'version [0-9]+' | head -1 | grep -oE '[0-9]+')
+          sleep 60
+          S=""
+          for i in $(seq 1 150); do
+            S=$(kaggle kernels status "$ID" 2>&1 || true); echo "$(date -u +%H:%M) $S"
+            case "$S" in *COMPLETE*|*ERROR*|*CANCEL*) break ;; esac
+            sleep 60
+          done
+          mkdir -p /tmp/kout && kaggle kernels output "$ID" -p /tmp/kout >/dev/null 2>&1 || true
+          tail -c 4000 /tmp/kout/*.log 2>/dev/null || true
+          case "$S" in
+            *COMPLETE*) ;;
+            *ERROR*|*CANCEL*) python3 -I $P record $J kernel_error "$VER" "" "kernel ended: $S"; echo "::error::kernel ended"; exit 0 ;;
+            *) python3 -I $P record $J retry "$VER" "" "kernel did not finish in time"; echo "::error::kernel timeout"; exit 0 ;;
+          esac
+          test -s /tmp/kout/submission.csv || { python3 -I $P record $J kernel_error "$VER" "" "no submission.csv"; exit 0; }
+          SOUT=$(kaggle competitions submit "$COMP" -k "$ID" -v "$VER" -f submission.csv -m "$(cat /tmp/memo.txt)" 2>&1) || true
+          echo "$SOUT"
+          sleep 30
+          kaggle competitions submissions "$COMP" -v > /tmp/subs2.csv 2>/dev/null || true
+          KEY=$(python3 -c "import json;print(json.load(open('$J'))['key'])")
+          if grep -qF "[auto $KEY]" /tmp/subs2.csv; then
+            python3 -I $P record $J submitted "$VER" "" ""
+            python3 -I $P scores /tmp/subs2.csv
+          else
+            python3 -I $P record $J submit_failed "$VER" "" "$(echo "$SOUT" | tr '\n\t' '  ' | head -c 300)"
+            echo "::error::submission not found in the list"
+          fi
+
+      - name: Commit the outcome
+        if: always() && env.SKIP != 'yes'
+        run: |
+          D=novartis-breastcancer/data/autosub; mkdir -p $D
+          K=$(python3 -c "import json;p=json.load(open('/tmp/as/plan.json'));print(p.get('name','') if p['action']=='submit' else '')" 2>/dev/null || true)
+          if [ -n "$K" ] && [ "$MODE" = live ]; then mkdir -p novartis-breastcancer/kernels/auto-$K && cp /tmp/as/kernel/* novartis-breastcancer/kernels/auto-$K/; fi
+          R=$(python3 -c "import json;p=json.load(open('/tmp/as/plan.json'));print(p['action'],'|',p.get('reason',''))" 2>/dev/null || echo "no plan")
+          printf '%s\t%s\t%s\t%s\t%s\n' "$RID" "$(date -u +%FT%TZ)" "$MODE" "${GITHUB_RUN_ID}" "$R" >> $D/runs.tsv
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $D novartis-breastcancer/kernels
+          git commit -q -m "novartis: auto submit ${RID} (run ${GITHUB_RUN_ID})" || exit 0
+          for i in 1 2 3 4 5; do git pull -q --rebase origin "$BR" && git push -q origin "HEAD:$BR" && exit 0; sleep $((i*7)); done
+          echo "could not push"; exit 1
