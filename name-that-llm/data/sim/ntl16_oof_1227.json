@@ -1,0 +1,271 @@
+{
+ "ntl13": 0.6787,
+ "models": {
+  "gemma3_4b": "missing",
+  "llama32_3b": "missing",
+  "gemma4_e4b": "/kaggle/input/models/google/gemma-4/transformers/gemma-4-e4b/1",
+  "qwen3_4b": "failed: OutOfMemoryError('CUDA out of memory. Tried to allocate 20.00 MiB. GPU 1 has a total capacity of 14.56 GiB of which 12.81 MiB is free. Including non-PyTorch memory, this process has 14.55 GiB memory in use. Of the allocated memory 14.41 GiB is allocated by PyTorch, and 12.05 MiB is reserved by PyTor"
+ },
+ "used": [
+  "gemma4_e4b"
+ ],
+ "n_features": 13,
+ "dprime_top": {
+  "gemini-3.7-flash|gemini-3.8-flash": [
+   [
+    "gemma4_e4b:lp_std",
+    -0.391
+   ],
+   [
+    "gemma4_e4b:top10",
+    0.383
+   ],
+   [
+    "gemma4_e4b:lp_q10",
+    0.376
+   ],
+   [
+    "gemma4_e4b:lp_mean",
+    0.363
+   ]
+  ],
+  "gemini-3.6-flash|gemini-3.8-flash": [
+   [
+    "gemma4_e4b:top10",
+    0.774
+   ],
+   [
+    "gemma4_e4b:lp_q25",
+    0.726
+   ],
+   [
+    "gemma4_e4b:lp_mean",
+    0.691
+   ],
+   [
+    "gemma4_e4b:lp_q50",
+    0.646
+   ]
+  ],
+  "gpt-5.6-luna|gpt-5.6-sol": [
+   [
+    "gemma4_e4b:lp_q10",
+    0.486
+   ],
+   [
+    "gemma4_e4b:lp_std",
+    -0.457
+   ],
+   [
+    "gemma4_e4b:lp_plus_ent",
+    0.453
+   ],
+   [
+    "gemma4_e4b:top10",
+    0.333
+   ]
+  ],
+  "gpt-5.6-sol|gpt-5.6-terra": [
+   [
+    "gemma4_e4b:lp_plus_ent",
+    -0.19
+   ],
+   [
+    "gemma4_e4b:ent_mean",
+    -0.14
+   ],
+   [
+    "gemma4_e4b:lp_std",
+    0.127
+   ],
+   [
+    "gemma4_e4b:lp_q10",
+    -0.122
+   ]
+  ],
+  "gpt-5.5|gpt-5.6-terra": [
+   [
+    "gemma4_e4b:lp_std",
+    0.291
+   ],
+   [
+    "gemma4_e4b:lp_q10",
+    -0.253
+   ],
+   [
+    "gemma4_e4b:ent_std",
+    0.201
+   ],
+   [
+    "gemma4_e4b:lp_mean",
+    -0.154
+   ]
+  ],
+  "glm-5.3|claude-fable-5": [
+   [
+    "gemma4_e4b:ent_mean",
+    0.341
+   ],
+   [
+    "gemma4_e4b:lp_q50",
+    -0.339
+   ],
+   [
+    "gemma4_e4b:lp_mean",
+    -0.335
+   ],
+   [
+    "gemma4_e4b:top10",
+    -0.326
+   ]
+  ]
+ },
+ "alone18_C0.05": 0.1278,
+ "add18_C0.05": {
+  "grid": {
+   "0.5": -0.0011,
+   "1": -0.0007,
+   "2": -0.0089,
+   "3": -0.0248,
+   "4": -0.0356,
+   "6": -0.0556
+  },
+  "best_w": 1,
+  "gain": -0.0007,
+  "ci": [
+   -0.0059,
+   0.0048
+  ],
+  "half0": {
+   "w": 1,
+   "confirm": -0.0059
+  },
+  "half1": {
+   "w": 1,
+   "confirm": 0.0044
+  },
+  "up": [],
+  "down": []
+ },
+ "inside_alone_C0.05": {
+  "gpt": 0.3283,
+  "gemini": 0.4356
+ },
+ "inside_C0.05": {
+  "grid": {
+   "0.5": 0.0,
+   "1": 0.0022,
+   "2": -0.0022,
+   "3": -0.0111,
+   "4": -0.0159,
+   "6": -0.0248
+  },
+  "best_w": 1,
+  "gain": 0.0022,
+  "ci": [
+   -0.0015,
+   0.0056
+  ],
+  "half0": {
+   "w": 0.5,
+   "confirm": -0.0022
+  },
+  "half1": {
+   "w": 1,
+   "confirm": 0.0022
+  },
+  "up": [
+   "gpt-5.5"
+  ],
+  "down": []
+ },
+ "alone18_C0.5": 0.1267,
+ "add18_C0.5": {
+  "grid": {
+   "0.5": -0.0007,
+   "1": -0.0044,
+   "2": -0.0144,
+   "3": -0.0337,
+   "4": -0.0437,
+   "6": -0.073
+  },
+  "best_w": 0.5,
+  "gain": -0.0007,
+  "ci": [
+   -0.0052,
+   0.0037
+  ],
+  "half0": {
+   "w": 0.5,
+   "confirm": -0.0059
+  },
+  "half1": {
+   "w": 0.5,
+   "confirm": 0.0044
+  },
+  "up": [],
+  "down": [
+   "gpt-5.6-terra"
+  ]
+ },
+ "inside_alone_C0.5": {
+  "gpt": 0.3333,
+  "gemini": 0.4356
+ },
+ "inside_C0.5": {
+  "grid": {
+   "0.5": 0.0,
+   "1": 0.0011,
+   "2": -0.0074,
+   "3": -0.0152,
+   "4": -0.0204,
+   "6": -0.03
+  },
+  "best_w": 1,
+  "gain": 0.0011,
+  "ci": [
+   -0.0033,
+   0.0052
+  ],
+  "half0": {
+   "w": 0.5,
+   "confirm": -0.0022
+  },
+  "half1": {
+   "w": 1,
+   "confirm": 0.0022
+  },
+  "up": [
+   "gpt-5.5"
+  ],
+  "down": []
+ },
+ "shuffled_control": {
+  "grid": {
+   "0.5": -0.0041,
+   "1": -0.0044,
+   "2": -0.0078,
+   "3": -0.02,
+   "4": -0.0278,
+   "6": -0.0563
+  },
+  "best_w": 0.5,
+  "gain": -0.0041,
+  "ci": [
+   -0.0082,
+   0.0004
+  ],
+  "half0": {
+   "w": 1,
+   "confirm": -0.0082
+  },
+  "half1": {
+   "w": 0.5,
+   "confirm": -0.0022
+  },
+  "up": [],
+  "down": [
+   "gpt-5.6-terra"
+  ]
+ }
+}
