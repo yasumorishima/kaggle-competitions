@@ -1,1 +1,2 @@
 d1	2026-12-27T00:52:39Z	dry	52034183008	build | forced build (dry, never submitted)
+d2	2026-12-27T00:54:01Z	live	52034324414	none | no promotion in best.json history: nothing to submit
