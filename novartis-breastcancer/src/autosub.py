@@ -8,8 +8,8 @@ is never resubmitted (no seed variants, no repeats), and at most one automatic s
 The kernel is built from the promoted recipe on the coxN base, which is the final-candidate line:
   own members of the recipe (autocv.fit_predict: Cox / Weibull / GBDT / forest, rank average) + TAB_W x TabPFN v2
   (tabmember.tab_risk, own pseudo-value target), on nvlib_n.py (no meaning given to masked columns, forum t771591).
-The recipe of coxDE gives exactly coxN. Recipes that need component J or M (`extra`) are refused: those live in nvlib.py
-only (they read masked columns as sites / drug classes).
+The recipe of coxDE gives exactly coxN. Recipes that need component J or M (`extra`) are refused: those parts were
+removed on 12-27 because they used a guessed meaning of masked columns (nvlib.py is now the same library as nvlib_n.py).
 
 usage:
   python3 -I autosub.py plan <out_dir> [--mode dry|live] [--force NAME] [--subs submissions.csv] [--today YYYY-MM-DD]

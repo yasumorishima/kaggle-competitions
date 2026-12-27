@@ -14,8 +14,6 @@ REC = {'cox0': {'feat': 'core0', 'members': ['cox'], 'signs': False, 'prior_mult
        'coxB': {'members': ['cox'], 'drop_shift': False}, 'coxC': {}, 'coxD': {'kappa': 0.5},
        'coxF': {'kappa': 0.5, 'members': ['cox', 'wb', 'gb', 'rsf'], 'flags': False, 'late': 'last29'},
        'coxDE': {'kappa': 0.5, 'members': ['cox', 'wb', 'gb', 'rsf']},
-       'coxJown': {'kappa': 0.5, 'members': ['cox', 'wb', 'gb', 'rsf'], 'extra': ['J_']},
-       'coxMown': {'kappa': 0.5, 'members': ['cox', 'wb', 'gb', 'rsf'], 'extra': ['J_', 'M_']},
        'DErsf': {'kappa': 0.5, 'members': ['rsf']}}
 out = {}
 for nm, r in REC.items():

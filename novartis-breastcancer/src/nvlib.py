@@ -1,4 +1,6 @@
-"""Novartis breast cancer PFS: own feature builder, C-index, Cox models.
+"""Novartis breast cancer PFS: own feature builder, C-index, Cox models. No meaning is assigned to masked columns
+(host answer t771591): since 12-27 this file is the same library as nvlib_n.py; the earlier priors that guessed the meaning
+of masked columns, and the parts built on them, were removed on 12-24/12-27.
 
 All decision code here is self-written (no public notebook code).
 Used both locally (CV) and inside the Kaggle submission notebook (inlined).
@@ -391,13 +393,13 @@ class WeibullAFT:
 # ---------------------------------------------------------------- component D: published prognostic factors as prior means
 # log hazard ratio per raw unit of each column, from the published prognostic literature on (HR+) advanced/metastatic
 # breast cancer (not from this data). Used as the centre of the L2 penalty (penalty = l2 * (b - kappa * m)^2 on the
-# standardized scale, m = logHR * sd) instead of shrinking to 0. Priors on masked columns (guessed meaning) were here;
-# withdrawn after the host answer t771591.
+# standardized scale, m = logHR * sd) instead of shrinking to 0. Only columns whose meaning the data description states
+# get a prior; masked columns (sites, receptors, drug classes, AE codes) get none and are never interpreted.
 # Sources (memo has full references):
 #  [L08] Largillier et al., Ann Oncol 2008 (1038 MBC: PS, number of sites, short DFI, grade)
 #  [Lo15] Lobbezoo et al., Br J Cancer 2015 (de novo better than recurrent; short DFI worst)
 #  [ABC5] Cardoso et al., ESO-ESMO ABC5, Ann Oncol 2020 (endocrine resistance, chemo for visceral crisis, line of therapy)
-#  [R10] Rakha et al., Breast Cancer Res 2010 (histological grade)
+#  [R10] Rakha et al., Breast Cancer Res 2010 (histological grade); 
 #  [Q09] Quinten et al., Lancet Oncol 2009 (baseline QoL / physical functioning prognostic, ~HR 0.9 per 10 points)
 #  [D80] Dewys et al., Am J Med 1980 (weight loss); [P16] Partridge et al., JCO 2016 (young age)
 #  [S18] Slamon et al., JCO 2018 MONALEESA-3 (first vs second line); [Bu21] Burris et al., Br J Cancer 2021
@@ -720,8 +722,3 @@ def within_pct(F, cols, groups):
             r[m] = (pd.Series(x[m]).rank(method='average').values - 0.5) / m.sum()
         out['P_' + c] = r
     return out
-
-
-# ---------------------------------------------------------------- component J: removed (guessed meaning of masked columns; withdrawn after the host answer t771591)
-
-# ---------------------------------------------------------------- component M: removed (guessed meaning of masked columns; withdrawn after the host answer t771591)

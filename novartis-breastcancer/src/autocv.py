@@ -37,7 +37,7 @@ import pandas as pd
 from sklearn.model_selection import StratifiedKFold, train_test_split
 from scipy.stats import rankdata, spearmanr
 import lightgbm as lgb
-from nvlib import (load_split, build_features, partB_features, partJ_features, partM_features, Prep, CoxL2, CoxPrior, WeibullAFT, WeibullPrior,
+from nvlib import (load_split, build_features, partB_features, Prep, CoxL2, CoxPrior, WeibullAFT, WeibullPrior,
                    prior_penalty, pub_prior_mean, LogRankForest, lgb_cox_obj, B_VALUE, B_LEVEL, LONG_PREF)
 
 AE_PREF = ('SAESOC_', 'CTCSOC_', 'MHSOC_', 'CMATC_')
@@ -97,9 +97,7 @@ class Data:
         self.PX = ((F0['ecog_ECOG_first'] <= 1) & (F0['THERAPY4'] == 0) & F0['ecog_n'].notna() & F0['qs_n'].notna()
                    & F0['vs_n'].notna()).values
         self.F0s = build_features(base, stabs)
-        J = partJ_features(base, tabs, F0.index)      # history before Day 0: the same frame under both schedules
-        self.F0, self.F0s = self.F0.join(J), self.F0s.join(J)
-        M = partM_features(self.F0); self.F0, self.F0s = self.F0.join(M), self.F0s.join(M)
+        # parts J and M (12-22/12-23) were removed on 12-27: they used a guessed meaning of masked columns (t771591)
 
     def frames(self, late):
         """(real, simulated-schedule) feature frames for a late-window mode; None = no component-B features."""
