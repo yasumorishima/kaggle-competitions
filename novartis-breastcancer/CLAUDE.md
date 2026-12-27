@@ -252,3 +252,4 @@
 - 12-26 13:4x Novartis の点（GHA status）：coxWSm 0.70・coxHT 0.71・coxDPT 0.70（coxKN 0.69・coxPL 0.70）。どれも coxN 0.71 と 2 桁の表示で区別できず、3 本とも「効いた」とは書かない。12-27 00:03 の RB 3 本は予定どおり。#47
 - 12-27 00:0x **coxRB・coxRBp・coxRBa を提出**（ref 60524020・60524039・60524091・Kaggle API の submit-notebook・版 1）。仮説：隠しテストの治験は RIBECCA 型で、既治療の進行期（B2）を公表の対比（log-HR 0.50）に合わせると治験の半分の C が上がる。RBp は閉経前の対比を、RBa は登録の半分を切り分ける。手元の差は床の内（w_rib だけ +0.020［+0.001, +0.042］）。自前 約 95%。#47
 - 12-27 01x **自動の提出を作った**（`src/autosub.py`・`novartis-autosub.yml`）：自動の検証が基準を入れ替えた日だけ、その版を coxN の土台（自前の束＋TabPFN×2・`nvlib_n.py`）で kernel に組み、Kaggle に push して Notebook 提出する（1 日 1 本・当日 3 本に達していれば次の回・同じ版は二度出さない）。試運転：dry（coxDE の recipe→coxN と同じ・GHA 52034183008 成功・submission.csv 6 行）、live（昇格なし→出さない・GHA 52034324414 成功）。定期は workflow を main に入れてから動く（user の許可待ち）。#47
+- 12-27：自動提出の workflow（novartis-autosub.yml）を main に入れた（ddc3aea5・user「はい、mainに入れて」）。毎日の自動の検証のあとに動き、基準が変わった日だけ 1 本出す。
