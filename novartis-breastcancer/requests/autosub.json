@@ -1,1 +1,1 @@
-{"id": "d1", "mode": "dry", "force": "coxDE", "memo": "dry run of the automatic submission builder: coxDE recipe must give coxN; no push, no submission"}
+{"id": "d2", "mode": "live", "memo": "check that the live path does not fire while best.json has no new promotion (ref coxDE, history empty); also reads the submissions list"}

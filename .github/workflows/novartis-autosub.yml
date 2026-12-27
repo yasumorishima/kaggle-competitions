@@ -87,9 +87,10 @@ jobs:
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
-          kaggle competitions submissions "$COMP" -v > /tmp/subs.csv 2>/tmp/subs.err || true
+          # the CLI may print a version warning before the CSV: keep from the header line on
+          kaggle competitions submissions "$COMP" -v 2>/tmp/subs.err | sed -n '/description/,$p' > /tmp/subs.csv || true
           echo "rows: $(($(wc -l < /tmp/subs.csv) - 1))"; head -c 400 /tmp/subs.err
-          head -1 /tmp/subs.csv
+          head -2 /tmp/subs.csv | cut -c1-200
           head -1 /tmp/subs.csv | grep -q description || { echo "::warning::submissions list not read"; rm -f /tmp/subs.csv; }
           test -f /tmp/subs.csv && python3 -I novartis-breastcancer/src/autosub.py scores /tmp/subs.csv || true
 
@@ -163,7 +164,7 @@ jobs:
           SOUT=$(kaggle competitions submit "$COMP" -k "$ID" -v "$VER" -f submission.csv -m "$(cat /tmp/memo.txt)" 2>&1) || true
           echo "$SOUT"
           sleep 30
-          kaggle competitions submissions "$COMP" -v > /tmp/subs2.csv 2>/dev/null || true
+          kaggle competitions submissions "$COMP" -v 2>/dev/null | sed -n '/description/,$p' > /tmp/subs2.csv || true
           KEY=$(python3 -c "import json;print(json.load(open('$J'))['key'])")
           if grep -qF "[auto $KEY]" /tmp/subs2.csv; then
             python3 -I $P record $J submitted "$VER" "" ""
