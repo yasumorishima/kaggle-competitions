@@ -11,8 +11,9 @@ def lik_features(texts, model_dir, maxlen=320, bs=2, log=print):
     import torch
     from transformers import AutoTokenizer, AutoModelForCausalLM
     t0 = time.time(); tok = AutoTokenizer.from_pretrained(model_dir)
-    kw = dict(dtype=torch.float32, low_cpu_mem_usage=True)
+    kw = dict(dtype=torch.float32 if torch.cuda.is_available() else torch.bfloat16, low_cpu_mem_usage=True)   # CPU host (TPU VM): bf16
     if torch.cuda.is_available(): kw["device_map"] = "auto"
+    else: torch.set_num_threads(os.cpu_count() or 4)
     m = AutoModelForCausalLM.from_pretrained(model_dir, **kw).eval(); dev = next(m.parameters()).device
     bos = tok.bos_token_id
     X = [([bos] if bos is not None else []) + tok(t, add_special_tokens=False)["input_ids"][:maxlen] for t in texts]
