@@ -16,9 +16,9 @@ def log(*s): print('[%7.0fs]' % (time.time() - T0), *s, flush=True)
 # step at (72,36,6) and cost only +6% lambda_eff at (72,24,6).
 # ---- schedule (12-26, qcc-chem2): one-at-a-time staged pruning of our (72,42,6) fit (qcc-chem-gn-1c, e2 17.57 mHa):
 # first expand to C=12 leaves per group (cost +3%, big capacity gain locally), then remove TWO basis vectors per group
-# (smallest sum|w|), re-fit 80 GN steps, repeat down to B=28, then GN until the budget.
+# (smallest sum|w|), re-fit 80 GN steps, repeat down to B=34, then GN until the budget.
 # A snapshot fit_R72B<B>.npz is written for every B so the cheapest B that still meets the error budget can be picked.
-SCHED = json.loads(os.environ.get('SCHED', '[["cexp", [12, 0.1]], ["fit", 80], ["prune", 40], ["fit", 80], ["prune", 38], ["fit", 80], ["prune", 36], ["fit", 80], ["prune", 34], ["fit", 80], ["prune", 32], ["fit", 80], ["prune", 30], ["fit", 80], ["prune", 28], ["fit", 20000]]'))
+SCHED = json.loads(os.environ.get('SCHED', '[["cexp", [12, 0.1]], ["fit", 80], ["prune", 40], ["fit", 80], ["prune", 38], ["fit", 80], ["prune", 36], ["fit", 80], ["prune", 34], ["fit", 20000]]'))
 INAME = os.environ.get('INIT_NAME', 'fit_B42')
 CG, MU, RANK = 30, 1e-3, 1361
 # ---- inputs
