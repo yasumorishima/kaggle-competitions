@@ -1,0 +1,8 @@
+autocv run s52525766635: ref=coxDE candidates=[] reps=3 seeds=[100, 101, 102] n=1146 events=606 trial-like=742
+optuna: 30 trials in 133s; base 0.6272 best 0.6296 {'cox_l2': 0.5322966581421306, 'prior_mult': 3.2247006257329, 'kappa': 0.9617049472103427, 'gb_rounds': 184, 'gb_leaves': 4}
+optuna confirm on held-out third (382 patients): {'obs': {'d': -0.0038, 'lo': -0.0088, 'hi': 0.0006}, 'P2': {'d': -0.0032, 'lo': -0.0081, 'hi': 0.0013}}
+coxDE          obs=0.6371 P1=0.6433 P2=0.6355 P12=0.6403 alarms exc=0 nonfinite=0 count=0 range=[] 10s
+opts52525766635 obs=0.6373 P1=0.6426 P2=0.6359 P12=0.6402 alarms exc=0 nonfinite=0 count=0 range=[] 10s
+noise width (split-to-split SD of the reference C over 3 repeats): {'obs': 0.0028365920275340846, 'P1': 0.0037047124303816663, 'P2': 0.0023423751125873707, 'P12': 0.0031901949961615304}; sanity {'const': 0.5, 'random': 0.4983130097389221}
+no promotion: nothing passed (gain on obs beyond the noise width, P12 not a loss, no alarm)
+total 156s
