@@ -250,3 +250,4 @@
   - 部品（自前のコード）：`tools/targets.py`（長さの公開を読み、短い題を targets.txt に）、`search/runner.py --target-ids`（どの shard も対象の題を全部持ち、job の 7 割を長い歩き・別の系統で回す）、fresh の持ち越しを新しく縮んだ題だけに直す、公開の源に goodpjw2008 の gap-guided と dennis6886 の merge を足す、自前の `santa26-deep` を対象の 59 題に絞って TPU で 3 段とも回す（requests/deep.json の ids）。
   - 実行：branch からサイクル r1229（run 52475782390）を回し、**123,590 を提出**、shard 5 本を新しい runner で入れ直し、deep は TPU の待ち行列。コンテナで回した deep の浅い段（cone 6 以上・59 題）は縮み 0。GHA の検索と毎時の軽いサイクルは main の写しで動くので、main に入るまで対象の題には回らない。
   - 効果量の見込み：対象の題は他チームが届いた長さなので、収束した題より当たりやすい（goodpjw2008 の実測で 1.7 倍）。1 日 0〜5 命令。合格基準：2 サイクル以内に `pool < public only − 1`、targets の題で better が 1 つ以上。#6
+  - user の許可（「はい、mainに入れて」）で、Santa の部品 7 ファイル（runner・targets.py・length_sources・public_sources・shard の main.py・santa-kaggle.yml・santa-gha-search.yml）だけを PR #132 で main に入れた（31c16191）。次の main のサイクルから、GHA の検索 32 本も対象の題に回る。#6
