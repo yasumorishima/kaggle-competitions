@@ -1,0 +1,8 @@
+# Extra per-puzzle LENGTH datasets (lengths only, no programs) read by tools/targets.py; the cycle also searches "santa 2026 lengths".
+pawekonrad/santa-2026-pawekonrad-lengths
+yashashmathur01/santa-2026-lengths-124k
+liuzewen123/santa-2026-lengths-124053
+englishpatient/santa-2026-per-puzzle-lengths
+mfurkanyumsak/santa-2026-lengths-124138
+jarski/santa-2026-lengths-124492-dec10
+tuncaymamedov/santa-2026-lengths-tuncaymamedov

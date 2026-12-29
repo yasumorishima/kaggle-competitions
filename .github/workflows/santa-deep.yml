@@ -5,7 +5,8 @@ name: Santa 2026 deep rebuild kernel
 # by santa-2026/kernels/deep/build.py. The search output (improved.csv) is collected by the normal cycle
 # (santa-kaggle.yml reads the output of santa26-deep next to the shard outputs). The push outcome is committed back as
 # santa-2026/requests/results/deep-<run id>.txt.
-# Request file: id (new per request; a replayed id is skipped), memo, minutes (search minutes), procs (processes).
+# Request file: id (new per request; a replayed id is skipped), memo, minutes (search minutes), procs (processes),
+# ids (optional list of puzzle ids; default all).
 
 on:
   push:
@@ -38,7 +39,9 @@ jobs:
           r = json.load(open("santa-2026/requests/deep.json"))
           rid = str(r["id"]); done = any(rid in open(f).read() for f in glob.glob("santa-2026/requests/results/deep-*.txt"))
           with open(os.environ["GITHUB_ENV"], "a") as g:
-              g.write(f"RID={rid}\nSKIP={'yes' if done else 'no'}\nMINUTES={int(r.get('minutes', 500))}\nPROCS={int(r.get('procs', 8))}\n")
+              ids = ",".join(r.get("ids", []))
+              assert all(c.isalnum() or c in "_," for c in ids)
+              g.write(f"RID={rid}\nSKIP={'yes' if done else 'no'}\nMINUTES={int(r.get('minutes', 500))}\nPROCS={int(r.get('procs', 8))}\nIDS={ids}\n")
           print(rid, "skip" if done else "run", "|", r.get("memo", ""))
           PY
       - name: Build and push the kernel
@@ -46,7 +49,7 @@ jobs:
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
-          python santa-2026/kernels/deep/build.py /tmp/kdeep "$MINUTES" "$PROCS"
+          python santa-2026/kernels/deep/build.py /tmp/kdeep "$MINUTES" "$PROCS" "$IDS"
           python -c "import py_compile; py_compile.compile('/tmp/kdeep/main.py', doraise=True)"
           S=$(kaggle kernels status yasunorim/santa26-deep 2>&1 || true); echo "before: $S" | tee /tmp/out.txt
           case "$S" in *RUNNING*|*QUEUED*) echo "still running, not pushed" | tee -a /tmp/out.txt; exit 0 ;; esac

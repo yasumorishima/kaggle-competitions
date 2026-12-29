@@ -10,3 +10,5 @@ kernel alexchilton/rudolph-the-red-nosed-register-allocator
 kernel avazaku/elf-calc-backward-frontier-rewrite
 kernel goodpjw2008/santa-2026-fresh-program-re-search-lb-128-504
 kernel ishankarnick/santa-2026-frontier-programs-128-504
+kernel goodpjw2008/santa-2026-gap-guided-gpu-rebuild-lb-123-591
+kernel dennis6886/santa-2026-elf-calculator-public-merge

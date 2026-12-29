@@ -33,6 +33,13 @@ ap.add_argument("--fresh-repeat", type=int, default=12)
 ap.add_argument("--plan", default="triwalk:40,triwalk:40,triwalk:60,triwalk:40,triwalk:120")
 ap.add_argument("--fresh-plan", default="triwalk:40",
                 help="strategies for fresh puzzles; frontier:i / closure:i are Atakan's optimizers with config i")
+ap.add_argument("--target-ids", default="", help="ids where another team's published length is shorter than ours: "
+                "a shorter program is known to exist. Every shard searches all of them (not only its own slice)")
+ap.add_argument("--target-share", type=float, default=0.7, help="share of the sweep jobs that go to the target ids")
+# 12-29: the pool was the public frontier minus 1 for days and 46k-job GHA runs found 0; the targets are the only puzzles
+# with a proof that more is possible (59 puzzles, 81 instructions on 12-29), so most of the budget goes there, with
+# longer walks and other lineages (a target was reached by another team, maybe from another lineage).
+ap.add_argument("--target-plan", default="triwalk:120,trilin:60,triwalk:60,triwalk:240,trilin:120,triwalk:40")
 ap.add_argument("--log", default="")
 ap.add_argument("--lin-excess", type=int, default=5, help="trilin: start from archive programs at most this much longer than best")
 a = ap.parse_args()
@@ -40,9 +47,12 @@ a = ap.parse_args()
 P = load_puzzles(a.puzzles); POOL = load_sub(a.pool)
 ids = [l.strip() for l in open(a.ids) if l.strip() in P] if a.ids else sorted(P)
 si, sn = map(int, a.shard.split("/")); ids = ids[si::sn]
+tids = [l.strip() for l in open(a.target_ids) if l.strip() in P] if a.target_ids and os.path.exists(a.target_ids) else []
+sweep_ids = ids[:]; ids = ids + [k for k in tids if k not in set(ids)]
 rng = random.Random(a.seed or (time.time_ns() ^ os.getpid()))
 plan = [(s.split(":")[0], int(s.split(":")[1])) for s in a.plan.split(",")]
 fplan = [(s.split(":")[0], int(s.split(":")[1])) for s in a.fresh_plan.split(",")]
+tplan = [(s.split(":")[0], int(s.split(":")[1])) for s in a.target_plan.split(",")]
 # Atakan Aldemir's optimizers (third_party/atakan, Apache-2.0): the argument sets goodpjw2008 used on changed puzzles.
 # goodpjw2008's triwalk (third_party/goodpjw2008, Apache-2.0): anneals the SET of values a program computes. The option
 # sets are the defaults of the author's tri_driver.py. "triwalk:S" runs one of them for S seconds.
@@ -53,6 +63,7 @@ ATK = {"frontier": ["8 4200 9 10 9 {salt} 1500", "14 8000 12 13 9 {salt} 3000", 
 have = lambda st: os.path.exists(os.path.join(a.bin, "triwalk" if st == "trilin" else st))
 plan = [x for x in plan if have(x[0])] or plan
 fplan = [x for x in fplan if have(x[0])] or plan
+tplan = [x for x in tplan if have(x[0])] or plan
 best = {k: POOL[k] for k in ids}; start_len = {k: len(best[k]) for k in ids}
 arch = {k: [] for k in ids}; seen = {k: {json.dumps(best[k])} for k in ids}
 if a.archive and os.path.exists(a.archive):
@@ -159,11 +170,17 @@ if a.fresh_ids and os.path.exists(a.fresh_ids):
     fids = [l.strip() for l in open(a.fresh_ids) if l.strip() in best]
     fresh = [k for _ in range(a.fresh_repeat) for k in fids]
     print(f"fresh ids in this shard: {len(fids)}", file=log, flush=True)
+tq, tstep = [], 0
+if tids: print(f"target ids (shorter length published by another team): {len(tids)}", file=log, flush=True)
 def next_task():
-    global sweep, step
+    global sweep, step, tq, tstep
     if fresh: k = fresh.pop(0); st, rd = fplan[rng.randrange(len(fplan))]; return k, st, rd
+    if tids and rng.random() < a.target_share:
+        if not tq: tq = tids[:]; rng.shuffle(tq); tstep += 1
+        st, rd = tplan[(tstep - 1 + len(tq)) % len(tplan)]
+        return tq.pop(), st, rd
     if not sweep:
-        sweep = ids[:]; rng.shuffle(sweep); step += 1
+        sweep = sweep_ids[:]; rng.shuffle(sweep); step += 1
     st, rd = plan[(step - 1) % len(plan)]
     return sweep.pop(), st, rd
 

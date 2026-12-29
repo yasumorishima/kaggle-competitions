@@ -161,14 +161,25 @@ jobs:
           new, old = lens(f"{W}/work/pool.csv"), lens(f"{W}/prev/pool.csv")
           fresh = sorted(k for k in new if k in old and new[k] < old[k])
           print(f"fresh puzzles (shorter than the previous pool): {len(fresh)}, gain {sum(old[k] - new[k] for k in fresh)}")
-          # the previous cycle's fresh ids stay fresh one more cycle; requests/fresh_seed.txt adds ids by hand
+          # the previous cycle's NEW fresh ids stay fresh one more cycle (12-29: carrying the whole previous fresh.txt
+          # never expired anything and grew to 618 ids, i.e. a uniform sweep); requests/fresh_seed.txt adds ids by hand
+          open(f"{W}/work/fresh_new.txt", "w").write("".join(k + "\n" for k in fresh))
           carry = set()
-          for f in (f"{W}/prev/fresh.txt", "santa-2026/requests/fresh_seed.txt"):
+          for f in (f"{W}/prev/fresh_new.txt", "santa-2026/requests/fresh_seed.txt"):
               if os.path.exists(f): carry |= {l.strip() for l in open(f) if l.strip() in new}
           fresh = sorted(set(fresh) | carry)
           open(f"{W}/work/fresh.txt", "w").write("".join(k + "\n" for k in fresh))
           print(f"fresh puzzles for the shards (with carry-over): {len(fresh)}")
           PY
+          # targets.txt: puzzles where another team PUBLISHED a shorter length (lengths only, no programs) than our
+          # pool, i.e. a shorter program is known to exist; every shard spends most of its jobs on them (search/runner.py)
+          mkdir -p $W/lengths
+          kaggle datasets list -s "santa 2026 lengths" --sort-by updated --csv 2>/dev/null | tail -n +2 | cut -d, -f1 | head -40 > /tmp/len_refs.txt || true
+          grep -v '^#' santa-2026/requests/length_sources.txt 2>/dev/null >> /tmp/len_refs.txt || true
+          sort -u /tmp/len_refs.txt | while read ref; do
+            [ -n "$ref" ] && kaggle datasets download "$ref" -p "$W/lengths/$(echo "$ref" | tr / _)" --unzip >/dev/null 2>&1 || true
+          done
+          python -I santa-2026/tools/targets.py $W/work/pool.csv $W/lengths $W/work/targets.txt | tee -a /tmp/out.txt || true
           echo "pool score: $SCORE (previous pool ${PREVSCORE:-none}, public only $PUB)" | tee -a /tmp/out.txt
           echo "SCORE=$SCORE" >> $GITHUB_ENV
 

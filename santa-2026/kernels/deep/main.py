@@ -18,7 +18,8 @@ subprocess.run(["g++", "-O3", "-march=native", "-fopenmp", "-o", B + "/deep", B 
 ncpu = os.cpu_count(); print("cpus", ncpu, "built", f"{time.time() - T0:.0f}s", flush=True)
 P = {r["id"]: r for r in csv.DictReader(open(puzzles, encoding="utf-8-sig"))}
 S = {r["id"]: json.loads(r["program"]) for r in csv.DictReader(open(pool, encoding="utf-8-sig"))}
-ids = sorted(P, key=lambda k: -len(S[k]))
+IDS = [k for k in "__IDS__".split(",") if k in P]   # 12-29: only the target puzzles (a shorter length is published)
+ids = sorted(IDS or P, key=lambda k: -len(S[k]))
 NP = int("__PROCS__"); th = max(1, ncpu // NP)
 parts = [ids[i::NP] for i in range(NP)]
 def write_in(path, part):
