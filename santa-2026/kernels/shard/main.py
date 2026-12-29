@@ -39,6 +39,7 @@ subprocess.run([sys.executable, runner, "--pool", pool, "--puzzles", puzzles, "-
                 "--archive-out", "/kaggle/working/archive_new.csv", "--shard", SHARD,
                 "--minutes", str(minutes), "--jobs", str(os.cpu_count()), "--plan", PLAN]
                + (["--fresh-ids", os.path.join(root, "fresh.txt")] if os.path.exists(os.path.join(root, "fresh.txt")) else []),
+               + (["--target-ids", os.path.join(root, "targets.txt")] if os.path.exists(os.path.join(root, "targets.txt")) else []),
                check=True)
 shutil.rmtree(work, ignore_errors=True)
 print("total", f"{(time.time() - T0) / 60:.1f} min", flush=True)
