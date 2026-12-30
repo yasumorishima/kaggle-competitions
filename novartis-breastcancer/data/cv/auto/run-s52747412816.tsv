@@ -1,0 +1,3 @@
+run	date	version	hash	reps	seeds	obs	d_obs	d_obs_lo	d_obs_hi	d_obs_t	v_obs	P1	d_P1	d_P1_lo	d_P1_hi	d_P1_t	v_P1	P2	d_P2	d_P2_lo	d_P2_hi	d_P2_t	v_P2	P12	d_P12	d_P12_lo	d_P12_hi	d_P12_t	v_P12	proxy_score	spearman_ref	alarm	exceptions	nonfinite	count_mismatch	sec	ref	ref_hash
+s52747412816	2026-12-30	coxDE	c09708c92a	3	100-102	0.6371	0.0	0.0	0.0	0.0	ref	0.6433	0.0	0.0	0.0	0.0	ref	0.6355	0.0	0.0	0.0	0.0	ref	0.6403	0.0	0.0	0.0	0.0	ref	0.6387	1.0	ok	0	0	0	14	coxDE	c09708c92a
+s52747412816	2026-12-30	opts52747412816	2ba606dd96	3	100-102	0.6362	-0.0009	-0.0028	0.0012	0.001	noise	0.6409	-0.0024	-0.005	0.0004	0.0018	noise	0.6346	-0.0008	-0.0025	0.0011	0.0011	noise	0.6382	-0.0021	-0.0045	0.0007	0.001	noise	0.6372	0.996	ok	0	0	0	13	coxDE	c09708c92a
