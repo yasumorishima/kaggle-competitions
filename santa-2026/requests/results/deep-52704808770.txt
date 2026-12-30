@@ -1,0 +1,7 @@
+request: deep-1230-targets-cpu  status: success  minutes: 500  procs: 4
+before: Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+yasunorim/santa26-deep has status "KernelWorkerStatus.QUEUED"
+queued version is replaced (replace_queued)
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.0.0), please consider upgrading to the latest version (2.2.6)
+Kernel version 3 successfully pushed.  Please check progress at https://www.kaggle.com/code/yasunorim/santa26-deep
+after: yasunorim/santa26-deep has status "KernelWorkerStatus.RUNNING"
