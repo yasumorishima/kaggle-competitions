@@ -1,6 +1,6 @@
 # Kaggle Competitions
 
-Kaggle Notebooks Expert. 14 Bronze Notebook Medals + active competition participation.
+Kaggle Notebooks Expert. Bronze Notebook Medals ([current count](https://github.com/yasumorishima)) + active competition participation.
 
 **Note:** Notebook Medals are earned through community votes on shared notebooks - NOT competition ranking medals.
 
