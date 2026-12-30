@@ -6,7 +6,8 @@ name: Santa 2026 deep rebuild kernel
 # (santa-kaggle.yml reads the output of santa26-deep next to the shard outputs). The push outcome is committed back as
 # santa-2026/requests/results/deep-<run id>.txt.
 # Request file: id (new per request; a replayed id is skipped), memo, minutes (search minutes), procs (processes),
-# ids (optional list of puzzle ids; default all).
+# ids (optional list of puzzle ids; default all), accel (tpu default, or cpu when the TPU queue does not move),
+# replace_queued (true: push even while the previous version is still queued).
 
 on:
   push:
@@ -41,7 +42,7 @@ jobs:
           with open(os.environ["GITHUB_ENV"], "a") as g:
               ids = ",".join(r.get("ids", []))
               assert all(c.isalnum() or c in "_," for c in ids)
-              g.write(f"RID={rid}\nSKIP={'yes' if done else 'no'}\nMINUTES={int(r.get('minutes', 500))}\nPROCS={int(r.get('procs', 8))}\nIDS={ids}\n")
+              g.write(f"RID={rid}\nSKIP={'yes' if done else 'no'}\nMINUTES={int(r.get('minutes', 500))}\nPROCS={int(r.get('procs', 8))}\nIDS={ids}\nACCEL={'cpu' if r.get('accel') == 'cpu' else 'tpu'}\nREPLACE={'yes' if r.get('replace_queued') else 'no'}\n")
           print(rid, "skip" if done else "run", "|", r.get("memo", ""))
           PY
       - name: Build and push the kernel
@@ -49,10 +50,11 @@ jobs:
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
-          python santa-2026/kernels/deep/build.py /tmp/kdeep "$MINUTES" "$PROCS" "$IDS"
+          python santa-2026/kernels/deep/build.py /tmp/kdeep "$MINUTES" "$PROCS" "$IDS" "$ACCEL"
           python -c "import py_compile; py_compile.compile('/tmp/kdeep/main.py', doraise=True)"
           S=$(kaggle kernels status yasunorim/santa26-deep 2>&1 || true); echo "before: $S" | tee /tmp/out.txt
-          case "$S" in *RUNNING*|*QUEUED*) echo "still running, not pushed" | tee -a /tmp/out.txt; exit 0 ;; esac
+          case "$S" in *RUNNING*) echo "still running, not pushed" | tee -a /tmp/out.txt; exit 0 ;;
+            *QUEUED*) [ "$REPLACE" = yes ] && echo "queued version is replaced (replace_queued)" | tee -a /tmp/out.txt || { echo "still queued, not pushed" | tee -a /tmp/out.txt; exit 0; } ;; esac
           OUT=$(kaggle kernels push -p /tmp/kdeep 2>&1) || true
           echo "$OUT" | tee -a /tmp/out.txt
           echo "$OUT" | grep -q "successfully pushed" || { echo "::error::push not confirmed"; exit 1; }

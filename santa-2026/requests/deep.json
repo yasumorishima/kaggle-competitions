@@ -1,8 +1,8 @@
 {
- "id": "deep-1229-targets",
- "memo": "own deep rebuild (own/deep.cpp) on the 59 puzzles where another team published a shorter length (12-29); all three stages fit in the budget on this subset",
+ "id": "deep-1230-targets-cpu",
+ "memo": "same own deep rebuild on the target puzzles, moved to the plain CPU kernel: the TPU version stayed QUEUED for 24 h (12-29 08:00 to 12-30 07:40 UTC)",
  "minutes": 500,
- "procs": 8,
+ "procs": 4,
  "ids": [
   "scored_0003",
   "scored_0993",
@@ -63,5 +63,7 @@
   "scored_0944",
   "scored_0952",
   "scored_0959"
- ]
+ ],
+ "accel": "cpu",
+ "replace_queued": true
 }
