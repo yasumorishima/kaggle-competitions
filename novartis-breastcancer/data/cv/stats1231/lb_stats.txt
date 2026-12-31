@@ -1,0 +1,40 @@
+n 23 order coxG > coxN > coxWSm > coxHT > coxK > coxKN > coxL > coxN2 > coxDPT > coxRBp > coxRB > coxJ > coxF > coxS > coxRBa > coxW > cox0 > coxM > coxD > coxC > coxA > coxPL > coxB
+
+child vs parent (rank, lower = better)
+  coxA    21  parent cox0   17  d +4  constraint
+  coxB    23  parent coxA   21  d +2  features
+  coxC    20  parent coxB   23  d -3  members
+  coxD    19  parent coxC   20  d -1  prior
+  coxF    13  parent coxD   19  d -6  features
+  coxG     1  parent coxD   19  d -18  pretrained
+  coxJ    12  parent coxG    1  d +11  features
+  coxM    18  parent coxJ   12  d +6  features
+  coxS    14  parent coxG    1  d +13  trial-split
+  coxL     7  parent coxG    1  d +6  prior
+  coxK     5  parent coxG    1  d +4  members
+  coxN     2  parent coxG    1  d +1  rule-removal
+  coxN2    8  parent coxN    2  d +6  features
+  coxPL   22  parent coxN2   8  d +14  simplify
+  coxKN    6  parent coxN    2  d +4  members
+  coxWSm   3  parent coxN    2  d +1  members
+  coxHT    4  parent coxN    2  d +2  members
+  coxDPT   9  parent coxN    2  d +7  pretrained
+  coxRB   11  parent coxN    2  d +9  trial-calib
+  coxRBp  10  parent coxRB  11  d -1  trial-calib
+  coxRBa  15  parent coxRB  11  d +4  trial-calib
+  coxW    16  parent coxN    2  d +14  features
+
+by kind: mean rank change (n)
+  pretrained     -5.5 (2)
+  rule-removal   +1.0 (1)
+  members        +1.6 (5)
+  prior          +2.5 (2)
+  constraint     +4.0 (1)
+  trial-calib    +4.0 (3)
+  features       +5.5 (6)
+  trial-split   +13.0 (1)
+  simplify      +14.0 (1)
+children above their parent: 5/22
+
+TabPFN lineage mean rank 9.6 (n 17) vs before 18.8 (n 6); Mann-Whitney p 0.0012
+pure-noise range of 23 versions: median 0.0097, 90% [0.0071, 0.0130]
