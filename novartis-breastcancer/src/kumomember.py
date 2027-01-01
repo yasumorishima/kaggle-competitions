@@ -6,14 +6,21 @@ import os
 import numpy as np
 
 
-def kt_setup(kd, size='medium'):
+def _ckpt(kd, filename):
+    import glob
+    name = filename.replace('/', '_')
+    c = [os.path.join(kd, name)] + sorted(glob.glob('/kaggle/input/**/' + name, recursive=True))
+    return next(x for x in c if os.path.exists(x))
+
+
+def kt_setup(kd, size='medium', task='regression'):
     """install the wheel from the dataset dir kd and return a loaded model (no internet)"""
     import glob, subprocess, sys
     subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '--no-index', '--no-deps'] + glob.glob(os.path.join(kd, 'structured_data_models-*.whl')), check=True)
     import torch, sdm, sdm.models.kumo.tabular.model as km
-    km.download_checkpoint = lambda **k: os.path.join(kd, k['filename'].replace('/', '_'))
+    km.download_checkpoint = lambda **k: _ckpt(kd, k['filename'])
     torch.set_grad_enabled(False)
-    return sdm.models.KumoTabular(task='regression', size=size, device='cpu')
+    return sdm.models.KumoTabular(task=task, size=size, device='cpu')
 
 
 def kt_risk(model, Xtr, ttr, etr, Xvas, q=0.7, n_est=8, seed=0):
@@ -29,4 +36,26 @@ def kt_risk(model, Xtr, ttr, etr, Xvas, q=0.7, n_est=8, seed=0):
         torch.manual_seed(seed)
         p = model(x_context=tab[:nc].drop_columns('target'), y_context=tab[:nc, 'target'], x_query=tab[nc:].drop_columns('target'), num_estimators=n_est)
         out.append(-p.to_pandas().values.astype(float).mean(1))
+    return out
+
+
+def kc_risk(model, Xtr, ttr, etr, Xvas, n_est=8, seed=0, days=(365, 730, 1095)):
+    """component KC (01-01): the classifier form. For each day H, context = training patients whose status at H is known
+    (progressed by H, or followed past H), label = progressed by H; risk = mean P(progressed) over the three days."""
+    import pandas as pd, torch, sdm
+    Xc = np.asarray(Xtr, float); ttr = np.asarray(ttr, float); etr = np.asarray(etr)
+    out = []
+    for Xq in Xvas:
+        Xq = np.asarray(Xq, float); r = np.zeros(len(Xq))
+        for H in days:
+            use = (ttr > H) | (etr == 1)
+            lab = np.where((etr[use] == 1) & (ttr[use] <= H), 'yes', 'no')
+            d = pd.DataFrame(np.vstack([Xc[use], Xq]), columns=[f'c{j}' for j in range(Xc.shape[1])])
+            d['target'] = np.r_[lab, np.full(len(Xq), 'no')].astype(object)
+            st = {c: 'numerical' for c in d}; st['target'] = 'categorical'
+            tab = sdm.TableTensor.from_pandas(df=d, stypes=st, device='cpu'); nc = int(use.sum())
+            torch.manual_seed(seed)
+            p = model(x_context=tab[:nc].drop_columns('target'), y_context=tab[:nc, 'target'], x_query=tab[nc:].drop_columns('target'), num_estimators=n_est)
+            r += p.to_pandas()['yes'].values.astype(float) / len(days)
+        out.append(r)
     return out

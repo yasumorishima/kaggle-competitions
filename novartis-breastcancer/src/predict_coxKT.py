@@ -1,6 +1,8 @@
 # ---------------------------------------------------------------- coxKT / coxKR: coxN with component KT (Kumo Tabular)
 # KT_MODE 'add': coxN + KT at rank weight 1; 'replace': KT at weight 2 in place of the TabPFN member. Both forms and weights
 # were fixed before the LB (01-01 registry CV, seeds 100-102, src/search1226/cv_kumo.py). Everything else is coxN.
+# 'replace+cls' (coxKRC): coxKR + component KC (Kumo Tabular classifier on progressed by day 365/730/1095) at weight 1
+# (01-01, src/search1226/cv_kumo_cls.py + eval_kr.py; private dataset yasunorim/nv-kumo-cls).
 KT_MODE = '@KT_MODE@'
 import glob as _g, os as _o
 _kd = sorted(_g.glob('/kaggle/input/**/medium_regressor.pt', recursive=True))
@@ -55,6 +57,12 @@ rk = lambda v: rankdata(v) / len(v)
 import time, sklearn, torch
 print('sklearn', sklearn.__version__, 'torch', torch.__version__, 'cpus', os.cpu_count(), flush=True)
 t0 = time.time()
+kc_te = None
+if KT_MODE == 'replace+cls':
+    t0 = time.time(); KC_MODEL = kt_setup(KT_DIR, 'medium', 'classification')
+    kc_te, = kc_risk(KC_MODEL, Ftr[cols].values, t, e, [Fte.reindex(columns=cols).values])
+    assert np.isfinite(kc_te).all() and (len(kc_te) < 3 or np.std(kc_te) > 0)
+    print('Kumo classifier scored', len(kc_te), 'patients in', round(time.time() - t0), 's', flush=True)
 if KT_MODE == 'add':
     tab_te, = tab_risk(Ftr[cols].values, t, e, [Fte.reindex(columns=cols).values], WD)
     assert np.isfinite(tab_te).all() and (len(tab_te) < 3 or np.std(tab_te) > 0)
@@ -67,7 +75,7 @@ def blend(X, Fr):
     return rk(cox.predict(X)) + rk(wb.predict(X)) + rk(gb.predict(Fr.values, raw_score=True)) + rk(rsf.predict(X))
 print('n cols', len(cols), 'train C (in-sample)', round(cindex(t, e, blend(Xtr, Ftr[cols])), 4))
 # rank within each STUDYTYPE is all that is scored; ranks over the whole test set keep the within-stratum order
-pred = blend(Xte, Fte.reindex(columns=cols)) + (TAB_W * rk(tab_te) + 1.0 * rk(kt_te) if KT_MODE == 'add' else 2.0 * rk(kt_te))
+pred = blend(Xte, Fte.reindex(columns=cols)) + (TAB_W * rk(tab_te) + 1.0 * rk(kt_te) if KT_MODE == 'add' else 2.0 * rk(kt_te) + (1.0 * rk(kc_te) if kc_te is not None else 0.0))
 pred = np.nan_to_num(pred, nan=0.0, posinf=0.0, neginf=0.0)
 sub = pd.DataFrame({'USUBJID': Fte.index.values, 'prediction': pred})
 assert len(sub) == len(te_base) and sub['USUBJID'].is_unique and np.isfinite(sub['prediction']).all()
