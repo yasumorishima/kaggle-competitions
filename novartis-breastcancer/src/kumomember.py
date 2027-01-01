@@ -59,3 +59,23 @@ def kc_risk(model, Xtr, ttr, etr, Xvas, n_est=8, seed=0, days=(365, 730, 1095)):
             r += p.to_pandas()['yes'].values.astype(float) / len(days)
         out.append(r)
     return out
+
+
+def lx_setup():
+    """component LX (01-01): LimiX-16M from the private dataset yasunorim/nv-limix (Built with StableAI LimiX; weights under the
+    Stable AI licence v1.0, inference code github.com/limix-ldm/LimiX at 61ede97, Apache-2.0). Returns a predictor."""
+    import glob, sys, zipfile, torch
+    ck = sorted(glob.glob('/kaggle/input/**/LimiX-16M.ckpt', recursive=True)) or [os.environ.get('NV_LIMIX_CKPT', '')]
+    d = os.path.dirname(ck[0]); code = '/kaggle/working/limix_code' if os.path.isdir('/kaggle/working') else os.path.join(d, 'code')
+    if not os.path.isdir(os.path.join(code, 'inference')):
+        zipfile.ZipFile(os.path.join(d, 'limix_code.zip')).extractall(code)
+    sys.path.insert(0, code)
+    for k, v in dict(RANK='0', WORLD_SIZE='1', MASTER_ADDR='127.0.0.1', MASTER_PORT='29500').items(): os.environ.setdefault(k, v)
+    from inference.predictor import LimiXPredictor
+    return LimiXPredictor(device=torch.device('cpu'), model_path=ck[0], mix_precision=False, inference_config=os.path.join(code, 'config', 'reg_default_noretrieval.json'))
+
+
+def lx_risk(model, Xtr, ttr, etr, Xq, q=0.7):
+    """same own RMST pseudo-values as KT, standardised (the predictor expects a standardised target); risk = - prediction."""
+    y = pseudo_rmst(ttr, etr, float(np.quantile(ttr[etr == 1], q))); ys = (y - y.mean()) / y.std()
+    return -np.asarray(model.predict(np.asarray(Xtr, float), ys, np.asarray(Xq, float), task_type='Regression'), float).ravel()
