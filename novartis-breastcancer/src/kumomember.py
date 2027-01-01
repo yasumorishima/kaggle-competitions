@@ -82,3 +82,32 @@ def lx_risk(model, Xtr, ttr, etr, Xq, q=0.7):
     """same own RMST pseudo-values as KT, standardised (the predictor expects a standardised target); risk = - prediction."""
     y = pseudo_rmst(ttr, etr, float(np.quantile(ttr[etr == 1], q))); ys = (y - y.mean()) / y.std()
     return -np.asarray(model.predict(np.asarray(Xtr, float), ys, np.asarray(Xq, float), task_type='Regression'), float).ravel()
+
+
+def pseudo_surv(t, e, h=730.0):
+    """component PS (01-01): jackknife pseudo-value of the Kaplan-Meier survival at day h (a second target)."""
+    t = np.asarray(t, float); e = np.asarray(e)
+    def km_at(tt, ee):
+        s = 1.0
+        for u in np.unique(tt[(ee == 1) & (tt <= h)]):
+            s *= 1 - np.sum((tt == u) & (ee == 1)) / np.sum(tt >= u)
+        return s
+    n = len(t); full = km_at(t, e); m = np.ones(n, bool); out = np.empty(n)
+    for i in range(n):
+        m[i] = False; out[i] = n * full - (n - 1) * km_at(t[m], e[m]); m[i] = True
+    return out
+
+
+def kt_risk_y(model, Xtr, y, Xq, n_est=8, seed=0):
+    """Kumo Tabular on a given target y; risk = - mean predicted quantile."""
+    import pandas as pd, torch, sdm
+    Xc = np.asarray(Xtr, float); Xq = np.asarray(Xq, float)
+    d = pd.DataFrame(np.vstack([Xc, Xq]), columns=[f'c{j}' for j in range(Xc.shape[1])]); d['target'] = np.r_[y, np.zeros(len(Xq))]
+    tab = sdm.TableTensor.from_pandas(df=d, stypes={c: 'numerical' for c in d}, device='cpu'); nc = len(Xc); torch.manual_seed(seed)
+    p = model(x_context=tab[:nc].drop_columns('target'), y_context=tab[:nc, 'target'], x_query=tab[nc:].drop_columns('target'), num_estimators=n_est)
+    return -p.to_pandas().values.astype(float).mean(1)
+
+
+def lx_risk_y(model, Xtr, y, Xq):
+    ys = (y - y.mean()) / y.std()
+    return -np.asarray(model.predict(np.asarray(Xtr, float), ys, np.asarray(Xq, float), task_type='Regression'), float).ravel()
