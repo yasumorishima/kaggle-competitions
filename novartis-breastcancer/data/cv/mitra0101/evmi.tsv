@@ -1,0 +1,103 @@
+seed	design	ver	C	d
+100	obs	coxKR	0.6498	0.0
+100	obs	large	0.6504	0.0006
+100	obs	single large	0.6533	
+100	obs	cls	0.6477	-0.0021
+100	obs	+cls	0.651	0.0011
+100	obs	+cls shuffled	0.65	0.0002
+100	obs	single cls	0.6496	
+100	obs	krel	0.6379	-0.0119
+100	obs	+krel	0.6495	-0.0003
+100	obs	+krel w2	0.6474	-0.0024
+100	obs	+krel shuffled	0.6476	-0.0022
+100	obs	single krel	0.5993	
+100	obs	mitra	0.6461	-0.0037
+100	obs	+mitra	0.6509	0.001
+100	obs	+mitra shuffled	0.6489	-0.001
+100	obs	single mitra	0.6398	
+100	obs	single medium	0.6488	
+100	weq	coxKR	0.6374	0.0
+100	weq	large	0.6368	-0.0006
+100	weq	single large	0.642	
+100	weq	cls	0.6351	-0.0023
+100	weq	+cls	0.6389	0.0015
+100	weq	+cls shuffled	0.6388	0.0014
+100	weq	single cls	0.6407	
+100	weq	krel	0.6223	-0.0151
+100	weq	+krel	0.6366	-0.0008
+100	weq	+krel w2	0.634	-0.0034
+100	weq	+krel shuffled	0.6418	0.0044
+100	weq	single krel	0.584	
+100	weq	mitra	0.6322	-0.0052
+100	weq	+mitra	0.6383	0.0009
+100	weq	+mitra shuffled	0.6357	-0.0017
+100	weq	single mitra	0.6261	
+100	weq	single medium	0.6402	
+101	obs	coxKR	0.6489	0.0
+101	obs	large	0.6483	-0.0006
+101	obs	single large	0.6479	
+101	obs	cls	0.6473	-0.0016
+101	obs	+cls	0.6502	0.0012
+101	obs	+cls shuffled	0.6461	-0.0028
+101	obs	single cls	0.6489	
+101	obs	krel	0.6369	-0.012
+101	obs	+krel	0.6485	-0.0004
+101	obs	+krel w2	0.6463	-0.0027
+101	obs	+krel shuffled	0.644	-0.0049
+101	obs	single krel	0.5995	
+101	obs	mitra	0.6429	-0.006
+101	obs	+mitra	0.6494	0.0005
+101	obs	+mitra shuffled	0.645	-0.0039
+101	obs	single mitra	0.6349	
+101	obs	single medium	0.6479	
+101	weq	coxKR	0.638	0.0
+101	weq	large	0.6363	-0.0016
+101	weq	single large	0.6341	
+101	weq	cls	0.637	-0.001
+101	weq	+cls	0.6395	0.0015
+101	weq	+cls shuffled	0.6344	-0.0036
+101	weq	single cls	0.6404	
+101	weq	krel	0.6258	-0.0122
+101	weq	+krel	0.6378	-0.0002
+101	weq	+krel w2	0.6352	-0.0028
+101	weq	+krel shuffled	0.6323	-0.0057
+101	weq	single krel	0.5903	
+101	weq	mitra	0.6298	-0.0082
+101	weq	+mitra	0.6369	-0.001
+101	weq	+mitra shuffled	0.6338	-0.0041
+101	weq	single mitra	0.6197	
+101	weq	single medium	0.6365	
+102	obs	coxKR	0.6426	0.0
+102	obs	large	0.6426	0.0
+102	obs	single large	0.6396	
+102	obs	cls	0.6416	-0.001
+102	obs	+cls	0.6437	0.0011
+102	obs	+cls shuffled	0.6405	-0.0021
+102	obs	single cls	0.6419	
+102	obs	krel	0.6366	-0.006
+102	obs	+krel	0.6439	0.0013
+102	obs	+krel w2	0.6432	0.0007
+102	obs	+krel shuffled	0.6387	-0.0039
+102	obs	single krel	0.6047	
+102	obs	mitra	0.6377	-0.0049
+102	obs	+mitra	0.6429	0.0003
+102	obs	+mitra shuffled	0.6414	-0.0012
+102	obs	single mitra	0.6276	
+102	obs	single medium	0.6381	
+102	weq	coxKR	0.6303	0.0
+102	weq	large	0.6292	-0.0011
+102	weq	single large	0.6267	
+102	weq	cls	0.6307	0.0004
+102	weq	+cls	0.6325	0.0022
+102	weq	+cls shuffled	0.6293	-0.0009
+102	weq	single cls	0.6349	
+102	weq	krel	0.6267	-0.0036
+102	weq	+krel	0.633	0.0028
+102	weq	+krel w2	0.6328	0.0026
+102	weq	+krel shuffled	0.6242	-0.0061
+102	weq	single krel	0.6038	
+102	weq	mitra	0.6256	-0.0047
+102	weq	+mitra	0.6308	0.0005
+102	weq	+mitra shuffled	0.6348	0.0045
+102	weq	single mitra	0.6177	
+102	weq	single medium	0.6285	
