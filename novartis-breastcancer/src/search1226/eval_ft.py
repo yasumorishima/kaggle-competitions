@@ -19,7 +19,7 @@ def cw(r,w):
 zN=np.load(f'{TK}/nv-coxN2/ref_oof.npz'); G=np.load(f'{TK}/nv-agent/g.npz'); rng=np.random.default_rng(3)
 rows=[]; seeds=[int(s) for s in sys.argv[1].split(',')]
 for s in seeds:
-    z=np.load(f'{TK}/nv-ft/ft{s}.npz'); f=list(StratifiedKFold(5,shuffle=True,random_state=s).split(np.arange(n),e))
+    import os; z=np.load(os.environ.get('NV_FTFILE', TK+'/nv-ft/ft{s}.npz').format(s=s)); f=list(StratifiedKFold(5,shuffle=True,random_state=s).split(np.arange(n),e))
     rk=lambda v: np.concatenate([np.zeros(0)]) if False else None
     def frk(v):
         o=np.empty(n)
