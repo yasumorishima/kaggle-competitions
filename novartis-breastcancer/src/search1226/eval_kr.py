@@ -32,6 +32,11 @@ for s in [int(x) for x in sys.argv[1].split(',')]:
         c=frk(Cc); sh=c.copy()
         for _,va in f: sh[va]=rng.permutation(sh[va])
         V.update({'cls':zN[f'0_{s}']+2*c,'+cls':S0+c,'+cls shuffled':S0+sh,'single cls':c})
+    Kr=ld(f'kr_{s}.npz')
+    if Kr is not None and not np.isnan(Kr).any():
+        r=frk(Kr); sh=r.copy()
+        for _,va in f: sh[va]=rng.permutation(sh[va])
+        V.update({'krel':zN[f'0_{s}']+2*r,'+krel':S0+r,'+krel w2':S0+2*r,'+krel shuffled':S0+sh,'single krel':r})
     V['single medium']=med
     for nm,w in (('obs',np.ones(n)),('weq',weq)):
         c0=cw(S0,w); rows.append(dict(seed=s,design=nm,ver='coxKR',C=round(c0,4),d=0.0))
