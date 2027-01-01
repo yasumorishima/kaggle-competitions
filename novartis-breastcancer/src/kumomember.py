@@ -67,7 +67,10 @@ def lx_setup():
     import glob, sys, zipfile, torch
     ck = sorted(glob.glob('/kaggle/input/**/LimiX-16M.ckpt', recursive=True)) or [os.environ.get('NV_LIMIX_CKPT', '')]
     d = os.path.dirname(ck[0]); code = '/kaggle/working/limix_code' if os.path.isdir('/kaggle/working') else os.path.join(d, 'code')
-    if not os.path.isdir(os.path.join(code, 'inference')):
+    ex = sorted(glob.glob(os.path.join(d, '**', 'inference', 'predictor.py'), recursive=True))
+    if ex:                      # Kaggle unpacks uploaded zip files
+        code = os.path.dirname(os.path.dirname(ex[0]))
+    elif not os.path.isdir(os.path.join(code, 'inference')):
         zipfile.ZipFile(os.path.join(d, 'limix_code.zip')).extractall(code)
     sys.path.insert(0, code)
     for k, v in dict(RANK='0', WORLD_SIZE='1', MASTER_ADDR='127.0.0.1', MASTER_PORT='29500').items(): os.environ.setdefault(k, v)
