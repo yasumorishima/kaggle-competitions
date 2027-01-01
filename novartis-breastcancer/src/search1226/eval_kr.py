@@ -47,6 +47,14 @@ for s in [int(x) for x in sys.argv[1].split(',')]:
         r=frk(Lx); sh=r.copy()
         for _,va in f: sh[va]=rng.permutation(sh[va])
         V.update({'limix':zN[f'0_{s}']+2*r,'+limix':S0+r,'+limix shuffled':S0+sh,'single limix':r})
+    if Lx is not None and not np.isnan(Lx).any():
+        S1=S0+frk(Lx); V['coxKRL']=S1
+        for nm in ('kumo','limix'):
+            P=np.load(KD+f'ps_{nm}_{s}.npz')['kt'] if os.path.exists(KD+f'ps_{nm}_{s}.npz') else None
+            if P is not None and not np.isnan(P).any():
+                r=frk(P); sh=r.copy()
+                for _,va in f: sh[va]=rng.permutation(sh[va])
+                V.update({f'KRL+ps_{nm}':S1+r,f'KRL+ps_{nm} shuffled':S1+sh,f'single ps_{nm}':r})
     V['single medium']=med
     for nm,w in (('obs',np.ones(n)),('weq',weq)):
         c0=cw(S0,w); rows.append(dict(seed=s,design=nm,ver='coxKR',C=round(c0,4),d=0.0))
