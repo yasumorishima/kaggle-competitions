@@ -45,6 +45,9 @@ AE = ('SAESOC_', 'CTCSOC_', 'MHSOC_', 'CMATC_')
 core = [c for c in F.columns if not c.startswith(AE) and not c.startswith('B_') and not c.endswith(('_n', 'lastday')) and c not in ('SAECOUNT', 'CTCCOUNT', 'MHCOUNT', 'CMCOUNT', 'pm_n', 'rad_n', 'sur_n')]
 cols = [c for c in core if not c.startswith(LONG_PREF)] + B_VALUE + B_LEVEL
 cols = [c for c in cols if not c.startswith(('B_qtc_', 'B_hr_')) and c not in ('AEACNRIB',)]
+if os.environ.get('NV_WIDE') == '1':  # wide columns as in coxW: masked families kept by number, no meaning given
+    cols = cols + [c for c in F.columns if c.startswith(AE)] + ['SAECOUNT', 'CTCCOUNT', 'MHCOUNT', 'CMCOUNT', 'AEACNRIB']
+    cols = [c for c in dict.fromkeys(cols) if F[c].astype(float).nunique() > 1]
 X = F[cols].values.astype(np.float32); t = b.PROGRESSDAY.values.astype(float); e = b.PROGRESS.values.astype(int); n = len(t)
 kt = np.load(OUT)['kt'] if os.path.exists(OUT) else np.full(n, np.nan)
 for k, (tr, va) in enumerate(StratifiedKFold(5, shuffle=True, random_state=SEED).split(np.arange(n), e)):
