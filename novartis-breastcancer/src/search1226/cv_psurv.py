@@ -1,5 +1,5 @@
 """(01-01) Component PS: a second target for the pretrained regressors. Target = jackknife pseudo-value of the Kaplan-Meier survival
-at day H (default 730) instead of the restricted mean; risk = - prediction. Model = kumo (Kumo Tabular medium) or limix (LimiX-16M).
+at day H (default 730) instead of the restricted mean; risk = - prediction. Model = kumo (Kumo Tabular medium), limix (LimiX-16M) or tabpfn (TabPFN v2, Built with PriorLabs-TabPFN).
 Same folds as cv_kumo.py. usage: cv_psurv.py <kumo|limix> <out.npz> <seed> [H=730]"""
 import sys, os, time, warnings; warnings.filterwarnings('ignore')
 MODEL, OUT, SEED = sys.argv[1], sys.argv[2], int(sys.argv[3]); H = float(sys.argv[4]) if len(sys.argv) > 4 else 730.0
@@ -27,6 +27,11 @@ if MODEL == 'kumo':
         d = pd.DataFrame(np.vstack([Xc, Xq]), columns=[f'c{j}' for j in range(Xc.shape[1])]); d['target'] = np.r_[y, np.zeros(len(Xq))]
         tab = sdm.TableTensor.from_pandas(df=d, stypes={c: 'numerical' for c in d}, device='cpu'); nc = len(Xc); torch.manual_seed(0)
         return M(x_context=tab[:nc].drop_columns('target'), y_context=tab[:nc, 'target'], x_query=tab[nc:].drop_columns('target'), num_estimators=8).to_pandas().values.astype(float).mean(1)
+elif MODEL == 'tabpfn':
+    from tabpfn import TabPFNRegressor
+    def fitpred(Xc, y, Xq):
+        m = TabPFNRegressor(model_path='/tmp/claude-0/s/189823155264/scratchpad/data/novartis/ext/w/tabpfn-v2-regressor.ckpt', n_estimators=8, random_state=0, device='cpu', ignore_pretraining_limits=True)
+        m.fit(Xc, y); return np.asarray(m.predict(Xq, output_type='mean'), float)
 else:
     for k, v in dict(RANK='0', WORLD_SIZE='1', MASTER_ADDR='127.0.0.1', MASTER_PORT='29500').items(): os.environ[k] = v
     L = T + '/nv-limix'; sys.path.insert(0, L + '/lib'); sys.path.insert(0, L + '/src')

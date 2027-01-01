@@ -1,6 +1,6 @@
 """(01-01) Paired evaluation on the coxKRLS base (own4 zN + 2 x Kumo medium + LimiX-16M + PS Kumo + PS LimiX, fold ranks).
 Each candidate file in nv-kumo/ (key 'kt', one per seed: <stem>_<seed>.npz) is added at weight 1, with a shuffled control.
-usage: eval_krls.py seeds out.tsv stem [stem ...]"""
+NV_BASE=krls3 adds the LimiX day-1095 survival member to the base. usage: eval_krls.py seeds out.tsv stem [stem ...]"""
 import sys, os, numpy as np, pandas as pd
 from scipy.stats import rankdata
 from sklearn.model_selection import StratifiedKFold
@@ -24,6 +24,7 @@ for s in [int(x) for x in sys.argv[1].split(',')]:
         return o
     L = lambda nm: frk(np.load(KD + nm)['kt'])
     S = zN[f'0_{s}'] + 2 * L(f'kt_m_{s}.npz') + L(f'lx_{s}.npz') + L(f'ps_kumo_{s}.npz') + L(f'ps_limix_{s}.npz')
+    if os.environ.get('NV_BASE') == 'krls3': S = S + L(f'ps1095_limix_{s}.npz')
     for stem in sys.argv[3:]:
         r = L(f'{stem}_{s}.npz'); sh = r.copy()
         for _, va in f: sh[va] = rng.permutation(sh[va])
