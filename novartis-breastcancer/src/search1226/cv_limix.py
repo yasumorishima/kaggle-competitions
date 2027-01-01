@@ -21,7 +21,7 @@ core = [c for c in F.columns if not c.startswith(AE) and not c.startswith('B_') 
 cols = [c for c in core if not c.startswith(LONG_PREF)] + B_VALUE + B_LEVEL
 cols = [c for c in cols if not c.startswith(('B_qtc_', 'B_hr_')) and c not in ('AEACNRIB',)]
 X = F[cols].values.astype(np.float32); t = b.PROGRESSDAY.values.astype(float); e = b.PROGRESS.values.astype(int); n = len(t)
-LX = LimiXPredictor(device=torch.device('cpu'), model_path=os.path.join(KD, 'w', 'LimiX-16M.ckpt'), mix_precision=False, inference_config=os.path.join(KD, 'src', 'config', 'reg_default_noretrieval.json'))
+LX = LimiXPredictor(device=torch.device('cpu'), model_path=os.path.join(KD, 'w', os.environ.get('NV_LXCK', 'LimiX-16M.ckpt')), mix_precision=False, inference_config=os.path.join(KD, 'src', 'config', 'reg_default_noretrieval.json'))
 def kt_risk(Xc, y, Xq):
     ys = (y - y.mean()) / y.std()
     return -np.asarray(LX.predict(Xc, ys, Xq, task_type='Regression'), float).ravel()
