@@ -1,0 +1,37 @@
+seed	ver	obs	weq
+100	+ps365_kumo	0.001	0.0
+100	+ps365_kumo shuffled	-0.0	0.0007
+100	single ps365_kumo	0.6401	0.6256
+100	+ps365_limix	0.0006	-0.0011
+100	+ps365_limix shuffled	0.0004	0.004
+100	single ps365_limix	0.6336	0.613
+100	+ps1095_kumo	0.0003	0.0004
+100	+ps1095_kumo shuffled	-0.0011	-0.0006
+100	single ps1095_kumo	0.6485	0.6402
+100	+ps1095_limix	0.0018	0.0023
+100	+ps1095_limix shuffled	-0.0021	-0.003
+100	single ps1095_limix	0.651	0.6467
+101	+ps365_kumo	0.0011	0.0005
+101	+ps365_kumo shuffled	-0.0001	-0.0021
+101	single ps365_kumo	0.6417	0.628
+101	+ps365_limix	-0.0005	-0.0003
+101	+ps365_limix shuffled	-0.0036	-0.0044
+101	single ps365_limix	0.6244	0.6101
+101	+ps1095_kumo	0.0008	0.0007
+101	+ps1095_kumo shuffled	0.0023	0.004
+101	single ps1095_kumo	0.6498	0.6399
+101	+ps1095_limix	0.0011	0.0023
+101	+ps1095_limix shuffled	0.0002	-0.0009
+101	single ps1095_limix	0.6433	0.6406
+102	+ps365_kumo	0.0008	-0.0011
+102	+ps365_kumo shuffled	-0.0009	0.0029
+102	single ps365_kumo	0.6341	0.6124
+102	+ps365_limix	-0.0002	-0.0024
+102	+ps365_limix shuffled	-0.0042	-0.0069
+102	single ps365_limix	0.6243	0.5988
+102	+ps1095_kumo	0.0002	0.0004
+102	+ps1095_kumo shuffled	-0.0053	-0.0048
+102	single ps1095_kumo	0.6383	0.6309
+102	+ps1095_limix	0.0011	0.0013
+102	+ps1095_limix shuffled	-0.0016	-0.0027
+102	single ps1095_limix	0.6391	0.6342

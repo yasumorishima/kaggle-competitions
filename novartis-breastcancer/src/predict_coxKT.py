@@ -7,6 +7,7 @@
 # (01-01, src/search1226/cv_limix.py + eval_kr.py; private dataset yasunorim/nv-limix).
 # 'replace+limix+ps' (coxKRLS): coxKRL + component PS = Kumo Tabular and LimiX each regressing the jackknife KM survival at day 730,
 # weight 1 each (01-01, src/search1226/cv_psurv.py + eval_kr.py).
+# 'replace+limix+ps+l1095' (coxKRLS3): coxKRLS + LimiX on the KM survival at day 1095, weight 1 (01-01, eval_krls.py).
 KT_MODE = '@KT_MODE@'
 import glob as _g, os as _o
 _kd = sorted(_g.glob('/kaggle/input/**/medium_regressor.pt', recursive=True))
@@ -69,15 +70,18 @@ if KT_MODE == 'replace+cls':
     print('Kumo classifier scored', len(kc_te), 'patients in', round(time.time() - t0), 's', flush=True)
 lx_te = None
 ps_te = None
-if KT_MODE in ('replace+limix', 'replace+limix+ps'):
+if KT_MODE in ('replace+limix', 'replace+limix+ps', 'replace+limix+ps+l1095'):
     t0 = time.time(); LXM = lx_setup(); lx_te = lx_risk(LXM, Ftr[cols].values, t, e, Fte.reindex(columns=cols).values)
     assert np.isfinite(lx_te).all() and (len(lx_te) < 3 or np.std(lx_te) > 0)
     print('LimiX scored', len(lx_te), 'patients in', round(time.time() - t0), 's', flush=True)
-    if KT_MODE == 'replace+limix+ps':
+    if KT_MODE in ('replace+limix+ps', 'replace+limix+ps+l1095'):
         t0 = time.time(); yps = pseudo_surv(t, e, 730.0); Xa, Xb = Ftr[cols].values, Fte.reindex(columns=cols).values
         ps_te = rk(kt_risk_y(KT_MODEL, Xa, yps, Xb)) + rk(lx_risk_y(LXM, Xa, yps, Xb))
         assert np.isfinite(ps_te).all()
         print('PS members scored in', round(time.time() - t0), 's', flush=True)
+    if KT_MODE == 'replace+limix+ps+l1095':
+        t0 = time.time(); ps_te = ps_te + rk(lx_risk_y(LXM, Xa, pseudo_surv(t, e, 1095.0), Xb))
+        assert np.isfinite(ps_te).all(); print('LimiX 1095 scored in', round(time.time() - t0), 's', flush=True)
 if KT_MODE == 'add':
     tab_te, = tab_risk(Ftr[cols].values, t, e, [Fte.reindex(columns=cols).values], WD)
     assert np.isfinite(tab_te).all() and (len(tab_te) < 3 or np.std(tab_te) > 0)
