@@ -1,0 +1,19 @@
+seed	ver	obs	weq
+100	+ps_tabpfn	-0.0007	-0.0011
+100	+ps_tabpfn shuffled	0.0012	0.0026
+100	single ps_tabpfn	0.635	0.625
+100	+ps1095_tabpfn	-0.0003	-0.0007
+100	+ps1095_tabpfn shuffled	-0.0005	0.0035
+100	single ps1095_tabpfn	0.6393	0.6281
+101	+ps_tabpfn	-0.0	-0.0008
+101	+ps_tabpfn shuffled	0.0007	0.002
+101	single ps_tabpfn	0.6355	0.6224
+101	+ps1095_tabpfn	0.0005	0.0004
+101	+ps1095_tabpfn shuffled	-0.0007	-0.0016
+101	single ps1095_tabpfn	0.6409	0.6321
+102	+ps_tabpfn	-0.0006	-0.0004
+102	+ps_tabpfn shuffled	-0.0011	-0.0015
+102	single ps_tabpfn	0.631	0.6257
+102	+ps1095_tabpfn	0.0003	-0.0001
+102	+ps1095_tabpfn shuffled	0.0011	0.0023
+102	single ps1095_tabpfn	0.6366	0.6243
