@@ -15,7 +15,9 @@ print('cols', len(cols), 'n', n, flush=True)
 LX = lx_setup(retrieval=True)
 def risk(Xc, y, Xq):
     ys = (y - y.mean()) / y.std()
-    return -np.asarray(LX.predict(Xc, ys, Xq, task_type='Regression'), float).ravel()
+    r = LX.predict(Xc, ys, Xq, task_type='Regression')
+    r = r.detach().cpu().numpy() if hasattr(r, 'detach') else r   # retrieval returns a CUDA tensor
+    return -np.asarray(r, float).ravel()
 for SEED in (100, 101, 102):
     o = {'lxr': np.full(n, np.nan), 'ps1095_lxr': np.full(n, np.nan)}
     for k, (tr, va) in enumerate(StratifiedKFold(5, shuffle=True, random_state=SEED).split(np.arange(n), e)):
