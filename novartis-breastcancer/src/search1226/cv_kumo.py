@@ -20,10 +20,17 @@ core = [c for c in F.columns if not c.startswith(AE) and not c.startswith('B_') 
 cols = [c for c in core if not c.startswith(LONG_PREF)] + B_VALUE + B_LEVEL
 cols = [c for c in cols if not c.startswith(('B_qtc_', 'B_hr_')) and c not in ('AEACNRIB',)]
 X = F[cols].values.astype(np.float32); t = b.PROGRESSDAY.values.astype(float); e = b.PROGRESS.values.astype(int); n = len(t)
+# (01-02) NV_KCAT=1: integer-valued columns with 2-5 distinct values are declared categorical (rule fixed before measuring)
+STY = {f'c{j}': 'numerical' for j in range(X.shape[1])}; STY['target'] = 'numerical'
+if os.environ.get('NV_KCAT') == '1':
+    for j in range(X.shape[1]):
+        v = X[:, j][~np.isnan(X[:, j])]; u = np.unique(v)
+        if 2 <= len(u) <= 5 and np.all(u == np.round(u)): STY[f'c{j}'] = 'categorical'
+    print('categorical', sum(1 for k, v in STY.items() if v == 'categorical'), 'of', X.shape[1], flush=True)
 M = sdm.models.KumoTabular(task='regression', size=SIZE, device='cpu')
 def kt_risk(Xc, y, Xq):
     d = pd.DataFrame(np.vstack([Xc, Xq]), columns=[f'c{j}' for j in range(Xc.shape[1])]); d['target'] = np.r_[y, np.zeros(len(Xq))]
-    tab = sdm.TableTensor.from_pandas(df=d, stypes={c: 'numerical' for c in d}, device='cpu'); nc = len(Xc)
+    tab = sdm.TableTensor.from_pandas(df=d, stypes=STY, device='cpu'); nc = len(Xc)
     torch.manual_seed(0)
     out = M(x_context=tab[:nc].drop_columns('target'), y_context=tab[:nc, 'target'], x_query=tab[nc:].drop_columns('target'), num_estimators=NE)
     return -out.to_pandas().values.astype(float).mean(1)

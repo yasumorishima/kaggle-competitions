@@ -1,0 +1,16 @@
+seed	ver	obs	weq
+100	kt_m->ktc	-0.0022	-0.0025
+100	kt_m->ktc shuffled	-0.0049	-0.0023
+100	+ktc	-0.0007	-0.001
+100	+ktc shuffled	0.0002	0.0047
+100	single ktc	0.6393	0.6302
+101	kt_m->ktc	-0.0005	-0.0003
+101	kt_m->ktc shuffled	-0.0045	-0.002
+101	+ktc	0.0002	-0.0005
+101	+ktc shuffled	-0.0015	-0.0008
+101	single ktc	0.6438	0.6345
+102	kt_m->ktc	-0.0011	-0.0013
+102	kt_m->ktc shuffled	-0.0058	-0.0062
+102	+ktc	-0.0004	-0.0007
+102	+ktc shuffled	0.0005	0.0011
+102	single ktc	0.6346	0.6251

@@ -1,6 +1,7 @@
 """(01-01) Paired evaluation on the coxKRLS base (own4 zN + 2 x Kumo medium + LimiX-16M + PS Kumo + PS LimiX, fold ranks).
 Each candidate file in nv-kumo/ (key 'kt', one per seed: <stem>_<seed>.npz) is added at weight 1, with a shuffled control.
-NV_BASE=krls3 adds the LimiX day-1095 survival member to the base. usage: eval_krls.py seeds out.tsv stem [stem ...]"""
+NV_BASE=krls3 adds the LimiX day-1095 survival member to the base. usage: eval_krls.py seeds out.tsv stem [stem ...]
+A stem written old=new (01-02) replaces that base member (same weight) instead of adding."""
 import sys, os, numpy as np, pandas as pd
 from scipy.stats import rankdata
 from sklearn.model_selection import StratifiedKFold
@@ -25,7 +26,14 @@ for s in [int(x) for x in sys.argv[1].split(',')]:
     L = lambda nm: frk(np.load(KD + nm)['kt'])
     S = zN[f'0_{s}'] + 2 * L(f'kt_m_{s}.npz') + L(f'lx_{s}.npz') + L(f'ps_kumo_{s}.npz') + L(f'ps_limix_{s}.npz')
     if os.environ.get('NV_BASE') == 'krls3': S = S + L(f'ps1095_limix_{s}.npz')
+    WB = {'kt_m': 2.0, 'lx': 1.0, 'ps_kumo': 1.0, 'ps_limix': 1.0, 'ps1095_limix': 1.0}
     for stem in sys.argv[3:]:
+        if '=' in stem:                      # replace a base member
+            old, new = stem.split('='); S0 = S - WB[old] * L(f'{old}_{s}.npz'); r = WB[old] * L(f'{new}_{s}.npz'); sh = r.copy()
+            for _, va in f: sh[va] = rng.permutation(sh[va])
+            for nm, v in ((f'{old}->{new}', S0 + r), (f'{old}->{new} shuffled', S0 + sh)):
+                rows.append(dict(seed=s, ver=nm, obs=round(cw(v, np.ones(n)) - cw(S, np.ones(n)), 4), weq=round(cw(v, weq) - cw(S, weq), 4)))
+            continue
         r = L(f'{stem}_{s}.npz'); sh = r.copy()
         for _, va in f: sh[va] = rng.permutation(sh[va])
         for nm, v in ((f'+{stem}', S + r), (f'+{stem} shuffled', S + sh), (f'single {stem}', r)):

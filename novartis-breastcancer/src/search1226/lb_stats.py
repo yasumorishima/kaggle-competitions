@@ -13,7 +13,9 @@ P = {'coxA': ('cox0', 'constraint'), 'coxB': ('coxA', 'features'), 'coxC': ('cox
      'coxS': ('coxG', 'trial-split'), 'coxL': ('coxG', 'prior'), 'coxK': ('coxG', 'members'), 'coxN': ('coxG', 'rule-removal'),
      'coxN2': ('coxN', 'features'), 'coxPL': ('coxN2', 'simplify'), 'coxKN': ('coxN', 'members'), 'coxWSm': ('coxN', 'members'),
      'coxHT': ('coxN', 'members'), 'coxDPT': ('coxN', 'pretrained'), 'coxRB': ('coxN', 'trial-calib'),
-     'coxRBp': ('coxRB', 'trial-calib'), 'coxRBa': ('coxRB', 'trial-calib'), 'coxW': ('coxN', 'features')}
+     'coxRBp': ('coxRB', 'trial-calib'), 'coxRBa': ('coxRB', 'trial-calib'), 'coxW': ('coxN', 'features'),
+     'coxICL': ('coxN', 'pretrained'), 'coxKT': ('coxN', 'pretrained'), 'coxKR': ('coxN', 'pretrained'), 'coxKRC': ('coxKR', 'target'),
+     'coxKRL': ('coxKR', 'pretrained'), 'coxKRLS': ('coxKRL', 'target'), 'coxKRLS3': ('coxKRLS', 'target')}
 kinds = {}
 print('\nchild vs parent (rank, lower = better)')
 for c, (p, k) in P.items():

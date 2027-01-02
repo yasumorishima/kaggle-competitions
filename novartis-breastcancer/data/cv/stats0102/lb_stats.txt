@@ -1,0 +1,48 @@
+n 30 order coxKRLS3 > coxKRL > coxKRLS > coxKR > coxKRC > coxG > coxN > coxWSm > coxKT > coxHT > coxK > coxICL > coxKN > coxL > coxN2 > coxDPT > coxRBp > coxRB > coxJ > coxF > coxS > coxRBa > coxW > cox0 > coxM > coxD > coxC > coxA > coxPL > coxB
+
+child vs parent (rank, lower = better)
+  coxA    28  parent cox0   24  d +4  constraint
+  coxB    30  parent coxA   28  d +2  features
+  coxC    27  parent coxB   30  d -3  members
+  coxD    26  parent coxC   27  d -1  prior
+  coxF    20  parent coxD   26  d -6  features
+  coxG     6  parent coxD   26  d -20  pretrained
+  coxJ    19  parent coxG    6  d +13  features
+  coxM    25  parent coxJ   19  d +6  features
+  coxS    21  parent coxG    6  d +15  trial-split
+  coxL    14  parent coxG    6  d +8  prior
+  coxK    11  parent coxG    6  d +5  members
+  coxN     7  parent coxG    6  d +1  rule-removal
+  coxN2   15  parent coxN    7  d +8  features
+  coxPL   29  parent coxN2  15  d +14  simplify
+  coxKN   13  parent coxN    7  d +6  members
+  coxWSm   8  parent coxN    7  d +1  members
+  coxHT   10  parent coxN    7  d +3  members
+  coxDPT  16  parent coxN    7  d +9  pretrained
+  coxRB   18  parent coxN    7  d +11  trial-calib
+  coxRBp  17  parent coxRB  18  d -1  trial-calib
+  coxRBa  22  parent coxRB  18  d +4  trial-calib
+  coxW    23  parent coxN    7  d +16  features
+  coxICL  12  parent coxN    7  d +5  pretrained
+  coxKT    9  parent coxN    7  d +2  pretrained
+  coxKR    4  parent coxN    7  d -3  pretrained
+  coxKRC   5  parent coxKR   4  d +1  target
+  coxKRL   2  parent coxKR   4  d -2  pretrained
+  coxKRLS  3  parent coxKRL  2  d +1  target
+  coxKRLS3  1  parent coxKRLS  3  d -2  target
+
+by kind: mean rank change (n)
+  pretrained     -1.5 (6)
+  target         +0.0 (3)
+  rule-removal   +1.0 (1)
+  members        +2.4 (5)
+  prior          +3.5 (2)
+  constraint     +4.0 (1)
+  trial-calib    +4.7 (3)
+  features       +6.5 (6)
+  simplify      +14.0 (1)
+  trial-split   +15.0 (1)
+children above their parent: 8/29
+
+TabPFN lineage mean rank 12.9 (n 24) vs before 25.8 (n 6); Mann-Whitney p 0.0002
+pure-noise range of 30 versions: median 0.0103, 90% [0.0077, 0.0135]
