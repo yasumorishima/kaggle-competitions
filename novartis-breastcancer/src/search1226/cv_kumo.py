@@ -39,5 +39,16 @@ if os.path.exists(OUT): kt = np.load(OUT)['kt']
 for k, (tr, va) in enumerate(StratifiedKFold(5, shuffle=True, random_state=SEED).split(np.arange(n), e)):
     if not np.isnan(kt[va]).any(): continue
     tau = float(np.quantile(t[tr][e[tr] == 1], 0.7)); y = pseudo_rmst(t[tr], e[tr], tau)
-    t0 = time.time(); kt[va] = kt_risk(X[tr], y, X[va]); print(SEED, SIZE, 'fold', k, 's', round(time.time() - t0), flush=True)
+    t0 = time.time()
+    if os.environ.get('NV_KTOP'):   # (01-02) keep the K columns with the largest univariate |C-0.5| on the training rows only
+        from nvlib_n import cindex
+        sc = []
+        for j in range(X.shape[1]):
+            v = X[tr, j]; ok = ~np.isnan(v)
+            sc.append(0 if ok.sum() < 50 or np.nanstd(v) == 0 else abs(cindex(t[tr][ok], e[tr][ok], v[ok]) - 0.5))
+        keep = np.argsort(sc)[::-1][:int(os.environ['NV_KTOP'])]
+        globals()['STY'] = {**{f'c{i}': 'numerical' for i in range(len(keep))}, 'target': 'numerical'}
+        kt[va] = kt_risk(X[tr][:, keep], y, X[va][:, keep])
+    else: kt[va] = kt_risk(X[tr], y, X[va])
+    print(SEED, SIZE, 'fold', k, 's', round(time.time() - t0), flush=True)
     np.savez(OUT, kt=kt)

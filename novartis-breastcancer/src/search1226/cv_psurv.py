@@ -2,13 +2,14 @@
 at day H (default 730) instead of the restricted mean; risk = - prediction. Model = kumo (Kumo Tabular medium), limix (LimiX-16M) or tabpfn (TabPFN v2, Built with PriorLabs-TabPFN).
 Same folds as cv_kumo.py. usage: cv_psurv.py <kumo|limix> <out.npz> <seed> [H=730]"""
 import sys, os, time, warnings; warnings.filterwarnings('ignore')
-MODEL, OUT, SEED = sys.argv[1], sys.argv[2], int(sys.argv[3]); H = float(sys.argv[4]) if len(sys.argv) > 4 else 730.0
+MODEL, OUT, SEED = sys.argv[1], sys.argv[2], int(sys.argv[3]); H = (sys.argv[4] if sys.argv[4] == 'rmst' else float(sys.argv[4])) if len(sys.argv) > 4 else 730.0
 T = '/tmp/claude-0/s/189823155264/scratchpad/tasks'
 sys.path.insert(0, '/home/user/kaggle-competitions/novartis-breastcancer/src')
 import numpy as np, pandas as pd, torch
 torch.set_grad_enabled(False)
 from sklearn.model_selection import StratifiedKFold
 from nvlib_n import load_split, build_features, partB_features, LONG_PREF, B_VALUE, B_LEVEL
+from tabmember import pseudo_rmst
 def km_at(t, e, h):
     s = 1.0
     for u in np.unique(t[(e == 1) & (t <= h)]):
@@ -30,7 +31,7 @@ if MODEL == 'kumo':
 elif MODEL == 'tabpfn':
     from tabpfn import TabPFNRegressor
     def fitpred(Xc, y, Xq):
-        m = TabPFNRegressor(model_path='/tmp/claude-0/s/189823155264/scratchpad/data/novartis/ext/w/tabpfn-v2-regressor.ckpt', n_estimators=8, random_state=0, device='cpu', ignore_pretraining_limits=True)
+        m = TabPFNRegressor(model_path=os.environ.get('NV_TPCK', '/tmp/claude-0/s/189823155264/scratchpad/data/novartis/ext/w/tabpfn-v2-regressor.ckpt'), n_estimators=8, random_state=0, device='cpu', ignore_pretraining_limits=True)
         m.fit(Xc, y); return np.asarray(m.predict(Xq, output_type='mean'), float)
 else:
     for k, v in dict(RANK='0', WORLD_SIZE='1', MASTER_ADDR='127.0.0.1', MASTER_PORT='29500').items(): os.environ[k] = v
@@ -52,5 +53,5 @@ X = F[cols].values.astype(np.float32); t = b.PROGRESSDAY.values.astype(float); e
 kt = np.load(OUT)['kt'] if os.path.exists(OUT) else np.full(n, np.nan)
 for k, (tr, va) in enumerate(StratifiedKFold(5, shuffle=True, random_state=SEED).split(np.arange(n), e)):
     if not np.isnan(kt[va]).any(): continue
-    t0 = time.time(); y = pseudo_surv(t[tr], e[tr], H); kt[va] = -fitpred(X[tr], y, X[va])
+    t0 = time.time(); y = pseudo_rmst(t[tr], e[tr], float(np.quantile(t[tr][e[tr] == 1], 0.7))) if H == 'rmst' else pseudo_surv(t[tr], e[tr], H); kt[va] = -fitpred(X[tr], y, X[va])
     print(SEED, MODEL, 'fold', k, 's', round(time.time() - t0), flush=True); np.savez(OUT, kt=kt)
