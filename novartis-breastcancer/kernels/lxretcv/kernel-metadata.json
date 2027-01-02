@@ -1,0 +1,15 @@
+{
+  "id": "yasunorim/novartis-lxretcv",
+  "title": "novartis-lxretcv",
+  "code_file": "main.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "dataset_sources": ["yasunorim/nv-limix"],
+  "competition_sources": ["novartis-breastcancer"],
+  "kernel_sources": [],
+  "model_sources": []
+}

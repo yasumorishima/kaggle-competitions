@@ -61,7 +61,7 @@ def kc_risk(model, Xtr, ttr, etr, Xvas, n_est=8, seed=0, days=(365, 730, 1095)):
     return out
 
 
-def lx_setup():
+def lx_setup(retrieval=False):
     """component LX (01-01): LimiX-16M from the private dataset yasunorim/nv-limix (Built with StableAI LimiX; weights under the
     Stable AI licence v1.0, inference code github.com/limix-ldm/LimiX at 61ede97, Apache-2.0). Returns a predictor."""
     import glob, sys, zipfile, torch
@@ -75,6 +75,8 @@ def lx_setup():
     sys.path.insert(0, code)
     for k, v in dict(RANK='0', WORLD_SIZE='1', MASTER_ADDR='127.0.0.1', MASTER_PORT='29500').items(): os.environ.setdefault(k, v)
     from inference.predictor import LimiXPredictor
+    if retrieval:               # (01-02) sample retrieval needs a GPU (the predictor refuses it on CPU)
+        return LimiXPredictor(device=torch.device('cuda'), model_path=ck[0], inference_config=os.path.join(code, 'config', 'reg_default_16M_retrieval.json'))
     return LimiXPredictor(device=torch.device('cpu'), model_path=ck[0], mix_precision=False, inference_config=os.path.join(code, 'config', 'reg_default_noretrieval.json'))
 
 
