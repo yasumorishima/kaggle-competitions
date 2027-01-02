@@ -1,0 +1,19 @@
+seed	ver	obs	weq
+100	+lxw	-0.0008	0.0
+100	+lxw shuffled	0.0004	0.0022
+100	single lxw	0.6335	0.6344
+100	+ps1095w_limix	0.0004	0.0009
+100	+ps1095w_limix shuffled	-0.0002	0.0035
+100	single ps1095w_limix	0.6403	0.6353
+101	+lxw	-0.0014	-0.0003
+101	+lxw shuffled	0.0002	0.0024
+101	single lxw	0.6258	0.6257
+101	+ps1095w_limix	-0.0	0.0014
+101	+ps1095w_limix shuffled	-0.0016	-0.0015
+101	single ps1095w_limix	0.6342	0.6339
+102	+lxw	-0.0006	-0.0003
+102	+lxw shuffled	-0.0012	-0.0014
+102	single lxw	0.6275	0.6228
+102	+ps1095w_limix	0.0003	0.0005
+102	+ps1095w_limix shuffled	0.0018	0.0027
+102	single ps1095w_limix	0.6308	0.6272
