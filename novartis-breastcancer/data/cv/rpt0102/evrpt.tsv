@@ -1,0 +1,19 @@
+seed	ver	obs	weq
+100	+rpt	-0.0004	0.0002
+100	+rpt shuffled	0.0018	0.0029
+100	single rpt	0.6383	0.6343
+100	+ps1095_rpt	-0.0006	-0.0007
+100	+ps1095_rpt shuffled	-0.0007	0.0027
+100	single ps1095_rpt	0.6327	0.623
+101	+rpt	0.0001	0.0004
+101	+rpt shuffled	0.0	0.0012
+101	single rpt	0.6421	0.636
+101	+ps1095_rpt	0.0	0.0003
+101	+ps1095_rpt shuffled	-0.0008	-0.0011
+101	single ps1095_rpt	0.637	0.6289
+102	+rpt	-0.0005	-0.0
+102	+rpt shuffled	-0.0015	-0.0018
+102	single rpt	0.632	0.627
+102	+ps1095_rpt	-0.0008	-0.0003
+102	+ps1095_rpt shuffled	0.0016	0.0018
+102	single ps1095_rpt	0.6241	0.6184
