@@ -1,0 +1,19 @@
+seed	ver	obs	weq
+100	+tpr	-0.0003	-0.0004
+100	+tpr shuffled	0.001	0.0026
+100	single tpr	0.6373	0.626
+100	+tp2n	-0.0004	-0.0004
+100	+tp2n shuffled	-0.0002	0.0033
+100	single tp2n	0.636	0.6242
+101	+tpr	-0.0001	-0.0001
+101	+tpr shuffled	0.0001	0.002
+101	single tpr	0.6375	0.6279
+101	+tp2n	-0.0001	-0.0002
+101	+tp2n shuffled	-0.0018	-0.0023
+101	single tp2n	0.6358	0.624
+102	+tpr	-0.0003	-0.0002
+102	+tpr shuffled	-0.0012	-0.0016
+102	single tpr	0.6324	0.6239
+102	+tp2n	-0.0002	-0.0003
+102	+tp2n shuffled	0.0005	0.0017
+102	single tp2n	0.6306	0.6206
