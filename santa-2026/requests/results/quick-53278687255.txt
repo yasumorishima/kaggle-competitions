@@ -1,0 +1,7 @@
+run: 53278687255 quick merge
+quick pool score: 123231 (previous pool 123232)
+best submitted: 123232, pool: 123231, submissions today: 5 of 24
+Upload successful: targets.txt (1KB)
+Dataset version is being created. Please check progress at https://www.kaggle.com/datasets/yasunorim/santa26-work
+  0%|          | 0.00/1.88M [00:00<?, ?B/s] 89%|████████▉ | 1.67M/1.88M [00:00<00:00, 14.6MB/s]100%|██████████| 1.88M/1.88M [00:00<00:00, 4.82MB/s]
+Successfully submitted to Santa 2026 - The Elf Calculator
