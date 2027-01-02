@@ -36,7 +36,7 @@ X = F[cols].astype(float).reset_index(drop=True); t = b.PROGRESSDAY.values.astyp
 torch.set_num_threads(os.cpu_count())
 def risk(Xc, y, Xq):
     m = SAP_RPT_OSS_Regressor(max_context_size=2048, bagging=1)
-    m.fit(Xc, pd.Series(y)); return -np.asarray(m.predict(Xq), float).ravel()
+    m.fit(Xc.reset_index(drop=True), pd.Series(y)); return -np.asarray(m.predict(Xq.reset_index(drop=True)), float).ravel()   # align y with the rows
 kt = np.load(OUT)['kt'] if os.path.exists(OUT) else np.full(n, np.nan)
 for k, (tr, va) in enumerate(StratifiedKFold(5, shuffle=True, random_state=SEED).split(np.arange(n), e)):
     if not np.isnan(kt[va]).any(): continue
